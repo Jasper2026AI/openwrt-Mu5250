@@ -14,9 +14,7 @@ jobs:
     steps:
       - name: Free up disk space
         run: |
-          df -h
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/.ghcup
-          sudo docker image prune --all --force || true
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
           df -h
 
       - name: Checkout repository
@@ -31,6 +29,12 @@ jobs:
             rsync swig unzip zlib1g-dev file wget curl time xz-utils bzip2 \
             patch diffutils pkg-config autoconf automake libtool libelf-dev \
             python3-pil
+
+      - name: Enable required unshare and dropbearconvert packages in config
+        run: |
+          sed -i 's/^# CONFIG_PACKAGE_unshare is not set/CONFIG_PACKAGE_unshare=y/' configs/u60-b31-stage5.config
+          sed -i 's/^# CONFIG_PACKAGE_dropbearconvert is not set/CONFIG_PACKAGE_dropbearconvert=y/' configs/u60-b31-stage5.config
+          grep -E '^CONFIG_PACKAGE_(unshare|dropbearconvert)=' configs/u60-b31-stage5.config
 
       - name: Build U60 Pro OpenWrt from source
         run: |
