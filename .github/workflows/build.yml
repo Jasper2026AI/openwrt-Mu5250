@@ -30,11 +30,27 @@ jobs:
             patch diffutils pkg-config autoconf automake libtool libelf-dev \
             python3-pil
 
-      - name: Enable required unshare and dropbearconvert packages in config
+      - name: Apply personal U60 Pro patches (Liquid, i18n, full OpenClash LCD, TPROXY)
         run: |
-          sed -i 's/^# CONFIG_PACKAGE_unshare is not set/CONFIG_PACKAGE_unshare=y/' configs/u60-b31-stage5.config
-          sed -i 's/^# CONFIG_PACKAGE_dropbearconvert is not set/CONFIG_PACKAGE_dropbearconvert=y/' configs/u60-b31-stage5.config
-          grep -E '^CONFIG_PACKAGE_(unshare|dropbearconvert)=' configs/u60-b31-stage5.config
+          python3 custom-u60/apply_patches.py
+
+      - name: Pre-bundle OpenClash & Mihomo arm64 core
+        run: |
+          mkdir -p bin /tmp/oc-apk
+          MIHOMO_URL=$(curl -fsSL https://api.github.com/repos/MetaCubeX/mihomo/releases/latest | python3 -c "import sys,json,re; d=json.load(sys.stdin); print(next(a['browser_download_url'] for a in d['assets'] if re.search(r'mihomo-linux-arm64-v[0-9]+\.[0-9]+\.[0-9]+\.gz$', a['name'])))")
+          echo "Downloading Mihomo: $MIHOMO_URL"
+          curl -fSL "$MIHOMO_URL" -o /tmp/mihomo.gz
+          gunzip -f /tmp/mihomo.gz
+          mv /tmp/mihomo bin/mihomo
+          chmod 0755 bin/mihomo
+
+          OC_URL=$(curl -fsSL https://api.github.com/repos/vernesong/OpenClash/releases/latest | python3 -c "import sys,json; d=json.load(sys.stdin); print(next(a['browser_download_url'] for a in d['assets'] if a['name'].endswith('.apk')))")
+          echo "Downloading OpenClash: $OC_URL"
+          curl -fSL "$OC_URL" -o /tmp/openclash.apk
+          gzip -dc /tmp/openclash.apk | tar -xi -C /tmp/oc-apk 2>/dev/null || true
+          rm -rf /tmp/oc-apk/.PKGINFO /tmp/oc-apk/.SIGN* /tmp/oc-apk/.post-* /tmp/oc-apk/.pre-* /tmp/oc-apk/etc/config/openclash /tmp/oc-apk/etc/openclash/custom
+          cp -rn /tmp/oc-apk/* rootfs-overlay/ 2>/dev/null || true
+          ls -lh bin/mihomo rootfs-overlay/etc/init.d/openclash
 
       - name: Build U60 Pro OpenWrt from source
         run: |
@@ -48,7 +64,7 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: u60pro-openwrt-25.12.6-dist
+          name: u60pro-openwrt-25.12.6-custom-dist
           path: dist/*
           retention-days: 30
 
@@ -58,5 +74,5 @@ jobs:
         run: |
           TAG="build-${{ github.run_number }}"
           gh release create "$TAG" dist/* \
-            --title "U60 Pro OpenWrt 25.12.6 ($TAG)" \
-            --notes "Automated cloud build of Jack-bin183/openwrt-Mu5250 via GitHub Actions."
+            --title "U60 Pro OpenWrt 25.12.6 Custom ($TAG)" \
+            --notes "Synced with upstream + Liquid Glass Theme (default) + zh-TW/EN i18n + 2-level OpenClash LCD UI + Pre-bundled OpenClash/Mihomo + TPROXY table 354 fix."
