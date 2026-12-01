@@ -46,11 +46,12 @@ jobs:
           mv /tmp/mihomo bin/mihomo
           chmod 0755 bin/mihomo
 
-          OC_URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/vernesong/OpenClash/releases/latest | python3 -c "import sys,json; d=json.load(sys.stdin); print(next(a['browser_download_url'] for a in d['assets'] if a['name'].endswith('.apk')))")
+          OC_URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/vernesong/OpenClash/releases/latest | python3 -c "import sys,json; d=json.load(sys.stdin); print(next(a['browser_download_url'] for a in d['assets'] if a['name'].endswith('.ipk')))")
           echo "Downloading OpenClash: $OC_URL"
-          curl -fSL "$OC_URL" -o /tmp/openclash.apk
-          gzip -dc /tmp/openclash.apk | tar -xi -C /tmp/oc-apk 2>/dev/null || true
-          rm -rf /tmp/oc-apk/.PKGINFO /tmp/oc-apk/.SIGN* /tmp/oc-apk/.post-* /tmp/oc-apk/.pre-* /tmp/oc-apk/etc/config/openclash /tmp/oc-apk/etc/openclash/custom
+          curl -fSL "$OC_URL" -o /tmp/openclash.ipk
+          tar -xzf /tmp/openclash.ipk -C /tmp ./data.tar.gz 2>/dev/null || ar p /tmp/openclash.ipk data.tar.gz > /tmp/data.tar.gz
+          tar -xzf /tmp/data.tar.gz -C /tmp/oc-apk
+          rm -rf /tmp/oc-apk/etc/config/openclash /tmp/oc-apk/etc/openclash/custom /tmp/data.tar.gz /tmp/openclash.ipk
           cp -rn /tmp/oc-apk/* rootfs-overlay/ 2>/dev/null || true
           ls -lh bin/mihomo rootfs-overlay/etc/init.d/openclash
 
