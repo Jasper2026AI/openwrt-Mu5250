@@ -35,16 +35,18 @@ jobs:
           python3 custom-u60/apply_patches.py
 
       - name: Pre-bundle OpenClash & Mihomo arm64 core
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p bin /tmp/oc-apk
-          MIHOMO_URL=$(curl -fsSL https://api.github.com/repos/MetaCubeX/mihomo/releases/latest | python3 -c "import sys,json,re; d=json.load(sys.stdin); print(next(a['browser_download_url'] for a in d['assets'] if re.search(r'mihomo-linux-arm64-v[0-9]+\.[0-9]+\.[0-9]+\.gz$', a['name'])))")
+          MIHOMO_URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/MetaCubeX/mihomo/releases/latest | python3 -c "import sys,json,re; d=json.load(sys.stdin); print(next(a['browser_download_url'] for a in d['assets'] if re.search(r'mihomo-linux-arm64-v[0-9]+\.[0-9]+\.[0-9]+\.gz$', a['name'])))")
           echo "Downloading Mihomo: $MIHOMO_URL"
           curl -fSL "$MIHOMO_URL" -o /tmp/mihomo.gz
           gunzip -f /tmp/mihomo.gz
           mv /tmp/mihomo bin/mihomo
           chmod 0755 bin/mihomo
 
-          OC_URL=$(curl -fsSL https://api.github.com/repos/vernesong/OpenClash/releases/latest | python3 -c "import sys,json; d=json.load(sys.stdin); print(next(a['browser_download_url'] for a in d['assets'] if a['name'].endswith('.apk')))")
+          OC_URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/vernesong/OpenClash/releases/latest | python3 -c "import sys,json; d=json.load(sys.stdin); print(next(a['browser_download_url'] for a in d['assets'] if a['name'].endswith('.apk')))")
           echo "Downloading OpenClash: $OC_URL"
           curl -fSL "$OC_URL" -o /tmp/openclash.apk
           gzip -dc /tmp/openclash.apk | tar -xi -C /tmp/oc-apk 2>/dev/null || true
