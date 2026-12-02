@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 """
-Custom U60 Pro OpenWrt 25.12.6 Patcher (Zero-Conflict Build-Time Overlay)
+Custom U60 Pro OpenWrt 25.12.6 Patcher (v6 — Zero-Conflict Build-Time Overlay)
 Applies:
   1. Required OpenWrt config packages (unshare, dropbearconvert, zh-tw i18n)
-  2. Ported Liquid Glass Theme for OpenWrt 25.12 LuCI (ucode) as default theme
-  3. Trilingual i18n (EN / zh-CN / zh-TW) for Cellular & Modem (luci-app-u60)
+  2. Liquid Glass Theme v5 (default theme, polished Login, Overview water-drop logo,
+     Customize dashboard iOS switch fix, v4 full-site layout polish)
+  3. Zero-flicker source-level trilingual i18n (zh_cn / zh_tw / en) for LuCI u60 views
+     + native OpenWrt .lmo catalogs for sidebar menu & Overview
   4. Full 2-level OpenClash multi-group touchscreen UI (YAML order + provider delay fix)
-  5. Mobile /u60/ YAML group order + URLTest/Fallback cards
-  6. OpenClash TPROXY table 354 fix (192.168.0.0/24 instead of /16 for Home VPN)
+  5. Independent trilingual LCD UI (简体中文 / 繁體中文 / English) with FT glyph fallback
+  6. Mobile /u60/ trilingual switcher + collapsible/expandable OpenClash proxy groups
+  7. OpenClash TPROXY table 354 fix (192.168.0.0/24 instead of /16 for Home VPN)
+  8. In-place upgrade script fix (auto-detect 25.12 + unique build version directory)
 """
 import os
 import re
+import struct
 import tarfile
 from pathlib import Path
 
@@ -19,6 +24,74 @@ OVERLAY = ROOT / "rootfs-overlay"
 CUSTOM_DIR = ROOT / "custom-u60"
 
 
+# ---------------------------------------------------------------------------
+# Pure-Python OpenWrt LuCI .lmo compiler (SuperFastHash, verified bit-for-bit)
+# ---------------------------------------------------------------------------
+def _sfh_hash(data: bytes) -> int:
+    length = len(data)
+    if length == 0:
+        return 0
+    h = length & 0xFFFFFFFF
+    rem = length & 3
+    n = length >> 2
+    i = 0
+    while n > 0:
+        n -= 1
+        lo = data[i] | (data[i + 1] << 8)
+        hi = data[i + 2] | (data[i + 3] << 8)
+        h = (h + lo) & 0xFFFFFFFF
+        tmp = (((hi << 11) & 0xFFFFFFFF) ^ h) & 0xFFFFFFFF
+        h = (((h << 16) & 0xFFFFFFFF) ^ tmp) & 0xFFFFFFFF
+        h = (h + (h >> 11)) & 0xFFFFFFFF
+        i += 4
+    if rem == 3:
+        h = (h + (data[i] | (data[i + 1] << 8))) & 0xFFFFFFFF
+        h = (h ^ ((h << 16) & 0xFFFFFFFF)) & 0xFFFFFFFF
+        sb = data[i + 2] - 256 if data[i + 2] >= 128 else data[i + 2]
+        h = (h ^ (((sb & 0xFFFFFFFF) << 18) & 0xFFFFFFFF)) & 0xFFFFFFFF
+        h = (h + (h >> 11)) & 0xFFFFFFFF
+    elif rem == 2:
+        h = (h + (data[i] | (data[i + 1] << 8))) & 0xFFFFFFFF
+        h = (h ^ ((h << 11) & 0xFFFFFFFF)) & 0xFFFFFFFF
+        h = (h + (h >> 17)) & 0xFFFFFFFF
+    elif rem == 1:
+        sb = data[i] - 256 if data[i] >= 128 else data[i]
+        h = (h + (sb & 0xFFFFFFFF)) & 0xFFFFFFFF
+        h = (h ^ ((h << 10) & 0xFFFFFFFF)) & 0xFFFFFFFF
+        h = (h + (h >> 1)) & 0xFFFFFFFF
+    h = (h ^ ((h << 3) & 0xFFFFFFFF)) & 0xFFFFFFFF
+    h = (h + (h >> 5)) & 0xFFFFFFFF
+    h = (h ^ ((h << 4) & 0xFFFFFFFF)) & 0xFFFFFFFF
+    h = (h + (h >> 17)) & 0xFFFFFFFF
+    h = (h ^ ((h << 25) & 0xFFFFFFFF)) & 0xFFFFFFFF
+    h = (h + (h >> 6)) & 0xFFFFFFFF
+    return h
+
+
+def write_lmo(path: Path, mapping: dict):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    blob = bytearray()
+    entries = []
+    for k, v in mapping.items():
+        kb = k.encode("utf-8")
+        vb = v.encode("utf-8")
+        off = len(blob)
+        blob.extend(vb)
+        pad = (4 - (len(vb) % 4)) % 4
+        if pad:
+            blob.extend(b"\x00" * pad)
+        entries.append((_sfh_hash(kb), _sfh_hash(vb), off, len(vb)))
+    entries.sort(key=lambda e: e[0])
+    idx_off = len(blob)
+    for kh, vh, off, vlen in entries:
+        blob.extend(struct.pack(">IIII", kh, vh, off, vlen))
+    blob.extend(struct.pack(">I", idx_off))
+    path.write_bytes(bytes(blob))
+
+
+# ---------------------------------------------------------------------------
+# 1. OpenWrt build config packages
+# ---------------------------------------------------------------------------
 def patch_config():
     cfg = ROOT / "configs" / "u60-b31-stage5.config"
     text = cfg.read_text(encoding="utf-8")
@@ -41,6 +114,9 @@ def patch_config():
     print("[OK] Patched configs/u60-b31-stage5.config (unshare, dropbearconvert, zh-tw i18n)")
 
 
+# ---------------------------------------------------------------------------
+# 2. Liquid Glass Theme v5 + Overview Water-Drop Icon
+# ---------------------------------------------------------------------------
 def install_liquid_theme():
     tar_path = CUSTOM_DIR / "liquid-theme.tar.gz"
     assert tar_path.is_file(), f"Missing {tar_path}"
@@ -50,7 +126,7 @@ def install_liquid_theme():
     if uci_def.exists():
         os.chmod(uci_def, 0o755)
 
-    # Also set default theme to Liquid in rootfs-overlay/etc/config/luci if present
+    # Set default theme to Liquid in rootfs-overlay/etc/config/luci
     luci_cfg = OVERLAY / "etc" / "config" / "luci"
     if luci_cfg.is_file():
         s = luci_cfg.read_text(encoding="utf-8")
@@ -58,187 +134,153 @@ def install_liquid_theme():
         if "option Liquid" not in s:
             s = re.sub(r"(config internal themes\s*)", r"\1\toption Liquid '/luci-static/liquid'\n", s, count=1)
         luci_cfg.write_text(s, encoding="utf-8")
-    print("[OK] Installed OpenWrt 25.12 Liquid Glass Theme (set as default)")
+
+    # Replace Overview hero logo with Liquid water-drop SVG when Liquid theme is active
+    cd = OVERLAY / "www" / "luci-static" / "carbon" / "carbon-dash.js"
+    if cd.is_file():
+        s = cd.read_text(encoding="utf-8")
+        old_logo = "const logo = C.logo = () => LOGO.replace(/\\bcb-logo-/g, 'cb-h' + (++logoSeq) + '-');"
+        assert old_logo in s, "Could not locate C.logo in carbon-dash.js"
+        lq_svg = (
+            "'<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\">"
+            "<rect x=\"1\" y=\"1\" width=\"30\" height=\"30\" rx=\"9\" class=\"lq-brand-tile\"/>"
+            "<path d=\"M16 5.5C16 5.5 9 13.6 9 18.8a7 7 0 0 0 14 0C23 13.6 16 5.5 16 5.5z\" class=\"lq-brand-drop\"/>"
+            "<path d=\"M12.6 19.4a3.6 3.6 0 0 0 2.6 3.2\" class=\"lq-brand-shine\"/></svg>'"
+        )
+        new_logo = (
+            "const logo = C.logo = () => (document.body && document.body.classList.contains('lq')) ? "
+            + lq_svg
+            + " : LOGO.replace(/\\bcb-logo-/g, 'cb-h' + (++logoSeq) + '-');"
+        )
+        s = s.replace(old_logo, new_logo, 1)
+        cd.write_text(s, encoding="utf-8")
+
+    print("[OK] Installed Liquid Glass Theme v5 (default theme, polished Login, Overview drop icon, Customize fix)")
 
 
+# ---------------------------------------------------------------------------
+# 3. Source-Level Zero-Flicker Trilingual i18n (LuCI u60 views + .lmo)
+# ---------------------------------------------------------------------------
 def install_u60_i18n():
-    # Create lightweight trilingual (EN / zh-CN / zh-TW) DOM translator for luci-app-u60
-    js_path = OVERLAY / "www" / "luci-static" / "resources" / "u60-i18n.js"
-    js_path.parent.mkdir(parents=True, exist_ok=True)
-    i18n_js = r"""'use strict';
-'require baseclass';
+    # 3a. Update luci-app-u60.json menu titles to English (translated natively via .lmo)
+    menu_json = OVERLAY / "usr" / "share" / "luci" / "menu.d" / "luci-app-u60.json"
+    if menu_json.is_file():
+        s = menu_json.read_text(encoding="utf-8")
+        menu_map = [
+            ("蜂窝与基带", "Cellular & Modem"),
+            ("蜂窝状态总览", "Cellular Overview"),
+            ("邻区信号监测", "Neighbor Cells"),
+            ("网络制式与频段", "Network & Bands"),
+            ("语音通话与 SIP", "Voice & SIP"),
+            ("短信与工具", "SMS & Tools"),
+            ("机身屏幕与移动端", "Screen & Mobile UI"),
+            ("Wi-Fi 7 无线网络", "Wi-Fi 7 Wireless"),
+            ("无线中继 (WISP)", "Wireless Repeater (WISP)"),
+        ]
+        for cn, en in menu_map:
+            s = s.replace(f'"{cn}"', f'"{en}"')
+        menu_json.write_text(s, encoding="utf-8")
 
-(function () {
-	var EN_MAP = [
-		['蜂窝与基带', 'Cellular & Modem'],
-		['蜂窝状态总览', 'Cellular Overview'],
-		['邻区信号监测', 'Neighbor Cells'],
-		['网络制式与频段', 'Network & Bands'],
-		['语音通话与 SIP', 'Voice & SIP'],
-		['短信与工具', 'SMS & Tools'],
-		['机身屏幕与移动端', 'Screen & Mobile UI'],
-		['Wi-Fi 7 无线网络', 'Wi-Fi 7 Wireless'],
-		['无线中继 (WISP)', 'Wireless Repeater (WISP)'],
-		['同步基带状态', 'Sync Modem'],
-		['承载服务质量等级', 'QoS Level'],
-		['高优先级数据承载', 'High Priority Bearer'],
-		['会话协商最大速率', 'Session-AMBR Max Rate'],
-		['数据来源', 'Source'],
-		['本周期已用流量', 'Cycle Data Used'],
-		['今日已用', 'Today Used'],
-		['不限额', 'Unlimited'],
-		['参考信号接收功率', 'RSRP'],
-		['信号与干扰加噪声比', 'SINR'],
-		['参考信号接收质量', 'RSRQ'],
-		['接收信号强度指示', 'RSSI'],
-		['载波聚合状态', 'Carrier Aggregation'],
-		['载波类型', 'Carrier'],
-		['接入制式', 'RAT'],
-		['工作频段', 'Band'],
-		['频点', 'ARFCN'],
-		['信道带宽', 'Bandwidth'],
-		['主载波', 'Primary'],
-		['辅载波', 'Secondary'],
-		['设备信息', 'Device Info'],
-		['电源与温控', 'Power & Thermal'],
-		['调制解调器平台', 'Modem Platform'],
-		['运营商标识', 'Carrier ID'],
-		['设备识别码', 'Device IMEI'],
-		['网络制式策略', 'Network Mode'],
-		['仅 5G SA 独立组网', '5G SA Only'],
-		['电源与供电状态', 'Power Status'],
-		['电池供电', 'Battery'],
-		['硬件温度监测', 'Thermal Monitor'],
-		['处理器', 'CPU'],
-		['基带射频', 'Modem RF'],
-		['电池', 'Battery'],
-		['机身触控屏常规设置', 'Touchscreen Settings'],
-		['屏幕背光亮度', 'Screen Brightness'],
-		['自动息屏时间', 'Auto Sleep'],
-		['速率显示单位', 'Speed Unit'],
-		['4 位数字锁屏密码', '4-Digit Lock PIN'],
-		['启用锁屏时间与通知封面', 'Enable Lockscreen Cover'],
-		['启用 4 位数字锁屏密码', 'Enable 4-Digit Lock PIN'],
-		['息屏时支持双击屏幕唤醒', 'Double-Tap to Wake'],
-		['状态栏显示电量百分比', 'Show Battery Percentage'],
-		['保存屏幕常规设置', 'Save Screen Settings'],
-		['实时下行 / 上行速率', 'Live DL / UL Speed'],
-		['实时流量', 'Live Traffic'],
-		['系统资源', 'System Resources'],
-		['已发现设备', 'Connected Devices'],
-		['活动连接', 'Active Connections'],
-		['系统负载', 'System Load'],
-		['运行时间', 'Uptime'],
-		['无线网络', 'Wireless'],
-		['网络接口', 'Interfaces'],
-		['已连接', 'Connected'],
-		['已开启', 'Enabled'],
-		['已关闭', 'Disabled'],
-		['已注册', 'Registered'],
-		['良好', 'Good'],
-		['优秀', 'Excellent'],
-		['一般', 'Fair'],
-		['较差', 'Poor'],
-		['刷新', 'Refresh'],
-		['保存并应用', 'Save & Apply'],
-		['保存', 'Save'],
-		['管理', 'Manage'],
-		['未管理', 'Unmanaged'],
-		['静态地址', 'Static'],
-		['下载', 'Download'],
-		['上传', 'Upload'],
-		['内存', 'Memory'],
-		['存储', 'Storage'],
-		['温度', 'Temp'],
-		['平均负载', 'Load Avg'],
-		['正常', 'Normal']
-	];
+    # 3b. Wrap 5 U60 strings in argon-overview.js with native _()
+    ao = OVERLAY / "www" / "luci-static" / "resources" / "argon-overview.js"
+    if ao.is_file():
+        s = ao.read_text(encoding="utf-8")
+        s = s.replace("'无线中继'", "_('Wireless Repeater')")
+        s = s.replace("'5G 蜂窝网络'", "_('5G Cellular')")
+        s = s.replace("'QMI 蜂窝网络'", "_('QMI Cellular')")
+        s = s.replace("'5G 基带'", "_('5G Modem')")
+        s = s.replace("'电池'", "_('Battery')")
+        ao.write_text(s, encoding="utf-8")
 
-	var S2T_SRC = '窝带总览邻区监测制式频段语音话短信与机身屏移动端无线网继同步状态承载服务质量等级会话协商最大速率数据来周期已用流量限额参考号接收功率干扰噪声比强指示聚类型接入工作宽主辅设备电温控调制解调器平台运营标识码仅独立组电池压硬件处理射频常规设置背光自动息时间单数字锁密启通封面支持双击唤栏显百分比存实下上传资发现活动连载运时接口启闭注良优般差刷应静态址内储均正切换测延页题库壁纸开关闭锁小区解恢复默认';
-	var S2T_DST = '窩帶總覽鄰區監測制式頻段語音話簡訊與機身屏移動端無線網繼同步狀態承載服務品質等級會話協商最大速率數據來週期已用流量限額參考號接收功率干擾雜訊比強指示聚類型接入工作寬主輔設備電溫控調變解調器平台營運標識碼僅獨立組電池壓硬體處理射頻常規設置背光自動息時間單數字鎖密啟通封面支援雙擊喚欄顯百分比存實下上傳資發現活動連載運時介面啟閉註良優般差刷應靜態址內儲均正切換測延頁題庫桌布開關閉鎖小區解恢復預設';
-	var S2T_MAP = {};
-	for (var i = 0; i < S2T_SRC.length && i < S2T_DST.length; i++) {
-		S2T_MAP[S2T_SRC[i]] = S2T_DST[i];
-	}
+    # 3c. Compile native LuCI .lmo catalogs (zh-cn & zh-tw) for menu + Overview
+    zh_cn_map = {
+        "Cellular & Modem": "蜂窝与基带",
+        "Cellular Overview": "蜂窝状态总览",
+        "Neighbor Cells": "邻区信号监测",
+        "Network & Bands": "网络制式与频段",
+        "Voice & SIP": "语音通话与 SIP",
+        "SMS & Tools": "短信与工具",
+        "Screen & Mobile UI": "机身屏幕与移动端",
+        "Wi-Fi 7 Wireless": "Wi-Fi 7 无线网络",
+        "Wireless Repeater (WISP)": "无线中继 (WISP)",
+        "Wireless Repeater": "无线中继",
+        "5G Cellular": "5G 蜂窝网络",
+        "QMI Cellular": "QMI 蜂窝网络",
+        "5G Modem": "5G 基带",
+        "Battery": "电池",
+    }
+    zh_tw_map = {
+        "Cellular & Modem": "行動網路與基頻",
+        "Cellular Overview": "行動網路總覽",
+        "Neighbor Cells": "鄰近基地台監測",
+        "Network & Bands": "網路制式與頻段",
+        "Voice & SIP": "語音通話與 SIP",
+        "SMS & Tools": "簡訊與工具",
+        "Screen & Mobile UI": "機身螢幕與行動端",
+        "Wi-Fi 7 Wireless": "Wi-Fi 7 無線網路",
+        "Wireless Repeater (WISP)": "無線中繼 (WISP)",
+        "Wireless Repeater": "無線中繼",
+        "5G Cellular": "5G 行動網路",
+        "QMI Cellular": "QMI 行動網路",
+        "5G Modem": "5G 基頻",
+        "Battery": "電池",
+    }
+    i18n_dir = OVERLAY / "usr" / "lib" / "lua" / "luci" / "i18n"
+    write_lmo(i18n_dir / "u60.zh-cn.lmo", zh_cn_map)
+    write_lmo(i18n_dir / "u60.zh-tw.lmo", zh_tw_map)
 
-	function getLang() {
-		var l = (window.L && L.env && L.env.lang) || document.documentElement.lang || 'en';
-		return String(l).toLowerCase().replace('-', '_');
-	}
+    # 3d. Patch all 8 view/u60/*.js files to use synchronous _u60t.wrapE(window.E) + _u60t.tr()
+    u60_dir = OVERLAY / "www" / "luci-static" / "resources" / "view" / "u60"
+    patched_cnt = 0
+    for js_file in sorted(u60_dir.glob("*.js")):
+        s = js_file.read_text(encoding="utf-8")
+        if "_u60t" not in s:
+            # Inject require u60-tr right after 'require ui'; (or last 'require ...';)
+            m_req = list(re.finditer(r"^'require [^']+';\s*$", s, re.M))
+            assert m_req, f"No require header in {js_file.name}"
+            pos = m_req[-1].end()
+            inject = "\n'require u60-tr as _u60t';\nvar E = _u60t.wrapE(window.E);\n"
+            s = s[:pos] + inject + s[pos:]
 
-	function translateText(txt, lang) {
-		if (!txt || !/[\u4e00-\u9fff]/.test(txt)) return txt;
-		if (lang === 'zh_cn') return txt;
-		if (lang === 'zh_tw' || lang === 'zh_hk') {
-			var out = txt.replace(/短信/g, '簡訊').replace(/默认/g, '預設').replace(/硬件/g, '硬體')
-				.replace(/软件/g, '軟體').replace(/网络/g, '網路').replace(/内存/g, '記憶體')
-				.replace(/信息/g, '資訊').replace(/质量/g, '品質').replace(/噪声/g, '雜訊')
-				.replace(/支持/g, '支援').replace(/接口/g, '介面').replace(/菜单/g, '選單')
-				.replace(/登录/g, '登入').replace(/壁纸/g, '桌布').replace(/屏幕/g, '螢幕');
-			var res = '';
-			for (var i = 0; i < out.length; i++) res += S2T_MAP[out[i]] || out[i];
-			return res;
-		}
-		var en = txt;
-		for (var j = 0; j < EN_MAP.length; j++) {
-			if (en.indexOf(EN_MAP[j][0]) >= 0) en = en.split(EN_MAP[j][0]).join(EN_MAP[j][1]);
-		}
-		return en;
-	}
+            # Wrap direct .textContent = <expr>; lines that contain CJK characters
+            lines = s.splitlines(keepends=True)
+            out_lines = []
+            for ln in lines:
+                if re.search(r"[\u4e00-\u9fff]", ln):
+                    # Wrap single-line .textContent = ...;
+                    ln = re.sub(
+                        r"(\.textContent\s*=\s*)([^;\r\n]+)(;)",
+                        r"\1_u60t.tr(\2)\3",
+                        ln,
+                    )
+                    # Wrap window.confirm(...)
+                    ln = re.sub(
+                        r"(window\.confirm\()([^\r\n]+)(\)\))",
+                        r"\1_u60t.tr(\2)\3",
+                        ln,
+                    )
+                out_lines.append(ln)
+            s = "".join(out_lines)
+            js_file.write_text(s, encoding="utf-8")
+            patched_cnt += 1
 
-	function walk(root, lang) {
-		if (!root || lang === 'zh_cn') return;
-		var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
-		var node;
-		while ((node = w.nextNode())) {
-			var p = node.parentNode;
-			if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.tagName === 'TEXTAREA') continue;
-			var orig = node.nodeValue;
-			var next = translateText(orig, lang);
-			if (next !== orig) node.nodeValue = next;
-		}
-	}
+    # Remove legacy flickering u60-i18n.js if present
+    legacy = OVERLAY / "www" / "luci-static" / "resources" / "u60-i18n.js"
+    if legacy.exists():
+        legacy.unlink()
 
-	function init() {
-		var lang = getLang();
-		if (lang === 'zh_cn') return;
-		walk(document.body, lang);
-		if (window.MutationObserver) {
-			var timer = null;
-			new MutationObserver(function () {
-				if (timer) return;
-				timer = setTimeout(function () { timer = null; walk(document.body, lang); }, 60);
-			}).observe(document.body, { childList: true, subtree: true });
-		}
-	}
-
-	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-	else init();
-})();
-
-return baseclass.extend({});
-"""
-    js_path.write_text(i18n_js, encoding="utf-8")
-
-    # Auto-load u60-i18n from menu-liquid.js
-    ml = OVERLAY / "www" / "luci-static" / "resources" / "menu-liquid.js"
-    if ml.is_file():
-        s = ml.read_text(encoding="utf-8")
-        if "u60-i18n" not in s:
-            s = s.replace("ui.menu.load()", "L.require('u60-i18n').catch(function () {});\n\t\tui.menu.load()", 1)
-            ml.write_text(s, encoding="utf-8")
-
-    print("[OK] Installed trilingual u60-i18n.js (EN / zh-CN / zh-TW)")
+    print(f"[OK] Installed native .lmo catalogs + zero-flicker source-level i18n across {patched_cnt} u60 views")
 
 
+# ---------------------------------------------------------------------------
+# 4. u60-ctl OpenClash multi-group YAML order + provider delay fix
+# ---------------------------------------------------------------------------
 def patch_u60_ctl():
     ctl = OVERLAY / "usr" / "bin" / "u60-ctl"
     s = ctl.read_text(encoding="utf-8")
 
-    # 1. Prefer TW in oc_find_main_group
     s = s.replace("['默认代理', 'Proxy'", "['TW', '默认代理', 'Proxy'", 1)
 
-    # 2. Replace build_oc_lcd_summary to support optional group arg, YAML GLOBAL.all order, all groups list, and proxy-providers delays
     old_fn = re.search(r"function build_oc_lcd_summary\(\)\s*\{.*?\n\}", s, re.S)
     assert old_fn, "Could not locate build_oc_lcd_summary() in u60-ctl"
     new_fn = """function build_oc_lcd_summary(req_grp) {
@@ -302,14 +344,12 @@ def patch_u60_ctl():
 }"""
     s = s[:old_fn.start()] + new_fn + s[old_fn.end():]
 
-    # 3. Pass ARGV[1] to oc-lcd-summary
     s = s.replace(
         "print(sprintf('%J\\n', build_oc_lcd_summary()));",
         "print(sprintf('%J\\n', build_oc_lcd_summary(ARGV[1] || '')));",
         1,
     )
 
-    # 4. Update oc-delay to fallback to /providers/proxies/.../healthcheck
     t_delay = "\tlet res = sh(`curl -sS -m 5 ${inf.hdr} \"http://127.0.0.1:${inf.port}/proxies/${enc}/delay?timeout=4000&url=http%3A%2F%2Fwww.gstatic.com%2Fgenerate_204\"`);"
     assert t_delay in s, "Could not locate oc-delay curl in u60-ctl"
     s = s.replace(
@@ -318,7 +358,6 @@ def patch_u60_ctl():
         1,
     )
 
-    # 5. Update oc-delay-all to accept ARGV[1] group and call /group/{grp}/delay
     s = s.replace(
         "let sum = build_oc_lcd_summary();",
         "let req_g = ARGV[1] || '';\n\tlet sum = build_oc_lcd_summary(req_g);",
@@ -339,9 +378,32 @@ def patch_u60_ctl():
     print("[OK] Patched rootfs-overlay/usr/bin/u60-ctl (multi-group YAML order + provider delays)")
 
 
-def patch_mobile_app_js():
+# ---------------------------------------------------------------------------
+# 5. Mobile Console (/www/u60/): Trilingual Switcher + Collapsible OpenClash Groups
+# ---------------------------------------------------------------------------
+def patch_mobile_console():
+    # 5a. index.html: add language toggle button & load /u60/i18n.js
+    idx = OVERLAY / "www" / "u60" / "index.html"
+    h = idx.read_text(encoding="utf-8")
+    if 'id="btn-lang-toggle"' not in h:
+        h = h.replace(
+            '<button class="icon-btn" id="btn-qr-open"',
+            '<button class="icon-btn" id="btn-lang-toggle" title="Language" aria-label="Language" style="min-width:34px;font-weight:700;">简</button>\n        <button class="icon-btn" id="btn-qr-open"',
+            1,
+        )
+    if "/u60/i18n.js" not in h:
+        h = h.replace(
+            '<script src="/u60/app.js',
+            '<script src="/u60/i18n.js?v=20261202v1"></script>\n  <script src="/u60/app.js',
+            1,
+        )
+    idx.write_text(h, encoding="utf-8")
+
+    # 5b. app.js: YAML order + URLTest/Fallback + collapsible groups + trilingual hooks
     app = OVERLAY / "www" / "u60" / "app.js"
     s = app.read_text(encoding="utf-8")
+
+    # Include Selector + URLTest + Fallback in YAML GLOBAL.all order
     s = s.replace(
         "p.type === 'Selector'",
         "['Selector','URLTest','Fallback'].includes(p.type)",
@@ -354,10 +416,167 @@ def patch_mobile_app_js():
         "const gOrd = (od.proxies && od.proxies.GLOBAL && Array.isArray(od.proxies.GLOBAL.all)) ? od.proxies.GLOBAL.all : []; const rank = (nm) => { const i = gOrd.indexOf(nm); return i < 0 ? 9999 : i; };",
         1,
     )
+
+    # Add ocExpanded state + Expand/Collapse All button + collapsible group cards
+    old_zash = '<a href="${dashUrl}" target="_blank" class="btn-soft full" style="text-decoration:none;">打开 Zashboard 控制面板</a>'
+    assert old_zash in s, "Could not locate Zashboard link in /www/u60/app.js"
+    new_zash = (
+        '<div style="display:flex;gap:8px;">'
+        '<a href="${dashUrl}" target="_blank" class="btn-soft" style="flex:1;text-align:center;text-decoration:none;">打开 Zashboard 控制面板</a>'
+        '<button type="button" class="btn-soft" id="oc-toggle-all" style="flex:0 0 auto;padding:0 14px;">${groups.length && groups.every(g => window._ocExp && window._ocExp[g.name]) ? \'收起全部\' : \'展开全部\'}</button>'
+        '</div>'
+    )
+    s = s.replace(old_zash, new_zash, 1)
+
+    old_grp_tpl = """        ${groups.map(g => `
+          <section class="card">
+            <div class="row-between" style="margin-bottom:10px;">
+              <h3 class="sec-title" style="margin:0;">策略组：${esc(g.name)}</h3>
+              <button class="icon-btn oc-test-grp" data-nodes="${esc((g.all || []).join('||'))}">测试延迟</button>
+            </div>
+            <div class="node-grid">
+              ${(g.all || []).map(n => {
+                const d = delays[n];
+                return `
+                  <button class="node-card ${g.now === n ? 'selected' : ''} oc-node-btn" data-grp="${esc(g.name)}" data-node="${esc(n)}">
+                    <div style="font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(n)}</div>
+                    <div class="muted" style="margin-top:3px;">${d ? (d > 0 ? d + ' ms' : '超时') : (g.now === n ? '当前选中' : '点击切换')}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        `).join('')}"""
+    assert old_grp_tpl in s, "Could not locate OpenClash group template in /www/u60/app.js"
+    new_grp_tpl = """        ${groups.map(g => {
+          window._ocExp = window._ocExp || {};
+          const isOpen = !!window._ocExp[g.name];
+          return `
+          <section class="card" style="padding-bottom:${isOpen ? '14px' : '12px'};">
+            <div class="row-between oc-grp-hdr" data-grp="${esc(g.name)}" style="cursor:pointer;gap:8px;${isOpen ? 'margin-bottom:10px;' : ''}">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                <span style="font-size:12px;opacity:.7;width:12px;text-align:center;">${isOpen ? '▾' : '▸'}</span>
+                <h3 class="sec-title" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.name)}</h3>
+                <span class="badge b-gray" style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;">${esc(g.now || '--')}</span>
+              </div>
+              <button class="icon-btn oc-test-grp" data-nodes="${esc((g.all || []).join('||'))}" style="flex-shrink:0;">测试延迟</button>
+            </div>
+            ${isOpen ? `<div class="node-grid">
+              ${(g.all || []).map(n => {
+                const d = delays[n];
+                return `
+                  <button class="node-card ${g.now === n ? 'selected' : ''} oc-node-btn" data-grp="${esc(g.name)}" data-node="${esc(n)}">
+                    <div style="font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(n)}</div>
+                    <div class="muted" style="margin-top:3px;">${d ? (d > 0 ? d + ' ms' : '超时') : (g.now === n ? '当前选中' : '点击切换')}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>` : ''}
+          </section>
+        `;
+        }).join('')}"""
+    s = s.replace(old_grp_tpl, new_grp_tpl, 1)
+
+    # Bind collapse/expand handlers right after oc-test-grp handler
+    old_test_bind = "      document.querySelectorAll('.oc-test-grp').forEach(b => {\n        b.onclick = async () => {"
+    assert old_test_bind in s, "Could not locate oc-test-grp handler in /www/u60/app.js"
+    new_test_bind = """      document.querySelectorAll('.oc-grp-hdr').forEach(h => {
+        h.onclick = () => {
+          window._ocExp = window._ocExp || {};
+          window._ocExp[h.dataset.grp] = !window._ocExp[h.dataset.grp];
+          renderHub();
+        };
+      });
+      const ocAllBtn = document.getElementById('oc-toggle-all');
+      if (ocAllBtn) ocAllBtn.onclick = () => {
+        window._ocExp = window._ocExp || {};
+        const allOpen = groups.length && groups.every(g => window._ocExp[g.name]);
+        groups.forEach(g => { window._ocExp[g.name] = !allOpen; });
+        renderHub();
+      };
+      document.querySelectorAll('.oc-test-grp').forEach(b => {
+        b.onclick = async (ev) => {
+          if (ev && ev.stopPropagation) ev.stopPropagation();"""
+    s = s.replace(old_test_bind, new_test_bind, 1)
+
+    # Add 3-language selector card at top of renderSys()
+    old_sys_hdr = "    document.getElementById('main-view').innerHTML = `\n      <section class=\"card\">"
+    assert old_sys_hdr in s, "Could not locate renderSys innerHTML in /www/u60/app.js"
+    lang_card = """    const _curL = (window.U60I18N && window.U60I18N.getLang()) || 'cn';
+    document.getElementById('main-view').innerHTML = `
+      <section class="card">
+        <div class="row-between" style="margin-bottom:8px;">
+          <h3 class="sec-title" style="margin:0;">界面语言</h3>
+          <span class="badge b-gray">${_curL === 'cn' ? '简体中文' : (_curL === 'tw' ? '繁體中文' : 'English')}</span>
+        </div>
+        <div class="seg-bar">
+          <button class="seg-btn ${_curL === 'cn' ? 'active' : ''} u60-lang-btn" data-lang="cn">简体中文</button>
+          <button class="seg-btn ${_curL === 'tw' ? 'active' : ''} u60-lang-btn" data-lang="tw">繁體中文</button>
+          <button class="seg-btn ${_curL === 'en' ? 'active' : ''} u60-lang-btn" data-lang="en">English</button>
+        </div>
+      </section>
+      <section class="card">"""
+    s = s.replace(old_sys_hdr, lang_card, 1)
+
+    old_rc_bind = "    document.querySelectorAll('.rc-mode-btn').forEach(btn => {"
+    assert old_rc_bind in s, "Could not locate rc-mode-btn handler in /www/u60/app.js"
+    s = s.replace(
+        old_rc_bind,
+        "    document.querySelectorAll('.u60-lang-btn').forEach(btn => { btn.onclick = () => { if (window.U60I18N) window.U60I18N.setLang(btn.dataset.lang); }; });\n" + old_rc_bind,
+        1,
+    )
+
+    # Wire synchronous pre-DOM translation on #main-view.innerHTML + toast + header lang toggle
+    old_tail = "    else if (curTab === 'sys') renderSys();"
+    assert old_tail in s, "Could not locate render switch in /www/u60/app.js"
+    s = s.replace(
+        old_tail,
+        old_tail + "\n    if (window.U60I18N) window.U60I18N.applyStatic();",
+        1,
+    )
+
+    # Intercept #main-view.innerHTML setter once at startup so ALL 5 tabs translate synchronously before paint!
+    i18n_boot = """
+  if (window.U60I18N) {
+    const _mv = document.getElementById('main-view');
+    const _desc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    if (_mv && _desc && _desc.set) {
+      Object.defineProperty(_mv, 'innerHTML', {
+        get() { return _desc.get.call(this); },
+        set(v) { _desc.set.call(this, window.U60I18N.trHtml(String(v))); }
+      });
+    }
+    const _lb = document.getElementById('btn-lang-toggle');
+    if (_lb) _lb.onclick = () => window.U60I18N.cycleLang();
+    window._u60Rerender = () => {
+      if (curTab === 'home') renderHome();
+      else if (curTab === 'cell') renderCell();
+      else if (curTab === 'wifi') renderWifi();
+      else if (curTab === 'hub') renderHub();
+      else if (curTab === 'sys') renderSys();
+    };
+    window.U60I18N.applyStatic();
+  }
+"""
+    # Wrap toast() text too
+    s = re.sub(
+        r"(function toast\(msg[^)]*\)\s*\{)",
+        r"\1\n    if (window.U60I18N) msg = window.U60I18N.tr(msg);",
+        s,
+        count=1,
+    )
+    # Inject i18n_boot right before the closing IIFE `})();`
+    last_iife = s.rfind("})();")
+    assert last_iife > 0, "Could not locate closing IIFE in /www/u60/app.js"
+    s = s[:last_iife] + i18n_boot + s[last_iife:]
+
     app.write_text(s, encoding="utf-8")
-    print("[OK] Patched rootfs-overlay/www/u60/app.js (YAML order + URLTest/Fallback)")
+    print("[OK] Patched /www/u60/ (trilingual switcher + collapsible OpenClash groups + YAML order)")
 
 
+# ---------------------------------------------------------------------------
+# 6. OpenClash TPROXY table 354 fix (192.168.0.0/24 for Home WireGuard)
+# ---------------------------------------------------------------------------
 def patch_tproxy_table354():
     fw = OVERLAY / "etc" / "openclash" / "custom" / "openclash_custom_firewall_rules.sh"
     s = fw.read_text(encoding="utf-8")
@@ -373,35 +592,562 @@ def patch_tproxy_table354():
     print("[OK] Patched openclash_custom_firewall_rules.sh (table 354 throw 192.168.0.0/24)")
 
 
+# ---------------------------------------------------------------------------
+# 7. Native Screen (320x480 C binary):
+#    - Full 2-level OpenClash multi-group UI
+#    - Independent Trilingual UI (简体中文 / 繁體中文 / English) with FT glyph fallback
+# ---------------------------------------------------------------------------
+def _build_lcd_i18n_c() -> str:
+    # Build compact C S2T uint32 table + TW word overrides + EN exact/phrase table
+    s2t_pairs = [
+        ("万","萬"),("与","與"),("专","專"),("业","業"),("东","東"),("两","兩"),("严","嚴"),("个","個"),
+        ("临","臨"),("为","為"),("举","舉"),("么","麼"),("义","義"),("乐","樂"),("习","習"),("书","書"),
+        ("买","買"),("乱","亂"),("争","爭"),("于","於"),("云","雲"),("亚","亞"),("产","產"),("亲","親"),
+        ("仅","僅"),("从","從"),("仪","儀"),("们","們"),("价","價"),("众","眾"),("优","優"),("会","會"),
+        ("传","傳"),("体","體"),("余","餘"),("侧","側"),("侦","偵"),("储","儲"),("充","充"),("免","免"),
+        ("关","關"),("兴","興"),("内","內"),("写","寫"),("冲","衝"),("决","決"),("净","淨"),("准","準"),
+        ("减","減"),("几","幾"),("击","擊"),("划","劃"),("创","創"),("删","刪"),("别","別"),("制","制"),
+        ("刷","刷"),("剂","劑"),("剩","剩"),("动","動"),("助","助"),("务","務"),("势","勢"),("励","勵"),
+        ("区","區"),("单","單"),("华","華"),("协","協"),("卫","衛"),("压","壓"),("历","歷"),("厂","廠"),
+        ("参","參"),("双","雙"),("发","發"),("变","變"),("号","號"),("听","聽"),("启","啟"),("响","響"),
+        ("员","員"),("唤","喚"),("器","器"),("噪","噪"),("图","圖"),("团","團"),("园","園"),("围","圍"),
+        ("国","國"),("圆","圓"),("场","場"),("块","塊"),("坚","堅"),("垫","墊"),("执","執"),("声","聲"),
+        ("复","復"),("备","備"),("够","夠"),("头","頭"),("夹","夾"),("夺","奪"),("奖","獎"),("奥","奧"),
+        ("实","實"),("审","審"),("宽","寬"),("宝","寶"),("宠","寵"),("对","對"),("寻","尋"),("导","導"),
+        ("将","將"),("专","專"),("尔","爾"),("尘","塵"),("尝","嘗"),("层","層"),("届","屆"),("属","屬"),
+        ("岁","歲"),("岛","島"),("岭","嶺"),("带","帶"),("帮","幫"),("常","常"),("广","廣"),("库","庫"),
+        ("应","應"),("废","廢"),("开","開"),("弃","棄"),("异","異"),("张","張"),("弹","彈"),("强","強"),
+        ("归","歸"),("当","當"),("录","錄"),("彻","徹"),("征","徵"),("径","徑"),("循环","循環"),("微","微"),
+        ("忆","憶"),("态","態"),("总","總"),("悬","懸"),("惊","驚"),("感","感"),("惯","慣"),("懂","懂"),
+        ("戏","戲"),("战","戰"),("户","戶"),("扩","擴"),("扫","掃"),("扬","揚"),("扰","擾"),("护","護"),
+        ("报","報"),("拨","撥"),("择","擇"),("拟","擬"),("拥","擁"),("拦","攔"),("拧","擰"),("挂","掛"),
+        ("按","按"),("换","換"),("损","損"),("据","據"),("授","授"),("掉","掉"),("排","排"),("接","接"),
+        ("控","控"),("推","推"),("插","插"),("搜","搜"),("搭","搭"),("摄","攝"),("摆","擺"),("摇","搖"),
+        ("擦","擦"),("支","支"),("收","收"),("改","改"),("放","放"),("效","效"),("敏","敏"),("数","數"),
+        ("整","整"),("断","斷"),("新","新"),("无","無"),("旧","舊"),("时","時"),("显","顯"),("晒","曬"),
+        ("晓","曉"),("暂","暫"),("暖","暖"),("暗","暗"),("更","更"),("替","替"),("机","機"),("杂","雜"),
+        ("权","權"),("极","極"),("构","構"),("标","標"),("栈","棧"),("栏","欄"),("树","樹"),("检","檢"),
+        ("概","概"),("模","模"),("横","橫"),("档","檔"),("欢","歡"),("步","步"),("残","殘"),("气","氣"),
+        ("汇","匯"),("汉","漢"),("沟","溝"),("没","沒"),("测","測"),("济","濟"),("浓","濃"),("流","流"),
+        ("浅","淺"),("净","淨"),("深","深"),("混","混"),("清","清"),("渐","漸"),("温","溫"),("港","港"),
+        ("游","游"),("满","滿"),("滤","濾"),("滚","滾"),("演","演"),("漫","漫"),("潜","潛"),("灭","滅"),
+        ("灯","燈"),("灵","靈"),("热","熱"),("焦","焦"),("然","然"),("照","照"),("爱","愛"),("版","版"),
+        ("状","狀"),("独","獨"),("率","率"),("环","環"),("现","現"),("电","電"),("画","畫"),("畅","暢"),
+        ("留","留"),("略","略"),("疗","療"),("监","監"),("盖","蓋"),("盘","盤"),("真","真"),("着","著"),
+        ("码","碼"),("研","研"),("破","破"),("确","確"),("磁","磁"),("离","離"),("秒","秒"),("积","積"),
+        ("称","稱"),("移","移"),("程","程"),("稳","穩"),("空","空"),("穿","穿"),("突","突"),("窗","窗"),
+        ("立","立"),("竖","豎"),("竞","競"),("端","端"),("笔","筆"),("符","符"),("简","簡"),("算","算"),
+        ("管","管"),("类","類"),("精","精"),("系","系"),("紧","緊"),("繁","繁"),("红","紅"),("约","約"),
+        ("级","級"),("纪","紀"),("纯","純"),("纳","納"),("纵","縱"),("纸","紙"),("线","線"),("练","練"),
+        ("组","組"),("细","細"),("织","織"),("终","終"),("经","經"),("结","結"),("绕","繞"),("绘","繪"),
+        ("给","給"),("络","絡"),("绝","絕"),("统","統"),("继","繼"),("绩","績"),("绪","緒"),("续","續"),
+        ("维","維"),("综","綜"),("绿","綠"),("缓","緩"),("编","編"),("缩","縮"),("网","網"),("罗","羅"),
+        ("置","置"),("美","美"),("群","群"),("翻","翻"),("联","聯"),("聚","聚"),("聪","聰"),("脉","脈"),
+        ("脱","脫"),("腾","騰"),("自","自"),("节","節"),("范","範"),("获","獲"),("营","營"),("蓝","藍"),
+        ("藏","藏"),("虚","虛"),("号","號"),("虽","雖"),("行","行"),("补","補"),("表","表"),("装","裝"),
+        ("要","要"),("覆","覆"),("见","見"),("观","觀"),("规","規"),("视","視"),("览","覽"),("觉","覺"),
+        ("解","解"),("触","觸"),("计","計"),("订","訂"),("认","認"),("讨","討"),("让","讓"),("训","訓"),
+        ("议","議"),("讯","訊"),("记","記"),("讲","講"),("许","許"),("论","論"),("设","設"),("访","訪"),
+        ("证","證"),("评","評"),("识","識"),("诉","訴"),("词","詞"),("译","譯"),("试","試"),("话","話"),
+        ("询","詢"),("该","該"),("详","詳"),("语","語"),("误","誤"),("说","說"),("请","請"),("读","讀"),
+        ("调","調"),("谈","談"),("谢","謝"),("资","資"),("负","負"),("财","財"),("责","責"),("败","敗"),
+        ("账","賬"),("货","貨"),("质","質"),("购","購"),("贴","貼"),("贵","貴"),("费","費"),("赛","賽"),
+        ("赞","讚"),("赢","贏"),("超","超"),("越","越"),("趋","趨"),("距","距"),("跨","跨"),("路","路"),
+        ("跳","跳"),("转","轉"),("轮","輪"),("软","軟"),("轻","輕"),("载","載"),("较","較"),("辅","輔"),
+        ("输","輸"),("辞","辭"),("辨","辨"),("边","邊"),("辽","遼"),("达","達"),("迁","遷"),("迅","迅"),
+        ("过","過"),("迈","邁"),("迎","迎"),("运","運"),("近","近"),("返","返"),("还","還"),("这","這"),
+        ("进","進"),("远","遠"),("违","違"),("连","連"),("迟","遲"),("追","追"),("退","退"),("送","送"),
+        ("适","適"),("选","選"),("透","透"),("逐","逐"),("递","遞"),("通","通"),("速","速"),("造","造"),
+        ("逻","邏"),("遇","遇"),("遍","遍"),("道","道"),("遗","遺"),("避","避"),("邻","鄰"),("部","部"),
+        ("配","配"),("释","釋"),("里","裡"),("重","重"),("量","量"),("针","針"),("钟","鐘"),("钱","錢"),
+        ("铁","鐵"),("银","銀"),("链","鏈"),("销","銷"),("锁","鎖"),("锋","鋒"),("错","錯"),("键","鍵"),
+        ("长","長"),("门","門"),("闪","閃"),("闭","閉"),("问","問"),("闲","閒"),("间","間"),("闷","悶"),
+        ("闸","閘"),("闹","鬧"),("闻","聞"),("阅","閱"),("阐","闡"),("阔","闊"),("队","隊"),("防","防"),
+        ("阳","陽"),("阴","陰"),("阵","陣"),("阶","階"),("阻","阻"),("附","附"),("际","際"),("陆","陸"),
+        ("降","降"),("限","限"),("院","院"),("除","除"),("险","險"),("隐","隱"),("隔","隔"),("隙","隙"),
+        ("障","障"),("难","難"),("集","集"),("雾","霧"),("需","需"),("震","震"),("露","露"),("静","靜"),
+        ("非","非"),("靠","靠"),("面","面"),("音","音"),("页","頁"),("顶","頂"),("项","項"),("顺","順"),
+        ("须","須"),("顾","顧"),("顿","頓"),("预","預"),("领","領"),("频","頻"),("颗","顆"),("题","題"),
+        ("额","額"),("颜","顏"),("风","風"),("飞","飛"),("饮","飲"),("饰","飾"),("首","首"),("马","馬"),
+        ("驱","驅"),("驳","駁"),("驻","駐"),("驾","駕"),("验","驗"),("骗","騙"),("骤","驟"),("高","高"),
+        ("鲜","鮮"),("默","默"),("齐","齊"),("齿","齒"),("龄","齡"),("龙","龍"),("屏","螢"),("幕","幕"),
+        ("窝","窩"),("频","頻"),("锁","鎖"),("启","啟"),("闭","閉"),("显","顯"),("电","電"),("网","網"),
+    ]
+    # Keep only 1-char distinct codepoint pairs sorted by source codepoint
+    cp_map = {}
+    for a, b in s2t_pairs:
+        if len(a) == 1 and len(b) == 1 and a != b:
+            cp_map[ord(a)] = ord(b)
+    cp_lines = ",\n".join(f"    {{ 0x{k:04X}, 0x{v:04X} }}" for k, v in sorted(cp_map.items()))
+
+    tw_words = [
+        ("屏幕与外观", "螢幕與外觀"), ("系统主题", "系統主題"), ("屏幕", "螢幕"), ("小屏", "小螢幕"),
+        ("锁屏", "鎖定螢幕"), ("息屏", "休眠"), ("短信", "簡訊"), ("默认", "預設"),
+        ("蜂窝", "行動網路"), ("基带", "基頻"), ("邻区", "鄰近基地台"), ("小区", "基地台"),
+        ("运营商", "電信業者"), ("网络", "網路"), ("硬件", "硬體"), ("信息", "資訊"),
+        ("连接", "連線"), ("设置", "設定"), ("配置", "設定"), ("刷新", "重新整理"),
+        ("恢复", "還原"), ("设备", "裝置"), ("当前", "目前"), ("点击", "點擊"),
+        ("音频", "音訊"), ("麦克风", "麥克風"), ("带宽", "頻寬"), ("频宽", "頻寬"),
+    ]
+    tw_lines = ",\n".join(f'    {{ "{a}", "{b}" }}' for a, b in tw_words)
+
+    en_pairs = [
+        # Exact & longest-first LCD UI phrases (concise for 320px width!)
+        ("屏幕与外观", "Screen & Display"),
+        ("电池与供电管理", "Battery & Power"),
+        ("电源与供电管理", "Power Management"),
+        ("电池与供电", "Battery & Power"),
+        ("电源管理", "Power"),
+        ("充电管理 ›", "Charging ›"),
+        ("供电管理 ›", "Power ›"),
+        ("电池管理 ›", "Battery ›"),
+        ("网络制式 ›", "Net Mode ›"),
+        ("频段与带宽 ›", "Bands & BW ›"),
+        ("注册状态 ›", "Reg Status ›"),
+        ("接入终端 ›", "Clients ›"),
+        ("今日流量 ›", "Today Data ›"),
+        ("接入终端列表", "Connected Clients"),
+        ("终端列表", "Clients"),
+        ("全部策略组", "All Groups"),
+        ("默认策略组", "Default Group"),
+        ("默认策略", "Default"),
+        ("正在测试节点延迟...", "Testing delays..."),
+        ("正在启动 OpenClash...", "Starting OpenClash..."),
+        ("正在停止 OpenClash...", "Stopping OpenClash..."),
+        ("OpenClash 未运行（当前为直连模式）", "OpenClash Off (Direct)"),
+        ("OpenClash 运行中", "OpenClash Running"),
+        ("代理转发出口 (OpenClash)", "Proxy Exit (OpenClash)"),
+        ("蜂窝直连出口 (ip.sb)", "Cellular Exit (ip.sb)"),
+        ("规则分流", "Rule"),
+        ("全局代理", "Global"),
+        ("全局直连", "Direct"),
+        ("网络代理", "Proxy"),
+        ("测延迟", "Test"),
+        ("切换节点", "Switch"),
+        ("已切换代理节点", "Node switched"),
+        ("系统主题", "Theme"),
+        ("主题外观", "Theme"),
+        ("修改密码", "Change PIN"),
+        ("锁屏密码", "Lock PIN"),
+        ("锁屏界面", "Lockscreen"),
+        ("上滑解锁", "Swipe up to unlock"),
+        ("双击唤醒", "Double-Tap Wake"),
+        ("自动息屏时间", "Auto Sleep"),
+        ("保持常亮", "Always On"),
+        ("常亮", "On"),
+        ("电量百分比", "Battery %"),
+        ("速率单位", "Speed Unit"),
+        ("系统状态监控", "System Monitor"),
+        ("系统状态", "System"),
+        ("邻区信号监测", "Neighbor Cells"),
+        ("邻区监测", "Neighbors"),
+        ("实时邻区测量", "Live Neighbor Scan"),
+        ("全频段扫描进行中", "Full-Band Scanning"),
+        ("全频扫描", "Full Scan"),
+        ("扫描中...", "Scanning..."),
+        ("频段锁定", "Band Lock"),
+        ("应用频段配置", "Apply Bands"),
+        ("恢复默认全频段", "Reset Bands"),
+        ("首选网络制式", "Preferred Mode"),
+        ("网络制式", "Net Mode"),
+        ("5G/4G 自动", "5G/4G Auto"),
+        ("仅 5G SA", "5G SA Only"),
+        ("仅 4G LTE", "4G LTE Only"),
+        ("基带与载波信息", "Modem & Carriers"),
+        ("基带与载波", "Modem Info"),
+        ("载波信息", "Carriers"),
+        ("流量统计与限额", "Data Usage & Quota"),
+        ("本周期已用流量", "Cycle Data Used"),
+        ("清零统计", "Reset"),
+        ("短信收件箱", "SMS Inbox"),
+        ("收件箱暂无短信", "No SMS"),
+        ("收件箱", "Inbox"),
+        ("短信详情", "SMS Detail"),
+        ("语音通话与留言", "Voice & Voicemail"),
+        ("通话与留言", "Voice & Mail"),
+        ("蜂窝语音", "Voice"),
+        ("通知中心", "Notifications"),
+        ("当前暂无通知", "No Notifications"),
+        ("一键清除", "Clear All"),
+        ("网速测速", "Speedtest"),
+        ("开始测速", "Start Test"),
+        ("停止测速", "Stop Test"),
+        ("出口 IP 查询", "Exit IP Check"),
+        ("出口查询", "Exit IP"),
+        ("刷新出口 IP", "Refresh IP"),
+        ("消息推送", "Push Notify"),
+        ("发送测试通知", "Test Push"),
+        ("无线中继 + 热点", "WISP + AP"),
+        ("无线中继", "WISP"),
+        ("无线发射功率", "Wi-Fi TX Power"),
+        ("功率与国家地区", "Power & Region"),
+        ("国家地区", "Region"),
+        ("发射功率", "TX Power"),
+        ("扫码连接", "QR Connect"),
+        ("反向供电 (OTG)", "Reverse Power"),
+        ("反向供电模式", "OTG Power Mode"),
+        ("反向供电已开", "OTG Power On"),
+        ("反向供电", "OTG Power"),
+        ("18W 快充供电", "18W Fast Out"),
+        ("18W 快充", "18W Fast"),
+        ("供电+供网", "Power+USB"),
+        ("旁路直供模式", "Bypass Power"),
+        ("旁路直供已开", "Bypass On"),
+        ("旁路直供", "Bypass"),
+        ("电池供电", "Battery"),
+        ("正在充电", "Charging"),
+        ("即将充满", "Almost Full"),
+        ("电量过低", "Low Battery"),
+        ("重启 OpenWrt 系统", "Reboot OpenWrt"),
+        ("切换至原厂系统", "Boot Stock OS"),
+        ("关闭电源", "Power Off"),
+        ("再次点击确认操作", "Tap again to confirm"),
+        ("重新拨号", "Redial"),
+        ("重连网络", "Reconnect"),
+        ("飞行模式", "Airplane"),
+        ("飞行", "Air"),
+        ("全部已读", "Read All"),
+        ("标为已读", "Mark Read"),
+        ("标为未读", "Mark Unread"),
+        ("保存并应用", "Save & Apply"),
+        ("恢复自动默认", "Auto Default"),
+        ("自动默认", "Auto"),
+        ("自动选网", "Auto Net"),
+        ("手动搜索", "Manual Scan"),
+        ("驻网方式与搜网", "Carrier Select"),
+        ("接入点 (APN)", "APN Settings"),
+        ("承载协议", "PDP Type"),
+        ("设备 IMEI", "Device IMEI"),
+        ("运营商标识", "Carrier ID"),
+        ("运行时长", "Uptime"),
+        ("信号强度", "Signal"),
+        ("信号极佳", "Excellent"),
+        ("信号良好", "Good"),
+        ("信号一般", "Fair"),
+        ("信号较弱", "Weak"),
+        ("无信号", "No Signal"),
+        ("无 SIM 卡", "No SIM"),
+        ("未检测到 SIM 卡", "No SIM Card"),
+        ("搜索网络中", "Searching..."),
+        ("搜网中", "Searching"),
+        ("蜂窝射频已关闭", "Radio Off"),
+        ("射频已关闭", "Radio Off"),
+        ("射频已关", "Radio Off"),
+        ("数据已关闭", "Data Off"),
+        ("数据关闭", "Data Off"),
+        ("异频段", "Inter-B"),
+        ("同频段", "Intra-B"),
+        ("异频点", "Inter-F"),
+        ("辅载波", "SCC"),
+        ("主载波", "PCC"),
+        ("同频", "Intra"),
+        ("全部", "All"),
+        ("已锁定小区：", "Locked: "),
+        ("当前节点：", "Node: "),
+        ("当前：", "Now: "),
+        ("当前主题：", "Theme: "),
+        ("本月 ", "Month "),
+        ("已运行 ", "Up "),
+        ("接入终端 ", "Clients "),
+        ("终端 ", "Clients "),
+        ("温度 ", "Temp "),
+        ("内存 ", "RAM "),
+        ("功耗 ", "Power "),
+        ("输入 ", "In "),
+        ("输出 ", "Out "),
+        ("信道 ", "Ch "),
+        ("频段 ", "Band "),
+        ("频宽 ", "BW "),
+        ("频点 ", "ARFCN "),
+        ("信号 ", "Sig "),
+        ("电量 ", "Bat "),
+        ("电压 ", "Volt "),
+        ("未读 ", "Unread "),
+        ("共 ", "Total "),
+        (" 条", ""),
+        (" 台", ""),
+        ("15秒", "15s"),
+        ("30秒", "30s"),
+        ("1分钟", "1m"),
+        ("2分钟", "2m"),
+        ("秒息屏", "s sleep"),
+        ("分钟息屏", "m sleep"),
+        ("下行", "DL"),
+        ("上行", "UL"),
+        ("数据", "Data"),
+        ("网络", "Net"),
+        ("流量", "Data"),
+        ("语音", "Voice"),
+        ("设置", "Settings"),
+        ("反充", "OTG"),
+        ("推送", "Push"),
+        ("返回", "Back"),
+        ("取消", "Cancel"),
+        ("应用", "Apply"),
+        ("刷新", "Refresh"),
+        ("切换", "Switch"),
+        ("解锁", "Unlock"),
+        ("锁定", "Lock"),
+        ("全选", "All"),
+        ("清空", "Clear"),
+        ("详情", "Info"),
+        ("静音", "Mute"),
+        ("挂断", "Hangup"),
+        ("开启", "On"),
+        ("关闭", "Off"),
+        ("运行中", "Running"),
+        ("未运行", "Stopped"),
+        ("已启用", "Enabled"),
+        ("未启用", "Disabled"),
+        ("已关闭", "Off"),
+        ("已连接", "Connected"),
+        ("已选中", "Selected"),
+        ("已配置", "Set"),
+        ("未配置", "Unset"),
+        ("已读", "Read"),
+        ("自动", "Auto"),
+        ("极佳", "Great"),
+        ("良好", "Good"),
+        ("一般", "Fair"),
+        ("较弱", "Weak"),
+        ("现在", "Now"),
+        ("今天", "Today"),
+        ("中国移动", "China Mobile"),
+        ("中国联通", "China Unicom"),
+        ("中国电信", "China Telecom"),
+        ("中国广电", "China Broadnet"),
+        ("地球 · 深空", "Earth Space"),
+        ("极光 · 星云", "Aurora"),
+        ("曜石 · 纯黑", "Obsidian"),
+        ("凝霜 · 浅色", "Frost Light"),
+        ("地球", "Earth"),
+        ("极光", "Aurora"),
+        ("曜石", "Obsidian"),
+        ("凝霜", "Frost"),
+        ("星期一", "Mon"), ("星期二", "Tue"), ("星期三", "Wed"),
+        ("星期四", "Thu"), ("星期五", "Fri"), ("星期六", "Sat"), ("星期日", "Sun"),
+    ]
+    en_lines = ",\n".join(f'    {{ "{a}", "{b}" }}' for a, b in en_pairs)
+
+    return f"""
+/* ==== U60 Pro Independent Trilingual LCD Engine (0=zh-CN, 1=zh-TW, 2=EN) ==== */
+#define LCD_LANG_PATH "/etc/u60-screen-lang"
+static int g_lcd_lang = 0;
+static int g_lcd_lang_loaded = 0;
+
+int gfx_get_lang(void)
+{{
+    if (!g_lcd_lang_loaded) {{
+        g_lcd_lang_loaded = 1;
+        FILE *fp = fopen(LCD_LANG_PATH, "r");
+        if (fp) {{
+            int v = 0;
+            if (fscanf(fp, "%d", &v) == 1 && v >= 0 && v <= 2) g_lcd_lang = v;
+            fclose(fp);
+        }}
+    }}
+    return g_lcd_lang;
+}}
+
+void gfx_set_lang(int lang)
+{{
+    if (lang < 0 || lang > 2) lang = 0;
+    g_lcd_lang = lang;
+    g_lcd_lang_loaded = 1;
+    FILE *fp = fopen(LCD_LANG_PATH, "w");
+    if (fp) {{
+        fprintf(fp, "%d\\n", lang);
+        fclose(fp);
+    }}
+}}
+
+typedef struct {{ uint32_t s; uint32_t t; }} s2t_cp_t;
+static const s2t_cp_t g_s2t_cp[] = {{
+{cp_lines}
+}};
+static const int g_s2t_cp_n = (int)(sizeof(g_s2t_cp) / sizeof(g_s2t_cp[0]));
+
+typedef struct {{ const char *src; const char *dst; }} lcd_tr_pair_t;
+static const lcd_tr_pair_t g_tw_words[] = {{
+{tw_lines}
+}};
+static const int g_tw_words_n = (int)(sizeof(g_tw_words) / sizeof(g_tw_words[0]));
+
+static const lcd_tr_pair_t g_en_pairs[] = {{
+{en_lines}
+}};
+static const int g_en_pairs_n = (int)(sizeof(g_en_pairs) / sizeof(g_en_pairs[0]));
+
+static uint32_t lookup_s2t(uint32_t cp)
+{{
+    int lo = 0, hi = g_s2t_cp_n - 1;
+    while (lo <= hi) {{
+        int mid = (lo + hi) >> 1;
+        if (g_s2t_cp[mid].s == cp) return g_s2t_cp[mid].t;
+        if (g_s2t_cp[mid].s < cp) lo = mid + 1;
+        else hi = mid - 1;
+    }}
+    return cp;
+}}
+
+static int utf8_put(uint32_t cp, char *dst, size_t rem)
+{{
+    if (cp < 0x80 && rem >= 1) {{ dst[0] = (char)cp; return 1; }}
+    if (cp < 0x800 && rem >= 2) {{
+        dst[0] = (char)(0xC0 | (cp >> 6));
+        dst[1] = (char)(0x80 | (cp & 0x3F));
+        return 2;
+    }}
+    if (cp < 0x10000 && rem >= 3) {{
+        dst[0] = (char)(0xE0 | (cp >> 12));
+        dst[1] = (char)(0x80 | ((cp >> 6) & 0x3F));
+        dst[2] = (char)(0x80 | (cp & 0x3F));
+        return 3;
+    }}
+    if (rem >= 4) {{
+        dst[0] = (char)(0xF0 | (cp >> 18));
+        dst[1] = (char)(0x80 | ((cp >> 12) & 0x3F));
+        dst[2] = (char)(0x80 | ((cp >> 6) & 0x3F));
+        dst[3] = (char)(0x80 | (cp & 0x3F));
+        return 4;
+    }}
+    return 0;
+}}
+
+static void apply_str_table(const char *in, char *out, size_t cap,
+                            const lcd_tr_pair_t *tbl, int n)
+{{
+    size_t oi = 0;
+    const char *p = in;
+    while (*p && oi + 1 < cap) {{
+        int matched = 0;
+        if ((unsigned char)*p >= 0x80 || (*p >= '0' && *p <= '9') || *p == 'O') {{
+            for (int i = 0; i < n; i++) {{
+                size_t sl = strlen(tbl[i].src);
+                if (strncmp(p, tbl[i].src, sl) == 0) {{
+                    size_t dl = strlen(tbl[i].dst);
+                    if (oi + dl < cap) {{
+                        memcpy(out + oi, tbl[i].dst, dl);
+                        oi += dl;
+                    }}
+                    p += sl;
+                    matched = 1;
+                    break;
+                }}
+            }}
+        }}
+        if (!matched) out[oi++] = *p++;
+    }}
+    out[oi] = '\\0';
+}}
+
+static const char *gfx_lang_tr(const char *utf8, char *out, size_t cap)
+{{
+    int lang = gfx_get_lang();
+    if (lang == 0 || !utf8 || !*utf8) return utf8;
+    /* Keep literal language names untranslated */
+    if (!strcmp(utf8, "简体中文") || !strcmp(utf8, "繁體中文") || !strcmp(utf8, "English") || !strcmp(utf8, "语言 / Language"))
+        return utf8;
+    /* Fast ASCII check: skip if no non-ASCII bytes */
+    int has_mb = 0;
+    for (const char *q = utf8; *q; q++) {{
+        if ((unsigned char)*q >= 0x80) {{ has_mb = 1; break; }}
+    }}
+    if (!has_mb) return utf8;
+
+    if (lang == 2) {{
+        apply_str_table(utf8, out, cap, g_en_pairs, g_en_pairs_n);
+        return out;
+    }}
+    /* lang == 1 (Traditional Chinese) with FT_Get_Char_Index missing-glyph fallback */
+    char mid[512];
+    apply_str_table(utf8, mid, sizeof(mid), g_tw_words, g_tw_words_n);
+    size_t oi = 0;
+    const char *p = mid;
+    uint32_t cp;
+    while ((cp = next_utf8(&p)) != 0 && oi + 4 < cap) {{
+        if (cp >= 0x4E00 && cp <= 0x9FFF) {{
+            uint32_t tc = lookup_s2t(cp);
+            if (tc != cp && (!g_face_ui || FT_Get_Char_Index(g_face_ui, tc) != 0))
+                cp = tc;
+        }}
+        oi += (size_t)utf8_put(cp, out + oi, cap - 1 - oi);
+    }}
+    out[oi] = '\\0';
+    return out;
+}}
+"""
+
+
 def patch_native_screen():
-    # 1. native-screen/include/state.h
+    # 1. native-screen/include/gfx.h
+    gh = ROOT / "native-screen" / "include" / "gfx.h"
+    s = gh.read_text(encoding="utf-8")
+    if "gfx_get_lang" not in s:
+        s = s.replace(
+            "void gfx_fonts_close(void);",
+            "void gfx_fonts_close(void);\nint  gfx_get_lang(void);\nvoid gfx_set_lang(int lang);",
+            1,
+        )
+        gh.write_text(s, encoding="utf-8")
+
+    # 2. native-screen/src/gfx.c
+    gc = ROOT / "native-screen" / "src" / "gfx.c"
+    s = gc.read_text(encoding="utf-8")
+    if "gfx_lang_tr" not in s:
+        anchor = "int gfx_text_width(int font, int size_px, const char *utf8)\n{"
+        assert anchor in s, "Could not locate gfx_text_width in gfx.c"
+        s = s.replace(
+            anchor,
+            _build_lcd_i18n_c() + "\n" + anchor + "\n    char _trb[512];\n    utf8 = gfx_lang_tr(utf8, _trb, sizeof(_trb));",
+            1,
+        )
+        b_anchor = "int gfx_text_base(gfx_ctx_t *g, int font, int size_px, int x, int base_y,\n                  const char *utf8, gfx_col_t col, int alpha, int align)\n{"
+        assert b_anchor in s, "Could not locate gfx_text_base in gfx.c"
+        s = s.replace(
+            b_anchor,
+            b_anchor + "\n    char _trb[512];\n    utf8 = gfx_lang_tr(utf8, _trb, sizeof(_trb));",
+            1,
+        )
+        v_anchor = "int gfx_text_vcenter(gfx_ctx_t *g, int font, int size_px, int x, int cy,\n                     const char *utf8, gfx_col_t col, int alpha, int align)\n{"
+        assert v_anchor in s, "Could not locate gfx_text_vcenter in gfx.c"
+        s = s.replace(
+            v_anchor,
+            v_anchor + "\n    char _trb[512];\n    utf8 = gfx_lang_tr(utf8, _trb, sizeof(_trb));",
+            1,
+        )
+        gc.write_text(s, encoding="utf-8")
+
+    # 3. native-screen/include/state.h (OpenClash multi-group)
     sh = ROOT / "native-screen" / "include" / "state.h"
     s = sh.read_text(encoding="utf-8")
     assert "#define MAX_OC_NODES" in s
-    s = s.replace("#define MAX_OC_NODES  32", "#define MAX_OC_NODES  32\n#define MAX_OC_GROUPS 48", 1)
-    s = s.replace(
-        "    int  oc_node_n;",
-        "    int  oc_node_n;\n    char oc_groups[MAX_OC_GROUPS][32];\n    char oc_group_now[MAX_OC_GROUPS][40];\n    int  oc_group_n;\n    int  oc_in_group;",
-        1,
-    )
-    s = s.replace(
-        "void state_act_oc_test_delays(const u60_state_t *s);",
-        "void state_act_oc_test_delays(const u60_state_t *s);\nvoid state_act_oc_open_group(u60_state_t *s, const char *grp);",
-        1,
-    )
-    sh.write_text(s, encoding="utf-8")
+    if "MAX_OC_GROUPS" not in s:
+        s = s.replace("#define MAX_OC_NODES  32", "#define MAX_OC_NODES  32\n#define MAX_OC_GROUPS 48", 1)
+        s = s.replace(
+            "    int  oc_node_n;",
+            "    int  oc_node_n;\n    char oc_groups[MAX_OC_GROUPS][32];\n    char oc_group_now[MAX_OC_GROUPS][40];\n    int  oc_group_n;\n    int  oc_in_group;",
+            1,
+        )
+        s = s.replace(
+            "void state_act_oc_test_delays(const u60_state_t *s);",
+            "void state_act_oc_test_delays(const u60_state_t *s);\nvoid state_act_oc_open_group(u60_state_t *s, const char *grp);",
+            1,
+        )
+        sh.write_text(s, encoding="utf-8")
 
-    # 2. native-screen/src/state.c
+    # 4. native-screen/src/state.c (OpenClash multi-group)
     sc = ROOT / "native-screen" / "src" / "state.c"
     s = sc.read_text(encoding="utf-8")
-    s = s.replace(
-        '#define OC_CACHE     "/tmp/u60-scr-oc.json"',
-        '#define OC_CACHE     "/tmp/u60-scr-oc.json"\nstatic char g_oc_active_grp[32] = "";',
-        1,
-    )
-    parse_anchor = '    char nodes_arr[8192];\n    if (json_get(buf, "nodes", nodes_arr, sizeof(nodes_arr))) {'
-    assert parse_anchor in s, "Could not locate parse_oc_cache anchor in state.c"
-    grp_parse = """    char grps_arr[8192];
+    if "g_oc_active_grp" not in s:
+        s = s.replace(
+            '#define OC_CACHE     "/tmp/u60-scr-oc.json"',
+            '#define OC_CACHE     "/tmp/u60-scr-oc.json"\nstatic char g_oc_active_grp[32] = "";',
+            1,
+        )
+        parse_anchor = '    char nodes_arr[8192];\n    if (json_get(buf, "nodes", nodes_arr, sizeof(nodes_arr))) {'
+        assert parse_anchor in s, "Could not locate parse_oc_cache anchor in state.c"
+        grp_parse = """    char grps_arr[8192];
     if (json_get(buf, "groups", grps_arr, sizeof(grps_arr))) {
         s->oc_group_n = 0;
         const char *gp = grps_arr;
@@ -424,11 +1170,11 @@ def patch_native_screen():
         }
     }
 """ + parse_anchor
-    s = s.replace(parse_anchor, grp_parse, 1)
+        s = s.replace(parse_anchor, grp_parse, 1)
 
-    old_req = 'void state_request_oc_refresh(void)\n{\n    run_bg("/usr/bin/u60-ctl oc-lcd-summary > " OC_CACHE ".tmp && mv " OC_CACHE ".tmp " OC_CACHE);\n}'
-    assert old_req in s, "Could not locate state_request_oc_refresh in state.c"
-    new_req = """void state_request_oc_refresh(void)
+        old_req = 'void state_request_oc_refresh(void)\n{\n    run_bg("/usr/bin/u60-ctl oc-lcd-summary > " OC_CACHE ".tmp && mv " OC_CACHE ".tmp " OC_CACHE);\n}'
+        assert old_req in s, "Could not locate state_request_oc_refresh in state.c"
+        new_req = """void state_request_oc_refresh(void)
 {
     if (g_oc_active_grp[0]) {
         char sq_g[96], cmd[256];
@@ -440,19 +1186,19 @@ def patch_native_screen():
         run_bg("/usr/bin/u60-ctl oc-lcd-summary > " OC_CACHE ".tmp && mv " OC_CACHE ".tmp " OC_CACHE);
     }
 }"""
-    s = s.replace(old_req, new_req, 1)
+        s = s.replace(old_req, new_req, 1)
 
-    old_sel = '    snprintf(cmd, sizeof(cmd),\n             "/usr/bin/u60-ctl oc-select %s %s && /usr/bin/u60-ctl oc-lcd-summary > %s.tmp && mv %s.tmp %s",\n             sq_grp, sq_node, OC_CACHE, OC_CACHE, OC_CACHE);'
-    assert old_sel in s, "Could not locate state_act_oc_select in state.c"
-    s = s.replace(
-        old_sel,
-        '    snprintf(cmd, sizeof(cmd),\n             "/usr/bin/u60-ctl oc-select %s %s && /usr/bin/u60-ctl oc-lcd-summary %s > %s.tmp && mv %s.tmp %s",\n             sq_grp, sq_node, sq_grp, OC_CACHE, OC_CACHE, OC_CACHE);',
-        1,
-    )
+        old_sel = '    snprintf(cmd, sizeof(cmd),\n             "/usr/bin/u60-ctl oc-select %s %s && /usr/bin/u60-ctl oc-lcd-summary > %s.tmp && mv %s.tmp %s",\n             sq_grp, sq_node, OC_CACHE, OC_CACHE, OC_CACHE);'
+        assert old_sel in s, "Could not locate state_act_oc_select in state.c"
+        s = s.replace(
+            old_sel,
+            '    snprintf(cmd, sizeof(cmd),\n             "/usr/bin/u60-ctl oc-select %s %s && /usr/bin/u60-ctl oc-lcd-summary %s > %s.tmp && mv %s.tmp %s",\n             sq_grp, sq_node, sq_grp, OC_CACHE, OC_CACHE, OC_CACHE);',
+            1,
+        )
 
-    old_test = 'void state_act_oc_test_delays(const u60_state_t *s)\n{\n    (void)s;\n    run_bg("/usr/bin/u60-ctl oc-delay-all > " OC_CACHE ".tmp && mv " OC_CACHE ".tmp " OC_CACHE);\n}'
-    assert old_test in s, "Could not locate state_act_oc_test_delays in state.c"
-    new_test = """void state_act_oc_test_delays(const u60_state_t *s)
+        old_test = 'void state_act_oc_test_delays(const u60_state_t *s)\n{\n    (void)s;\n    run_bg("/usr/bin/u60-ctl oc-delay-all > " OC_CACHE ".tmp && mv " OC_CACHE ".tmp " OC_CACHE);\n}'
+        assert old_test in s, "Could not locate state_act_oc_test_delays in state.c"
+        new_test = """void state_act_oc_test_delays(const u60_state_t *s)
 {
     if (s && s->oc_group[0]) {
         char sq_g[96], cmd[256];
@@ -477,14 +1223,15 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
              sq_g, OC_CACHE, OC_CACHE, OC_CACHE);
     run_bg(cmd);
 }"""
-    s = s.replace(old_test, new_test, 1)
-    sc.write_text(s, encoding="utf-8")
+        s = s.replace(old_test, new_test, 1)
+        sc.write_text(s, encoding="utf-8")
 
-    # 3. native-screen/src/ui_main.c
+    # 5. native-screen/src/ui_main.c (OpenClash 2-level UI + Language Picker in Screen Settings)
     um = ROOT / "native-screen" / "src" / "ui_main.c"
     s = um.read_text(encoding="utf-8")
     assert "ACT_OC_TEST," in s
-    s = s.replace("ACT_OC_TEST,", "ACT_OC_TEST,\n    ACT_OC_GROUP,\n    ACT_OC_GRP_BACK,", 1)
+    if "ACT_OC_GROUP," not in s:
+        s = s.replace("ACT_OC_TEST,", "ACT_OC_TEST,\n    ACT_OC_GROUP,\n    ACT_OC_GRP_BACK,\n    ACT_LANG_SET,", 1)
 
     old_loop = """    for (int i = 0; i < s->oc_node_n; i++) {
         int sel = !strcmp(s->oc_now, s->oc_nodes[i]);
@@ -502,8 +1249,8 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
         gfx_hit_add(g, 10, y, 300, 44, ACT_OC_NODE, i);
         y += 50;
     }"""
-    assert old_loop in s, "Could not locate draw_sub_openclash node loop in ui_main.c"
-    new_loop = """    if (!s->oc_in_group && s->oc_group_n > 0) {
+    if old_loop in s:
+        new_loop = """    if (!s->oc_in_group && s->oc_group_n > 0) {
         for (int i = 0; i < s->oc_group_n; i++) {
             gfx_glass_card(g, 10, y, 300, 46, 12, 0);
             utf8_fit_px(buf, sizeof(buf), s->oc_groups[i], FONT_UI, 13, 132);
@@ -540,7 +1287,32 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
             y += 50;
         }
     }"""
-    s = s.replace(old_loop, new_loop, 1)
+        s = s.replace(old_loop, new_loop, 1)
+
+    # Add Language Picker Card at bottom of draw_sub_screen()
+    scr_ret = "        gfx_hit_add(g, bx, by, 136, 28, ACT_THEME_SET, i);\n    }\n    return y + t_card_h + 10;"
+    assert scr_ret in s, "Could not locate draw_sub_screen return in ui_main.c"
+    lang_picker = """        gfx_hit_add(g, bx, by, 136, 28, ACT_THEME_SET, i);
+    }
+    y += t_card_h + 8;
+
+    /* 5. Independent Screen Language Card (简体中文 / 繁體中文 / English) */
+    gfx_glass_card(g, 10, y, 300, 78, 16, 0);
+    gfx_text_vcenter(g, FONT_UI, 13, 22, y + 22, "语言 / Language", th->txt_main, 255, ALIGN_LEFT);
+    static const char *lang_lbls[3] = { "简体中文", "繁體中文", "English" };
+    int cur_l = gfx_get_lang();
+    for (int li = 0; li < 3; li++) {
+        int lx = 20 + li * 96, ly = y + 40;
+        int lon = (cur_l == li);
+        gfx_round_rect(g, lx, ly, 88, 28, 10,
+                       lon ? th->accent : RGB(255, 255, 255), lon ? 230 : 22,
+                       RGB(255, 255, 255), lon ? 55 : 28);
+        gfx_text_vcenter(g, FONT_UI, 12, lx + 44, ly + 14, lang_lbls[li],
+                         lon ? RGB(255, 255, 255) : th->txt_sub, 255, ALIGN_CENTER);
+        gfx_hit_add(g, lx, ly, 88, 28, ACT_LANG_SET, li);
+    }
+    return y + 88;"""
+    s = s.replace(scr_ret, lang_picker, 1)
 
     old_act = """    case ACT_OC_TEST:
         state_act_oc_test_delays(s);
@@ -555,10 +1327,28 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
         break;
     case ACT_OC_GRP_BACK:
         s->oc_in_group = 0;
+        break;
+    case ACT_LANG_SET:
+        gfx_set_lang(param);
+        show_toast(nv, param == 0 ? "简体中文" : (param == 1 ? "繁體中文" : "English"), now_ms);
         break;"""
     s = s.replace(old_act, new_act, 1)
     um.write_text(s, encoding="utf-8")
-    print("[OK] Patched native-screen (full 2-level OpenClash multi-group UI)")
+    print("[OK] Patched native-screen (2-level OpenClash UI + independent trilingual LCD with FT glyph fallback)")
+
+
+# ---------------------------------------------------------------------------
+# 8. In-place upgrade script fix (auto-detect 25.12 + unique build version dir)
+# ---------------------------------------------------------------------------
+def patch_installer():
+    inst = ROOT / "boot-takeover" / "u60-install.sh.in"
+    if inst.is_file():
+        s = inst.read_text(encoding="utf-8")
+        run_num = os.environ.get("GITHUB_RUN_NUMBER", "custom")
+        s = s.replace('VER_NAME="25.12.6-universal"', f'VER_NAME="25.12.6-b{run_num}"', 1)
+        s = s.replace("grep -q '25\\.12\\.6' /etc/openwrt_release", "grep -q '25\\.12' /etc/openwrt_release", 1)
+        inst.write_text(s, encoding="utf-8")
+        print(f"[OK] Patched boot-takeover/u60-install.sh.in (VER_NAME=25.12.6-b{run_num}, auto-detect 25.12)")
 
 
 if __name__ == "__main__":
@@ -566,7 +1356,8 @@ if __name__ == "__main__":
     install_liquid_theme()
     install_u60_i18n()
     patch_u60_ctl()
-    patch_mobile_app_js()
+    patch_mobile_console()
     patch_tproxy_table354()
     patch_native_screen()
-    print("=== All custom U60 Pro patches applied cleanly! ===")
+    patch_installer()
+    print("=== All custom U60 Pro v6 patches applied cleanly! ===")
