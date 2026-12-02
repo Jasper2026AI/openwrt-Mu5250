@@ -123,7 +123,14 @@ def install_liquid_theme():
     with tarfile.open(tar_path, "r:gz") as tf:
         tf.extractall(OVERLAY)
     uci_def = OVERLAY / "etc" / "uci-defaults" / "30_luci-theme-liquid"
+    run_num = os.environ.get("GITHUB_RUN_NUMBER", "custom")
     if uci_def.exists():
+        u_txt = uci_def.read_text(encoding="utf-8")
+        # Auto-bump LuCI resource_version on first boot so browsers never serve stale JS/CSS across builds
+        bump = f"\nsed -i \"s/luciversion = '/luciversion = 'b{run_num}-/\" /usr/share/ucode/luci/version.uc 2>/dev/null || true\n"
+        if "version.uc" not in u_txt:
+            u_txt = u_txt.replace("exit 0", bump + "exit 0", 1)
+            uci_def.write_text(u_txt, encoding="utf-8")
         os.chmod(uci_def, 0o755)
 
     # Set default theme to Liquid in rootfs-overlay/etc/config/luci
@@ -181,8 +188,9 @@ def install_u60_i18n():
             s = s.replace(f'"{cn}"', f'"{en}"')
         menu_json.write_text(s, encoding="utf-8")
 
-    # 3b. Wrap 5 U60 strings in argon-overview.js with native _()
+    # 3b. Wrap 5 U60 strings in argon-overview.js with native _() + bust carbon-dash.js cache
     ao = OVERLAY / "www" / "luci-static" / "resources" / "argon-overview.js"
+    run_num = os.environ.get("GITHUB_RUN_NUMBER", "custom")
     if ao.is_file():
         s = ao.read_text(encoding="utf-8")
         s = s.replace("'无线中继'", "_('Wireless Repeater')")
@@ -190,9 +198,42 @@ def install_u60_i18n():
         s = s.replace("'QMI 蜂窝网络'", "_('QMI Cellular')")
         s = s.replace("'5G 基带'", "_('5G Modem')")
         s = s.replace("'电池'", "_('Battery')")
+        s = s.replace(
+            "const ver = encodeURIComponent((window.L && L.env && L.env.resource_version) || 'u60');",
+            f"const ver = encodeURIComponent(((window.L && L.env && L.env.resource_version) || 'u60') + '-b{run_num}');",
+            1,
+        )
         ao.write_text(s, encoding="utf-8")
 
-    # 3c. Compile native LuCI .lmo catalogs (zh-cn & zh-tw) for menu + Overview
+    # 3c. Patch view/system/flash.js Chinese strings to native English _()
+    fl = OVERLAY / "www" / "luci-static" / "resources" / "view" / "system" / "flash.js"
+    if fl.is_file():
+        s = fl.read_text(encoding="utf-8")
+        fl_map = [
+            ("配置备份与分区保护", "Backup & Partition Protection"),
+            ("操作", "Actions"),
+            ("备份配置", "Backup Config"),
+            ("生成并下载当前系统配置文件的 tar.gz 备份归档。", "Generate and download a tar.gz backup archive of current configuration files."),
+            ("下载备份", "Download Backup"),
+            ("恢复配置", "Restore Config"),
+            ("上传此前生成的配置归档包以恢复系统设置。", "Upload a previously generated backup archive to restore settings."),
+            ("恢复备份", "Restore Backup"),
+            ("固件写入保护", "Firmware Write Protection"),
+            ("分区状态", "Partition Status"),
+            ("备份清单配置", "Backup File List"),
+            ("定义生成备份归档时需要额外包含的目录与文件匹配规则。", "Define additional files and directories to include in backup archives."),
+            ("原厂内核与基带分区只读保护已启用 · 90 秒启动看门狗回退机制已就绪", "Stock kernel & modem partition read-only guard active · 90s boot watchdog ready"),
+        ]
+        for cn, en in fl_map:
+            s = s.replace(cn, en)
+        s = re.sub(
+            r"_\('本设备采用原厂签名内核 \(' \+ kernRel \+ '\) 与 /data/openwrt-custom 独立根文件系统架构运行（当前启动模式：' \+ bootMode \+ '）。为保护高通 SDX75 基带与签名引导分区，Web 端通用 sysupgrade 固件刷写已禁用。如需更新系统归档或切换至原厂系统，请通过终端执行 u60-bootctl status / stock。'\)",
+            "_('Running on stock signed kernel (%s) with /data/openwrt-custom rootfs (boot mode: %s). Web sysupgrade is disabled to protect Snapdragon X75 modem & signed boot partitions. Use u60-bootctl status / stock in terminal to update or switch OS.').format(kernRel, bootMode)",
+            s,
+        )
+        fl.write_text(s, encoding="utf-8")
+
+    # 3d. Compile native LuCI .lmo catalogs (zh-cn & zh-tw) for menu + Overview + 15_u60 + flash.js
     zh_cn_map = {
         "Cellular & Modem": "蜂窝与基带",
         "Cellular Overview": "蜂窝状态总览",
@@ -208,6 +249,20 @@ def install_u60_i18n():
         "QMI Cellular": "QMI 蜂窝网络",
         "5G Modem": "5G 基带",
         "Battery": "电池",
+        "Cellular · Wi-Fi 7 · Power & Thermal": "蜂窝基带 · Wi-Fi 7 · 电源与温控",
+        "Backup & Partition Protection": "配置备份与分区保护",
+        "Actions": "操作",
+        "Backup Config": "备份配置",
+        "Generate and download a tar.gz backup archive of current configuration files.": "生成并下载当前系统配置文件的 tar.gz 备份归档。",
+        "Download Backup": "下载备份",
+        "Restore Config": "恢复配置",
+        "Upload a previously generated backup archive to restore settings.": "上传此前生成的配置归档包以恢复系统设置。",
+        "Restore Backup": "恢复备份",
+        "Firmware Write Protection": "固件写入保护",
+        "Partition Status": "分区状态",
+        "Backup File List": "备份清单配置",
+        "Define additional files and directories to include in backup archives.": "定义生成备份归档时需要额外包含的目录与文件匹配规则。",
+        "Running on stock signed kernel (%s) with /data/openwrt-custom rootfs (boot mode: %s). Web sysupgrade is disabled to protect Snapdragon X75 modem & signed boot partitions. Use u60-bootctl status / stock in terminal to update or switch OS.": "本设备采用原厂签名内核 (%s) 与 /data/openwrt-custom 独立根文件系统架构运行（当前启动模式：%s）。为保护高通 SDX75 基带与签名引导分区，Web 端通用 sysupgrade 固件刷写已禁用。如需更新系统归档或切换至原厂系统，请通过终端执行 u60-bootctl status / stock。",
     }
     zh_tw_map = {
         "Cellular & Modem": "行動網路與基頻",
@@ -224,36 +279,53 @@ def install_u60_i18n():
         "QMI Cellular": "QMI 行動網路",
         "5G Modem": "5G 基頻",
         "Battery": "電池",
+        "Cellular · Wi-Fi 7 · Power & Thermal": "行動網路 · Wi-Fi 7 · 電源與溫控",
+        "Backup & Partition Protection": "設定備份與分區保護",
+        "Actions": "操作",
+        "Backup Config": "備份設定",
+        "Generate and download a tar.gz backup archive of current configuration files.": "產生並下載目前系統設定檔的 tar.gz 備份封存檔。",
+        "Download Backup": "下載備份",
+        "Restore Config": "還原設定",
+        "Upload a previously generated backup archive to restore settings.": "上傳先前產生的設定封存檔以還原系統設定。",
+        "Restore Backup": "還原備份",
+        "Firmware Write Protection": "韌體寫入保護",
+        "Partition Status": "分區狀態",
+        "Backup File List": "備份清單設定",
+        "Define additional files and directories to include in backup archives.": "定義產生備份封存檔時需要額外包含的目錄與檔案規則。",
+        "Running on stock signed kernel (%s) with /data/openwrt-custom rootfs (boot mode: %s). Web sysupgrade is disabled to protect Snapdragon X75 modem & signed boot partitions. Use u60-bootctl status / stock in terminal to update or switch OS.": "本裝置採用原廠簽名核心 (%s) 與 /data/openwrt-custom 獨立根檔案系統架構執行（目前啟動模式：%s）。為保護高通 SDX75 基頻與簽名開機分區，網頁端通用 sysupgrade 刷寫已停用。如需更新系統或切換回原廠系統，請在終端執行 u60-bootctl status / stock。",
     }
     i18n_dir = OVERLAY / "usr" / "lib" / "lua" / "luci" / "i18n"
     write_lmo(i18n_dir / "u60.zh-cn.lmo", zh_cn_map)
     write_lmo(i18n_dir / "u60.zh-tw.lmo", zh_tw_map)
 
-    # 3d. Patch all 8 view/u60/*.js files to use synchronous _u60t.wrapE(window.E) + _u60t.tr()
-    u60_dir = OVERLAY / "www" / "luci-static" / "resources" / "view" / "u60"
+    # 3e. Patch all 8 view/u60/*.js + view/status/include/15_u60.js with zero-flicker _u60t
+    u60_files = sorted((OVERLAY / "www" / "luci-static" / "resources" / "view" / "u60").glob("*.js"))
+    inc_u60 = OVERLAY / "www" / "luci-static" / "resources" / "view" / "status" / "include" / "15_u60.js"
+    if inc_u60.is_file():
+        t15 = inc_u60.read_text(encoding="utf-8")
+        t15 = t15.replace("_('蜂窝基带 · Wi-Fi 7 · 电源与温控')", "_('Cellular · Wi-Fi 7 · Power & Thermal')", 1)
+        inc_u60.write_text(t15, encoding="utf-8")
+        u60_files.append(inc_u60)
+
     patched_cnt = 0
-    for js_file in sorted(u60_dir.glob("*.js")):
+    for js_file in u60_files:
         s = js_file.read_text(encoding="utf-8")
         if "_u60t" not in s:
-            # Inject require u60-tr right after 'require ui'; (or last 'require ...';)
-            m_req = list(re.finditer(r"^'require [^']+';\s*$", s, re.M))
+            m_req = list(re.finditer(r"^'require [^']+';[ \t]*$", s, re.M))
             assert m_req, f"No require header in {js_file.name}"
             pos = m_req[-1].end()
-            inject = "\n'require u60-tr as _u60t';\nvar E = _u60t.wrapE(window.E);\n"
+            inject = "\n'require u60-tr as _u60t';\nvar E = _u60t.wrapE(window.E);"
             s = s[:pos] + inject + s[pos:]
 
-            # Wrap direct .textContent = <expr>; lines that contain CJK characters
             lines = s.splitlines(keepends=True)
             out_lines = []
             for ln in lines:
                 if re.search(r"[\u4e00-\u9fff]", ln):
-                    # Wrap single-line .textContent = ...;
                     ln = re.sub(
                         r"(\.textContent\s*=\s*)([^;\r\n]+)(;)",
                         r"\1_u60t.tr(\2)\3",
                         ln,
                     )
-                    # Wrap window.confirm(...)
                     ln = re.sub(
                         r"(window\.confirm\()([^\r\n]+)(\)\))",
                         r"\1_u60t.tr(\2)\3",
@@ -394,9 +466,10 @@ def patch_mobile_console():
     if "/u60/i18n.js" not in h:
         h = h.replace(
             '<script src="/u60/app.js',
-            '<script src="/u60/i18n.js?v=20261202v1"></script>\n  <script src="/u60/app.js',
+            '<script src="/u60/i18n.js?v=20261202v2"></script>\n  <script src="/u60/app.js',
             1,
         )
+    h = re.sub(r'app\.js\?v=[^"]+', 'app.js?v=20261202v2', h)
     idx.write_text(h, encoding="utf-8")
 
     # 5b. app.js: YAML order + URLTest/Fallback + collapsible groups + trilingual hooks
@@ -549,6 +622,7 @@ def patch_mobile_console():
     const _lb = document.getElementById('btn-lang-toggle');
     if (_lb) _lb.onclick = () => window.U60I18N.cycleLang();
     window._u60Rerender = () => {
+      try { if (typeof updateHeader === 'function') updateHeader(); } catch (e) {}
       if (curTab === 'home') renderHome();
       else if (curTab === 'cell') renderCell();
       else if (curTab === 'wifi') renderWifi();
@@ -558,10 +632,42 @@ def patch_mobile_console():
     window.U60I18N.applyStatic();
   }
 """
-    # Wrap toast() text too
+    # Wrap toast() text + all direct .textContent = ... assignments containing CJK (zero flicker!)
     s = re.sub(
         r"(function toast\(msg[^)]*\)\s*\{)",
         r"\1\n    if (window.U60I18N) msg = window.U60I18N.tr(msg);",
+        s,
+        count=1,
+    )
+    # Wrap setTxt helper in renderHome/renderHub + updateHeader hdr-title/hdr-sub
+    s = s.replace(
+        "const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };",
+        "const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = window.U60I18N ? window.U60I18N.tr(String(v)) : v; };",
+    )
+    s = s.replace(
+        "const setTxt = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };",
+        "const setTxt = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = window.U60I18N ? window.U60I18N.tr(String(t)) : t; };",
+    )
+    app_lines = s.splitlines(keepends=True)
+    app_out = []
+    for ln in app_lines:
+        if re.search(r"[\u4e00-\u9fff]", ln) and ".textContent =" in ln:
+            ln = re.sub(
+                r"(\.textContent\s*=\s*)([^;\r\n]+)(;)",
+                r"\1(window.U60I18N ? window.U60I18N.tr(\2) : (\2))\3",
+                ln,
+            )
+        app_out.append(ln)
+    s = "".join(app_out)
+    # Also wrap multi-line hdr-sub assignment in updateHeader()
+    s = s.replace(
+        "document.getElementById('hdr-sub').textContent = air",
+        "document.getElementById('hdr-sub').textContent = (function(_v){ return window.U60I18N ? window.U60I18N.tr(_v) : _v; })(air",
+        1,
+    )
+    s = re.sub(
+        r"(document\.getElementById\('hdr-sub'\)\.textContent = \(function\(_v\)\{ return window\.U60I18N \? window\.U60I18N\.tr\(_v\) : _v; \}\)\(air[\s\S]*?);",
+        r"\1);",
         s,
         count=1,
     )
@@ -912,6 +1018,7 @@ def _build_lcd_i18n_c() -> str:
         ("较弱", "Weak"),
         ("现在", "Now"),
         ("今天", "Today"),
+        ("中国移动VIP服务", "China Mobile VIP"),
         ("中国移动", "China Mobile"),
         ("中国联通", "China Unicom"),
         ("中国电信", "China Telecom"),
@@ -926,6 +1033,176 @@ def _build_lcd_i18n_c() -> str:
         ("凝霜", "Frost"),
         ("星期一", "Mon"), ("星期二", "Tue"), ("星期三", "Wed"),
         ("星期四", "Thu"), ("星期五", "Fri"), ("星期六", "Sat"), ("星期日", "Sun"),
+        # Additional LCD subpage strings for 100% English coverage
+        ("未检测到卡", "No SIM"),
+        ("未知运营商", "Unknown Carrier"),
+        ("未知号码", "Unknown"),
+        ("未获取", "Pending"),
+        ("未配置（请在网页后台设置）", "Unset (Config in Web UI)"),
+        ("未配置通道", "No Channel"),
+        ("服务未运行", "Stopped"),
+        ("暂无接入终端", "No Clients"),
+        ("暂无记录", "No Records"),
+        ("暂无通话记录", "No Call Logs"),
+        ("暂无语音留言录音", "No Voicemails"),
+        ("等待网络注册", "Waiting Reg"),
+        ("等待对方接听...", "Waiting answer..."),
+        ("正在呼叫", "Calling"),
+        ("正在通话", "In Call"),
+        ("来电振铃", "Ringing"),
+        ("对方振铃中", "Ringing"),
+        ("正在录制留言", "Recording VM"),
+        ("结束留言", "Stop VM"),
+        ("转留言", "To VM"),
+        ("取消静音", "Unmute"),
+        ("正在接听通话...", "Answering..."),
+        ("已挂断通话", "Call Ended"),
+        ("已静音上行麦克风", "Mic Muted"),
+        ("已恢复麦克风声音", "Mic Unmuted"),
+        ("签约速率 (AMBR)", "AMBR Speed"),
+        ("默认承载 · 点击刷新", "Default · Tap Sync"),
+        ("已激活 · 点击刷新", "Active · Tap Sync"),
+        ("速率同步中", "Syncing..."),
+        ("正在同步签约速率与 QCI...", "Syncing AMBR & QCI..."),
+        ("聚合中", "CA Active"),
+        ("重拨生效中", "Redialing..."),
+        ("重连中...", "Reconnecting..."),
+        ("配置中...", "Applying..."),
+        ("配置中", "Applying"),
+        ("切换中", "Switching"),
+        ("查询中", "Checking"),
+        ("停止中...", "Stopping..."),
+        ("启动中...", "Starting..."),
+        ("正在获取...", "Loading..."),
+        ("正在搜网...", "Searching..."),
+        ("正在驻网...", "Registering..."),
+        ("正在写入...", "Writing..."),
+        ("正在刷新出口 IP...", "Checking Exit IP..."),
+        ("正在发送测试通知...", "Sending test push..."),
+        ("正在切换网络制式...", "Switching mode..."),
+        ("正在应用频段配置...", "Applying bands..."),
+        ("正在恢复默认全频段...", "Resetting bands..."),
+        ("正在重连蜂窝数据网络...", "Reconnecting data..."),
+        ("正在开启双频 Wi-Fi...", "Enabling Wi-Fi..."),
+        ("正在关闭全部 Wi-Fi...", "Disabling Wi-Fi..."),
+        ("正在切换国家与地区代码...", "Changing region..."),
+        ("正在应用无线发射功率...", "Setting TX power..."),
+        ("已开启移动数据", "Mobile Data On"),
+        ("已关闭移动数据", "Mobile Data Off"),
+        ("已开启飞行模式", "Airplane On"),
+        ("已关闭飞行模式，正在恢复网络...", "Airplane Off..."),
+        ("已启用旁路直供", "Bypass Power On"),
+        ("已恢复正常电池充电", "Normal Charging"),
+        ("已释放系统缓存内存", "RAM Cache Freed"),
+        ("已清除全部通知", "Cleared All"),
+        ("已删除该条通知", "Deleted"),
+        ("已将全部短信标为已读", "All SMS Read"),
+        ("已清零本周期流量统计", "Cycle Data Reset"),
+        ("双击唤醒已启用", "DT2W Enabled"),
+        ("双击唤醒已关闭", "DT2W Disabled"),
+        ("锁屏密码已启用（默认 0000）", "PIN On (0000)"),
+        ("锁屏密码已关闭", "PIN Disabled"),
+        ("NFC 触碰连接已启用", "NFC Enabled"),
+        ("NFC 触碰连接已关闭", "NFC Disabled"),
+        ("电池健康度 / 循环", "Health / Cycles"),
+        ("电池端电压", "Voltage"),
+        ("电池温度", "Bat Temp"),
+        ("实时输入 / 输出功率", "Live In / Out Power"),
+        ("外部电源充电中", "External Charging"),
+        ("外部输入 ", "Ext In "),
+        ("反向输出 ", "OTG Out "),
+        ("电池功耗 ", "Bat Power "),
+        ("空闲休眠", "Idle Sleep"),
+        ("有线连接", "Wired"),
+        ("有线终端", "Wired"),
+        ("无线终端", "Wireless"),
+        ("有线", "Wired"),
+        ("无密码", "Open"),
+        ("无加密", "Open"),
+        ("无网", "Offline"),
+        ("无 IPv6", "No IPv6"),
+        ("仅 IPv4", "IPv4 Only"),
+        ("仅 IPv6", "IPv6 Only"),
+        ("双栈 v4/v6", "Dual v4/v6"),
+        ("IPv4/IPv6 双栈", "IPv4/IPv6 Dual"),
+        ("IPv4 地址", "IPv4 Addr"),
+        ("IPv6 地址", "IPv6 Addr"),
+        ("上游热点", "Upstream AP"),
+        ("中继网络已就绪 · 点击管理", "WISP Ready · Tap"),
+        ("点击切换系统主题与壁纸配色", "Tap to switch theme"),
+        ("查看电池健康与供电管理", "Battery & power info"),
+        ("查看无线二维码与网络设置", "Wi-Fi QR & settings"),
+        ("输入 4 位锁屏密码", "Enter 4-Digit PIN"),
+        ("输入新的 4 位锁屏密码", "Enter New 4-Digit PIN"),
+        ("密码错误，请重试", "Wrong PIN, retry"),
+        ("松手删除", "Release to delete"),
+        ("默认测速源", "Default Server"),
+        ("切换下条", "Next"),
+        ("自定义 ›", "Custom ›"),
+        ("自定义 APN 接入点", "Custom APN"),
+        ("APN 接入点设置", "APN Settings"),
+        ("默认全频", "All Bands"),
+        ("已锁频段", "Bands Locked"),
+        ("已锁驻留", "Cell Locked"),
+        ("确认锁定", "Confirm Lock"),
+        ("确认驻留", "Confirm"),
+        ("手动驻网", "Manual Net"),
+        ("自动驻网", "Auto Net"),
+        ("周边小区", "Nearby Cells"),
+        ("高功率", "High"),
+        ("标准", "Normal"),
+        ("节能", "Eco"),
+        ("增强", "Boost"),
+        ("温度监控", "Temps"),
+        ("基带", "Modem"),
+        ("电池", "Bat"),
+        ("可用内存 ", "Free RAM "),
+        (" / 总计 ", " / Total "),
+        ("CPU 负载", "CPU Load"),
+        ("预计可用 ", "Est. "),
+        ("预计可供电 ", "OTG Est. "),
+        ("预计 ", "Est. "),
+        ("充满", "full"),
+        (" 时 ", "h "),
+        (" 分", "m"),
+        ("分钟前", "m ago"),
+        ("小时前", "h ago"),
+        ("天前", "d ago"),
+        ("昨天 ", "Yest "),
+        ("月", "/"),
+        ("日", ""),
+        ("无线 ", "WiFi "),
+        ("在线终端 ", "Clients "),
+        ("国家与地区代码", "Country Code"),
+        ("CN 中国", "CN China"),
+        ("US 美国", "US USA"),
+        ("HK 香港", "HK Hong Kong"),
+        ("TW 台湾", "TW Taiwan"),
+        ("JP 日本", "JP Japan"),
+        ("SG 新加坡", "SG Singapore"),
+        ("USB 以太网", "USB LAN"),
+        ("USB 有线网络共享", "USB Tethering"),
+        ("启用推送通道", "Enable Push"),
+        ("推送服务状态", "Push Status"),
+        ("最近推送时间", "Last Push"),
+        ("最近推送结果", "Last Result"),
+        ("月度流量限额：", "Monthly Quota: "),
+        ("月度结算日：", "Reset Day: "),
+        ("预警阈值：", "Alert: "),
+        ("不限额", "Unlimited"),
+        ("不限量", "Unlimited"),
+        ("不限", "Unlim"),
+        ("条未读短信", " unread SMS"),
+        ("条未读留言", " unread VM"),
+        ("通未接来电", " missed calls"),
+        ("新语音留言", "New Voicemail"),
+        ("收到新短信", "New SMS"),
+        ("未接来电", "Missed Call"),
+        ("验证码", "OTP"),
+        ("短信", "SMS"),
+        ("留言", "VM"),
+        ("通话", "Call"),
+        ("模式", "Mode"),
     ]
     en_lines = ",\n".join(f'    {{ "{a}", "{b}" }}' for a, b in en_pairs)
 
@@ -1341,14 +1618,20 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
 # 8. In-place upgrade script fix (auto-detect 25.12 + unique build version dir)
 # ---------------------------------------------------------------------------
 def patch_installer():
+    run_num = os.environ.get("GITHUB_RUN_NUMBER", "custom")
+    rel_url = f"https://github.com/Jasper2026AI/openwrt-Mu5250/releases/download/build-{run_num}"
     inst = ROOT / "boot-takeover" / "u60-install.sh.in"
     if inst.is_file():
         s = inst.read_text(encoding="utf-8")
-        run_num = os.environ.get("GITHUB_RUN_NUMBER", "custom")
         s = s.replace('VER_NAME="25.12.6-universal"', f'VER_NAME="25.12.6-b{run_num}"', 1)
         s = s.replace("grep -q '25\\.12\\.6' /etc/openwrt_release", "grep -q '25\\.12' /etc/openwrt_release", 1)
         inst.write_text(s, encoding="utf-8")
-        print(f"[OK] Patched boot-takeover/u60-install.sh.in (VER_NAME=25.12.6-b{run_num}, auto-detect 25.12)")
+    bfs = ROOT / "scripts" / "build-from-source.sh"
+    if bfs.is_file():
+        s = bfs.read_text(encoding="utf-8")
+        s = s.replace('BASE_URL="http://192.168.0.2:8000"', f'BASE_URL="{rel_url}"', 1)
+        bfs.write_text(s, encoding="utf-8")
+    print(f"[OK] Patched installer (VER_NAME=25.12.6-b{run_num}, DEFAULT_BASE_URL={rel_url})")
 
 
 if __name__ == "__main__":
