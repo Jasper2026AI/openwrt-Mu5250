@@ -15,7 +15,9 @@ Applies:
 """
 import os
 import re
+import shutil
 import struct
+import subprocess
 import tarfile
 from pathlib import Path
 
@@ -2093,7 +2095,7 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
         )
         if '#include "u60_games.h"' not in s:
             s = s.replace('#include "touch_input.h"', '#include "touch_input.h"\n#include "u60_games.h"', 1)
-            s = s.replace("    SUB_NETMODE    = 19,", "    SUB_NETMODE    = 19,\n    SUB_GAMES      = 20,", 1)
+            s = s.replace("    SUB_NETMODE    = 19,", "    SUB_NETMODE    = 19,\n    SUB_GAMES      = 80,", 1)
             # Card 5 in draw_sub_tools (SUB_TOOLS)
             old_tools_end = "    gfx_hit_add(g, 246, 374, 64, 86, ACT_VOICE_TOGGLE, 0);\n    return 468;"
             assert old_tools_end in s, "Could not locate draw_sub_tools end in ui_main.c"
@@ -2160,8 +2162,8 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
         if '#include "u60_extras.h"' not in s:
             s = s.replace('#include "u60_games.h"', '#include "u60_games.h"\n#include "u60_extras.h"', 1)
             s = s.replace(
-                "    SUB_GAMES      = 20,",
-                "    SUB_GAMES      = 20,\n    SUB_WAVEFORM   = 21,\n    SUB_GUEST      = 22,",
+                "    SUB_GAMES      = 80,",
+                "    SUB_GAMES      = 80,\n    SUB_WAVEFORM   = 81,\n    SUB_GUEST      = 82,",
                 1,
             )
             # Two compact half-width cards below Games in draw_sub_tools
@@ -2259,6 +2261,30 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
             )
 
     um.write_text(s, encoding="utf-8")
+    if shutil.which("gcc"):
+        inc_ft = ["/usr/include/freetype2"] if Path("/usr/include/freetype2").is_dir() else []
+        srcs = [
+            str(ROOT / "native-screen" / "src" / "state.c"),
+            str(ROOT / "native-screen" / "src" / "ui_main.c"),
+        ]
+        if inc_ft:
+            srcs.append(str(ROOT / "native-screen" / "src" / "gfx.c"))
+        subprocess.run(
+            [
+                "gcc",
+                "-std=c11",
+                "-fsyntax-only",
+                "-Wall",
+                "-Wextra",
+                "-Wno-unused-parameter",
+                "-D_GNU_SOURCE",
+                f"-I{ROOT / 'native-screen' / 'include'}",
+                *[f"-I{p}" for p in inc_ft],
+                *srcs,
+            ],
+            check=True,
+        )
+        print(f"[OK] GCC syntax/type preflight passed for {len(srcs)} native-screen C units!")
     print("[OK] Patched native-screen (2-level OpenClash + trilingual LCD + 4-in-1 Games + 5 Power Features)")
 
 
