@@ -1469,6 +1469,19 @@ def _build_lcd_i18n_c() -> str:
         ("正在解除小区锁定并恢复原制式...", "Unlocking cell & restoring mode..."),
         (" 秒", "s"),
         ("M月D日 HH:MM", "M/D HH:MM"),
+        ("2048 · 贪吃蛇 · 飞跃 · 扫雷", "2048 · Snake · Flappy · Mines"),
+        ("小游戏", "Games"),
+        ("贪吃蛇", "Snake"),
+        ("点击飞跃", "Flappy"),
+        ("经典扫雷", "Mines"),
+        ("游戏结束", "Game Over"),
+        ("点击开始", "Tap to Start"),
+        ("胜利!", "You Win!"),
+        ("得分 ", "Score "),
+        ("最高 ", "Best "),
+        ("重开", "Reset"),
+        ("挖开", "Dig"),
+        ("标旗", "Flag"),
         ("月", "/"),
         ("日", ""),
     ]
@@ -1917,8 +1930,75 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
         show_toast(nv, param == 0 ? "简体中文" : (param == 1 ? "繁體中文" : "English"), now_ms);
         break;"""
     s = s.replace(old_act, new_act, 1)
+
+    # 6. Built-in 4-in-1 Touch Arcade (2048, Snake, Flappy Bird, Minesweeper)
+    gm_src = CUSTOM_DIR / "u60_games.h"
+    if gm_src.is_file():
+        (ROOT / "native-screen" / "include" / "u60_games.h").write_text(
+            gm_src.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        if '#include "u60_games.h"' not in s:
+            s = s.replace('#include "touch_input.h"', '#include "touch_input.h"\n#include "u60_games.h"', 1)
+            s = s.replace("    SUB_NETMODE    = 19,", "    SUB_NETMODE    = 19,\n    SUB_GAMES      = 20,", 1)
+            # Card 5 in draw_sub_tools (SUB_TOOLS)
+            old_tools_end = "    gfx_hit_add(g, 246, 374, 64, 86, ACT_VOICE_TOGGLE, 0);\n    return 468;"
+            assert old_tools_end in s, "Could not locate draw_sub_tools end in ui_main.c"
+            new_tools_end = """    gfx_hit_add(g, 246, 374, 64, 86, ACT_VOICE_TOGGLE, 0);
+
+    /* Card 5: 4-in-1 Touch Arcade (2048, Snake, Flappy, Minesweeper) */
+    gfx_glass_card(g, 10, 468, 300, 72, 16, 0);
+    gfx_round_rect(g, 22, 488, 32, 32, 8, RGB(139, 92, 246), 225, RGB(255, 255, 255), 35);
+    gfx_text_vcenter(g, FONT_NUM, 10, 38, 504, "PLAY", RGB(255, 255, 255), 255, ALIGN_CENTER);
+    gfx_text_vcenter(g, FONT_UI, 14, 64, 496, "小游戏", th->txt_main, 255, ALIGN_LEFT);
+    gfx_text_vcenter(g, FONT_UI, 11, 64, 518, "2048 · 贪吃蛇 · 飞跃 · 扫雷", th->txt_muted, 235, ALIGN_LEFT);
+    gfx_chevron_right(g, 294.0f, 504.0f, 4.5f, th->txt_sub, 245);
+    gfx_hit_add(g, 10, 468, 300, 72, ACT_OPEN_SUB, SUB_GAMES);
+    return 552;"""
+            s = s.replace(old_tools_end, new_tools_end, 1)
+
+            # Title & body dispatch in draw_sub_page
+            s = s.replace(
+                '    case SUB_TOOLS:     title = "应用"; break;',
+                '    case SUB_TOOLS:     title = "应用"; break;\n    case SUB_GAMES:     title = games_title(); if (games_in_game()) { rtag = "重开"; ract = GACT_RESET; } break;',
+                1,
+            )
+            s = s.replace(
+                "    case SUB_VOICE_LOG:  end_y = draw_sub_voice_log(g, s, nv, th); break;",
+                "    case SUB_VOICE_LOG:  end_y = draw_sub_voice_log(g, s, nv, th); break;\n    case SUB_GAMES:      end_y = games_draw(g, now_ms, th); break;",
+                1,
+            )
+
+            # Action dispatch & back-to-hub in handle_action
+            s = s.replace(
+                "static void handle_action(int act, int param, int tap_x, ui_nav_t *nv, u60_state_t *s,\n                          int *screen_on, uint32_t now_ms)\n{\n    switch (act) {",
+                "static void handle_action(int act, int param, int tap_x, ui_nav_t *nv, u60_state_t *s,\n                          int *screen_on, uint32_t now_ms)\n{\n    if (games_handle_action(act, param, now_ms)) return;\n    switch (act) {",
+                1,
+            )
+            s = s.replace(
+                "    case ACT_BACK_MAIN:\n        if (nv->subpage == SUB_SMS_DETAIL) {",
+                "    case ACT_BACK_MAIN:\n        if (nv->subpage == SUB_GAMES && games_back()) {\n            nv->scroll_y = 0;\n            break;\n        }\n        if (nv->subpage == SUB_SMS_DETAIL) {",
+                1,
+            )
+
+            # High-FPS tick when Snake or Flappy is running
+            s = s.replace(
+                "                state_nbr_tick(&st, nv.subpage == SUB_NBR, 1, now);",
+                "                state_nbr_tick(&st, nv.subpage == SUB_NBR, 1, now);\n                if (nv.subpage == SUB_GAMES && games_needs_tick()) { busy_anim = 1; if (games_tick(now)) dirty = 1; }",
+                1,
+            )
+
+            # Swipe gesture support inside 2048 & Snake
+            old_swipe_hook = "                    } else if (nv.subpage != SUB_NONE && nv.max_scroll_y > 0 &&"
+            assert old_swipe_hook in s, "Could not locate subpage swipe hook in ui_main.c"
+            new_swipe_hook = """                    } else if (nv.subpage == SUB_GAMES && games_in_game() && (abs(sdx) > 26 || abs(sdy) > 26)) {
+                        int gdir = (abs(sdx) > abs(sdy)) ? (sdx > 0 ? 1 : 3) : (sdy > 0 ? 2 : 0);
+                        games_swipe(gdir);
+                        dirty = 1;
+                    } else if (nv.subpage != SUB_NONE && nv.max_scroll_y > 0 &&"""
+            s = s.replace(old_swipe_hook, new_swipe_hook, 1)
+
     um.write_text(s, encoding="utf-8")
-    print("[OK] Patched native-screen (2-level OpenClash UI + independent trilingual LCD with FT glyph fallback)")
+    print("[OK] Patched native-screen (2-level OpenClash + trilingual LCD + polished lockscreen + 4-in-1 Touch Games)")
 
 
 # ---------------------------------------------------------------------------
