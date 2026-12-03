@@ -126,8 +126,8 @@ def install_liquid_theme():
     run_num = os.environ.get("GITHUB_RUN_NUMBER", "custom")
     if uci_def.exists():
         u_txt = uci_def.read_text(encoding="utf-8")
-        # Auto-bump LuCI resource_version on first boot so browsers never serve stale JS/CSS across builds
-        bump = f"\nsed -i \"s/luciversion = '/luciversion = 'b{run_num}-/\" /usr/share/ucode/luci/version.uc 2>/dev/null || true\n"
+        # Auto-bump LuCI revision in version.uc on first boot so browsers never serve stale JS/CSS across builds
+        bump = f"\nsed -i \"s/revision = '/revision = 'b{run_num}-/\" /usr/share/ucode/luci/version.uc 2>/dev/null || true\n"
         if "version.uc" not in u_txt:
             u_txt = u_txt.replace("exit 0", bump + "exit 0", 1)
             uci_def.write_text(u_txt, encoding="utf-8")
@@ -343,8 +343,45 @@ def install_u60_i18n():
                         r"\1_u60t.tr(\2)\3",
                         ln,
                     )
+                    ln = re.sub(
+                        r"(document\.createTextNode\()([^)\r\n]+)(\))",
+                        r"\1_u60t.tr(\2)\3",
+                        ln,
+                    )
                 out_lines.append(ln)
             s = "".join(out_lines)
+            # Also wrap multi-line dynamic text expressions in neighbors.js & voice.js
+            if js_file.name == "neighbors.js":
+                s = s.replace(
+                    ": (isLive ? '实时邻区测量运行中（同频 / 异频 / 辅载波）' : '实时测量已暂停');",
+                    ": _u60t.tr(isLive ? '实时邻区测量运行中（同频 / 异频 / 辅载波）' : '实时测量已暂停');",
+                )
+            elif js_file.name == "voice.js":
+                s = s.replace("return '语音功能已关闭';", "return _u60t.tr('语音功能已关闭');")
+                s = s.replace(
+                    "!secOk ? '需 HTTPS' : (micOk ? '已连接' : (spkOk ? '仅扬声器' : '未连接'))",
+                    "_u60t.tr(!secOk ? '需 HTTPS' : (micOk ? '已连接' : (spkOk ? '仅扬声器' : '未连接')))",
+                )
+                s = s.replace(
+                    "!(v.enabled !== false) ? '语音已关闭' : (okIms ? ((v.ims_tech === 'VoNR/VoLTE' ? '5G VoNR' : (v.ims_tech || '5G VoNR')) + ' 已就绪') : (v.ims_registered ? 'IMS 已注册' : '待机 / CS'))",
+                    "_u60t.tr(!(v.enabled !== false) ? '语音已关闭' : (okIms ? ((v.ims_tech === 'VoNR/VoLTE' ? '5G VoNR' : (v.ims_tech || '5G VoNR')) + ' 已就绪') : (v.ims_registered ? 'IMS 已注册' : '待机 / CS')))",
+                )
+                s = s.replace(
+                    "v.sip_registered ? ('SIP 在线 (' + (v.sip_peer || '') + ')') : 'SIP 未注册'",
+                    "_u60t.tr(v.sip_registered ? ('SIP 在线 (' + (v.sip_peer || '') + ')') : 'SIP 未注册')",
+                )
+                s = s.replace(
+                    "v.sip_registered ? 'SIP 在线' : 'SIP 未注册'",
+                    "_u60t.tr(v.sip_registered ? 'SIP 在线' : 'SIP 未注册')",
+                )
+                s = s.replace(
+                    ": ('共 ' + v.voicemails.length + ' 条留言');",
+                    ": _u60t.tr('共 ' + v.voicemails.length + ' 条留言');",
+                )
+                s = s.replace(
+                    "'共 ' + ((v.voicemails && v.voicemails.length) || 0) + ' 条留言'",
+                    "_u60t.tr('共 ' + ((v.voicemails && v.voicemails.length) || 0) + ' 条留言')",
+                )
             js_file.write_text(s, encoding="utf-8")
             patched_cnt += 1
 
@@ -475,13 +512,14 @@ def patch_mobile_console():
             '<button class="icon-btn" id="btn-lang-toggle" title="Language" aria-label="Language" style="min-width:34px;font-weight:700;">简</button>\n        <button class="icon-btn" id="btn-qr-open"',
             1,
         )
+    run_num = os.environ.get("GITHUB_RUN_NUMBER", "custom")
     if "/u60/i18n.js" not in h:
         h = h.replace(
             '<script src="/u60/app.js',
-            '<script src="/u60/i18n.js?v=20261202v2"></script>\n  <script src="/u60/app.js',
+            f'<script src="/u60/i18n.js?v=b{run_num}"></script>\n  <script src="/u60/app.js',
             1,
         )
-    h = re.sub(r'app\.js\?v=[^"]+', 'app.js?v=20261202v2', h)
+    h = re.sub(r'app\.js\?v=[^"]+', f'app.js?v=b{run_num}', h)
     idx.write_text(h, encoding="utf-8")
 
     # 5b. app.js: YAML order + URLTest/Fallback + collapsible groups + trilingual hooks
@@ -620,15 +658,22 @@ def patch_mobile_console():
         1,
     )
 
-    # Intercept #main-view.innerHTML setter once at startup so ALL 5 tabs translate synchronously before paint!
+    # Intercept innerHTML on #main-view, #nbr-list, #sheet-body, #call-float so ALL dynamic updates translate synchronously before paint!
     i18n_boot = """
   if (window.U60I18N) {
-    const _mv = document.getElementById('main-view');
     const _desc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
-    if (_mv && _desc && _desc.set) {
-      Object.defineProperty(_mv, 'innerHTML', {
+    if (_desc && _desc.set) {
+      Object.defineProperty(Element.prototype, 'innerHTML', {
+        configurable: true,
         get() { return _desc.get.call(this); },
-        set(v) { _desc.set.call(this, window.U60I18N.trHtml(String(v))); }
+        set(v) {
+          const id = this && this.id;
+          if (id === 'main-view' || id === 'nbr-list' || id === 'sheet-body' || id === 'call-float') {
+            _desc.set.call(this, window.U60I18N.trHtml(String(v)));
+          } else {
+            _desc.set.call(this, v);
+          }
+        }
       });
     }
     const _lb = document.getElementById('btn-lang-toggle');
@@ -811,10 +856,10 @@ def _build_lcd_i18n_c() -> str:
 
     en_pairs = [
         # Exact & longest-first LCD UI phrases (concise for 320px width!)
-        ("屏幕与外观", "Screen & Display"),
+        ("屏幕与外观", "Display"),
         ("电池与供电管理", "Battery & Power"),
-        ("电源与供电管理", "Power Management"),
-        ("电池与供电", "Battery & Power"),
+        ("电源与供电管理", "Power"),
+        ("电池与供电", "Battery"),
         ("电源管理", "Power"),
         ("充电管理 ›", "Charging ›"),
         ("供电管理 ›", "Power ›"),
@@ -904,7 +949,7 @@ def _build_lcd_i18n_c() -> str:
         ("扫码连接", "QR Connect"),
         ("反向供电 (OTG)", "Reverse Power"),
         ("反向供电模式", "OTG Power Mode"),
-        ("反向供电已开", "OTG Power On"),
+        ("反向供电已开", "OTG On"),
         ("反向供电", "OTG Power"),
         ("18W 快充供电", "18W Fast Out"),
         ("18W 快充", "18W Fast"),
@@ -988,8 +1033,14 @@ def _build_lcd_i18n_c() -> str:
         ("30秒", "30s"),
         ("1分钟", "1m"),
         ("2分钟", "2m"),
+        (" 分钟息屏", "m sleep"),
+        (" 秒息屏", "s sleep"),
         ("秒息屏", "s sleep"),
         ("分钟息屏", "m sleep"),
+        ("无连接 / 不支持", "No Link / N/A"),
+        ("无连接/不支持", "No Link / N/A"),
+        ("查询超时", "Timeout"),
+        ("OpenClash 未开启", "OpenClash Off"),
         ("下行", "DL"),
         ("上行", "UL"),
         ("数据", "Data"),
@@ -1613,6 +1664,26 @@ def patch_native_screen():
         )
         gc.write_text(s, encoding="utf-8")
 
+    # 2b. Refine PIN backspace icon in gfx.c (sleek thin-stroke iOS rounded backspace)
+    s_gc = gc.read_text(encoding="utf-8")
+    old_bs = """    float x_tip = cx - 11.0f;
+    float x_shl = cx - 4.6f;
+    float x_r0  = cx + 9.0f;
+    float x_r1  = cx + 10.6f;
+    float y_top = cy - 7.2f;
+    float y_bot = cy + 7.2f;
+    float sw    = 1.75f;"""
+    if old_bs in s_gc:
+        new_bs = """    float x_tip = cx - 10.5f;
+    float x_shl = cx - 4.0f;
+    float x_r0  = cx + 8.5f;
+    float x_r1  = cx + 10.5f;
+    float y_top = cy - 6.8f;
+    float y_bot = cy + 6.8f;
+    float sw    = 1.40f;"""
+        s_gc = s_gc.replace(old_bs, new_bs, 1)
+        gc.write_text(s_gc, encoding="utf-8")
+
     # 3. native-screen/include/state.h (OpenClash multi-group)
     sh = ROOT / "native-screen" / "include" / "state.h"
     s = sh.read_text(encoding="utf-8")
@@ -1783,6 +1854,24 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
         }
     }"""
         s = s.replace(old_loop, new_loop, 1)
+
+    # Redesign Lockscreen bottom pill (chevron cleanly above auto-sized pill, zero overlap/overflow)
+    old_cover_pill = """    /* Bottom Enter Pill */
+    gfx_glass_card(g, 106, 438, 108, 26, 13, 0);
+    gfx_chevron_up(g, 124.0f, 451.0f, 4.2f, th->txt_main, 255);
+    gfx_text_vcenter(g, FONT_UI, 12, 166, 451, "上滑解锁", th->txt_sub, 255, ALIGN_CENTER);
+    gfx_hit_add(g, 60, 420, 200, 56, ACT_EXIT_COVER, 0);"""
+    assert old_cover_pill in s, "Could not locate lockscreen pill in ui_main.c"
+    new_cover_pill = """    /* Bottom Enter Pill (chevron centered cleanly above auto-width frosted pill) */
+    gfx_chevron_up(g, 160.0f, 424.0f, 4.5f, th->txt_main, 235);
+    int pill_tw = gfx_text_width(FONT_UI, 12, "上滑解锁");
+    int pill_w = pill_tw + 40;
+    if (pill_w < 112) pill_w = 112;
+    if (pill_w > 236) pill_w = 236;
+    gfx_glass_card(g, 160 - pill_w / 2, 437, pill_w, 28, 14, 0);
+    gfx_text_vcenter(g, FONT_UI, 12, 160, 451, "上滑解锁", th->txt_sub, 255, ALIGN_CENTER);
+    gfx_hit_add(g, 40, 416, 240, 60, ACT_EXIT_COVER, 0);"""
+    s = s.replace(old_cover_pill, new_cover_pill, 1)
 
     # Add Language Picker Card at bottom of draw_sub_screen()
     scr_ret = "        gfx_hit_add(g, bx, by, 136, 28, ACT_THEME_SET, i);\n    }\n    return y + t_card_h + 10;"
