@@ -177,6 +177,7 @@ def install_u60_i18n():
             ("蜂窝与基带", "Cellular & Modem"),
             ("蜂窝状态总览", "Cellular Overview"),
             ("邻区信号监测", "Neighbor Cells"),
+            ("双卡网络与频段", "Dual-SIM & Bands"),
             ("网络制式与频段", "Network & Bands"),
             ("语音通话与 SIP", "Voice & SIP"),
             ("短信与工具", "SMS & Tools"),
@@ -246,6 +247,7 @@ def install_u60_i18n():
         "Cellular & Modem": "蜂窝与基带",
         "Cellular Overview": "蜂窝状态总览",
         "Neighbor Cells": "邻区信号监测",
+        "Dual-SIM & Bands": "双卡网络与频段",
         "Network & Bands": "网络制式与频段",
         "Voice & SIP": "语音通话与 SIP",
         "SMS & Tools": "短信与工具",
@@ -278,6 +280,7 @@ def install_u60_i18n():
         "Cellular & Modem": "行動網路與基頻",
         "Cellular Overview": "行動網路總覽",
         "Neighbor Cells": "鄰近基地台監測",
+        "Dual-SIM & Bands": "雙卡網路與頻段",
         "Network & Bands": "網路制式與頻段",
         "Voice & SIP": "語音通話與 SIP",
         "SMS & Tools": "簡訊與工具",
@@ -503,6 +506,116 @@ def patch_u60_ctl():
         "\t\tsum = build_oc_lcd_summary(req_g);",
         1,
     )
+
+    # Inject client-block, client-unblock, and guest-wifi commands right after oc-toggle
+    oc_tog_anchor = "\tprint(sprintf('%J\\n', { ok: true, enabled: en }));\n} else if (cmd == 'screen-set') {"
+    assert oc_tog_anchor in s, "Could not locate oc-toggle end in u60-ctl"
+    extra_ctl_cmds = """\tprint(sprintf('%J\\n', { ok: true, enabled: en }));
+} else if (cmd == 'client-block' || cmd == 'client-unblock') {
+	let mac = lc(trim(ARGV[1] || ''));
+	if (!match(mac, /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/)) {
+		print('{"ok":false,"err":"invalid mac"}\\n');
+		exit(1);
+	}
+	let raw = fs.readfile('/etc/u60-blocked-macs') || '';
+	let lst = filter(split(raw, '\\n'), x => match(trim(x), /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/));
+	if (cmd == 'client-block') {
+		if (!(mac in lst)) push(lst, mac);
+	} else {
+		lst = filter(lst, x => lc(trim(x)) != mac);
+	}
+	fs.writefile('/etc/u60-blocked-macs', length(lst) ? join('\\n', lst) + '\\n' : '');
+	let ctx = uci.cursor();
+	ctx.load('wireless');
+	ctx.foreach('wireless', 'wifi-iface', (sec) => {
+		if (sec.mode == 'ap') {
+			if (length(lst) > 0) {
+				ctx.set('wireless', sec['.name'], 'macfilter', 'deny');
+				ctx.set('wireless', sec['.name'], 'maclist', lst);
+			} else {
+				ctx.delete('wireless', sec['.name'], 'macfilter');
+				ctx.delete('wireless', sec['.name'], 'maclist');
+			}
+		}
+	});
+	ctx.commit('wireless');
+	if (cmd == 'client-block') {
+		for (let ifc in ['wlan0', 'wlan1', 'wlan2']) {
+			system(`ubus call hostapd.${ifc} del_client '{"addr":"${mac}","reason":5,"deauth":true,"ban_time":60000}' >/dev/null 2>&1`);
+		}
+	}
+	system('(wifi reload) </dev/null >/dev/null 2>&1 &');
+	print(sprintf('%J\\n', { ok: true, action: cmd, mac: mac, blocked_count: length(lst) }));
+} else if (cmd == 'guest-wifi') {
+	let sub = ARGV[1] || 'status';
+	let mins = int(ARGV[2] || '120');
+	if (mins < 10) mins = 120;
+	let stf = '/tmp/u60-guest.state';
+	let read_g = () => {
+		let r = { enabled: 0, ssid: 'U60Pro-Guest', pass: '', expire: 0 };
+		let txt = fs.readfile(stf) || '';
+		for (let ln in split(txt, '\\n')) {
+			let kv = split(ln, '=', 2);
+			if (kv[0] == 'enabled') r.enabled = int(kv[1]);
+			else if (kv[0] == 'ssid') r.ssid = kv[1];
+			else if (kv[0] == 'pass') r.pass = kv[1];
+			else if (kv[0] == 'expire') r.expire = int(kv[1]);
+		}
+		return r;
+	};
+	let write_g = (r) => {
+		fs.writefile(stf, `enabled=${r.enabled}\\nssid=${r.ssid}\\npass=${r.pass}\\nexpire=${r.expire}\\n`);
+	};
+	if (sub == 'on') {
+		let rnd = trim(sh("tr -dc '0-9' </dev/urandom | head -c 8")) || '48297310';
+		let exp = time() + mins * 60;
+		let ctx = uci.cursor();
+		ctx.load('wireless');
+		ctx.set('wireless', 'u60_guest', 'wifi-iface');
+		ctx.set('wireless', 'u60_guest', 'device', 'radio0');
+		ctx.set('wireless', 'u60_guest', 'mode', 'ap');
+		ctx.set('wireless', 'u60_guest', 'network', 'lan');
+		ctx.set('wireless', 'u60_guest', 'ssid', 'U60Pro-Guest');
+		ctx.set('wireless', 'u60_guest', 'encryption', 'psk2');
+		ctx.set('wireless', 'u60_guest', 'key', rnd);
+		ctx.set('wireless', 'u60_guest', 'isolate', '1');
+		ctx.set('wireless', 'u60_guest', 'disabled', '0');
+		ctx.commit('wireless');
+		write_g({ enabled: 1, ssid: 'U60Pro-Guest', pass: rnd, expire: exp });
+		system('(wifi reload) </dev/null >/dev/null 2>&1 &');
+		system(`(sleep ${mins * 60}; /usr/bin/u60-ctl guest-wifi check-expire) </dev/null >/dev/null 2>&1 &`);
+		print(sprintf('%J\\n', { ok: true, enabled: 1, ssid: 'U60Pro-Guest', pass: rnd, expire: exp }));
+	} else if (sub == 'extend') {
+		let cur = read_g();
+		if (cur.enabled) {
+			let base = (cur.expire > time()) ? cur.expire : time();
+			cur.expire = base + mins * 60;
+			write_g(cur);
+			let left = cur.expire - time();
+			if (left > 0) system(`(sleep ${left}; /usr/bin/u60-ctl guest-wifi check-expire) </dev/null >/dev/null 2>&1 &`);
+		}
+		print(sprintf('%J\\n', { ok: true, ...cur }));
+	} else if (sub == 'off' || sub == 'check-expire') {
+		let cur = read_g();
+		if (sub == 'check-expire' && cur.enabled && cur.expire > time()) {
+			print('{"ok":true,"still_active":true}\\n');
+		} else {
+			let ctx = uci.cursor();
+			ctx.load('wireless');
+			if (ctx.get('wireless', 'u60_guest')) {
+				ctx.set('wireless', 'u60_guest', 'disabled', '1');
+				ctx.commit('wireless');
+			}
+			cur.enabled = 0; cur.expire = 0;
+			write_g(cur);
+			system('(wifi reload) </dev/null >/dev/null 2>&1 &');
+			print('{"ok":true,"enabled":0}\\n');
+		}
+	} else {
+		print(sprintf('%J\\n', read_g()));
+	}
+} else if (cmd == 'screen-set') {"""
+    s = s.replace(oc_tog_anchor, extra_ctl_cmds, 1)
 
     ctl.write_text(s, encoding="utf-8")
     print("[OK] Patched rootfs-overlay/usr/bin/u60-ctl (multi-group YAML order + provider delays)")
@@ -1388,6 +1501,38 @@ def _build_lcd_i18n_c() -> str:
         (" · 面板端口 ", " · Port "),
         ("多节点可选", "Multi-Node"),
         ("直连与代理 IP", "IP & Geo"),
+        # Build-12 StandBy + 60s Waveform + OTP + Device Block + Guest QR + Dual-SIM/SOH
+        ("StandBy 副屏 · 大字时钟 + 实时曲线", "Desk Clock + 60s Graph"),
+        ("开启独立隔离访客热点 (默认 2 小时)", "Isolated Guest AP (2h)"),
+        ("实时网速 (60s)", "Live Speed (60s)"),
+        ("实时网速曲线", "Live Speed Graph"),
+        ("进入桌面时钟模式", "StandBy Desk Clock"),
+        ("轻触任意处退出", "Tap anywhere to exit"),
+        ("一键开启访客网络", "Start Guest Wi-Fi"),
+        ("访客 Wi-Fi 已关闭", "Guest Wi-Fi Off"),
+        ("60s 波形 · StandBy", "60s Wave · Clock"),
+        ("限时隔离 · 二维码", "Timed · QR"),
+        ("新设备已连入", "New Device Joined"),
+        ("短信验证码", "Verification Code"),
+        ("实时下载", "Download"),
+        ("实时上传", "Upload"),
+        ("实时曲线", "Speed Graph"),
+        ("访客 Wi-Fi", "Guest Wi-Fi"),
+        ("充电时钟", "Desk Clock"),
+        ("终端隔离", "Isolated"),
+        ("延长 1 小时", "+1 Hour"),
+        ("立即关闭", "Close Now"),
+        ("内置贴片卡", "Built-in eSIM"),
+        ("外插实体卡", "Physical SIM"),
+        ("当前数据卡", "Active SIM"),
+        ("电池健康度", "Battery SOH"),
+        ("充电循环", "Cycles"),
+        ("峰值 ", "Peak "),
+        ("剩余 ", "Left "),
+        ("密码: ", "Pass: "),
+        ("知道了", "Dismiss"),
+        ("已拉黑", "Blocked"),
+        ("拉黑", "Block"),
         ("正在检测蜂窝直连出口与归属地", "Checking cellular exit IP..."),
         ("正在检测 IPv6 直连状态", "Checking direct IPv6..."),
         ("正在检测当前代理节点出口", "Checking proxy exit IP..."),
@@ -2006,8 +2151,115 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
                     } else if (nv.subpage != SUB_NONE && nv.max_scroll_y > 0 &&"""
             s = s.replace(old_swipe_hook, new_swipe_hook, 1)
 
+    # 7. Built-in 5 Power Features (StandBy, 60s Waveform, OTP Popup, New Device Toast+Block, Guest QR)
+    ex_src = CUSTOM_DIR / "u60_extras.h"
+    if ex_src.is_file():
+        (ROOT / "native-screen" / "include" / "u60_extras.h").write_text(
+            ex_src.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        if '#include "u60_extras.h"' not in s:
+            s = s.replace('#include "u60_games.h"', '#include "u60_games.h"\n#include "u60_extras.h"', 1)
+            s = s.replace(
+                "    SUB_GAMES      = 20,",
+                "    SUB_GAMES      = 20,\n    SUB_WAVEFORM   = 21,\n    SUB_GUEST      = 22,",
+                1,
+            )
+            # Two compact half-width cards below Games in draw_sub_tools
+            old_gm_ret = "    gfx_hit_add(g, 10, 468, 300, 72, ACT_OPEN_SUB, SUB_GAMES);\n    return 552;"
+            assert old_gm_ret in s, "Could not locate Games card end in draw_sub_tools"
+            new_gm_ret = """    gfx_hit_add(g, 10, 468, 300, 72, ACT_OPEN_SUB, SUB_GAMES);
+
+    /* Row 6: Live 60s Speed Waveform / StandBy & Timed Guest Wi-Fi QR */
+    gfx_glass_card(g, 10, 548, 146, 66, 14, 0);
+    gfx_text_vcenter(g, FONT_UI, 13, 22, 570, "实时曲线", th->txt_main, 255, ALIGN_LEFT);
+    gfx_chevron_right(g, 144.0f, 570.0f, 3.6f, th->txt_muted, 210);
+    gfx_text_vcenter(g, FONT_UI, 10, 22, 594, "60s 波形 · StandBy", th->txt_muted, 235, ALIGN_LEFT);
+    gfx_hit_add(g, 10, 548, 146, 66, ACT_OPEN_SUB, SUB_WAVEFORM);
+
+    gfx_glass_card(g, 164, 548, 146, 66, 14, 0);
+    gfx_text_vcenter(g, FONT_UI, 13, 176, 570, "访客 Wi-Fi", th->txt_main, 255, ALIGN_LEFT);
+    gfx_chevron_right(g, 298.0f, 570.0f, 3.6f, th->txt_muted, 210);
+    gfx_text_vcenter(g, FONT_UI, 10, 176, 594, "限时隔离 · 二维码", th->txt_muted, 235, ALIGN_LEFT);
+    gfx_hit_add(g, 164, 548, 146, 66, ACT_OPEN_SUB, SUB_GUEST);
+    return 626;"""
+            s = s.replace(old_gm_ret, new_gm_ret, 1)
+
+            # Auto-StandBy toggle row below Language card in draw_sub_screen()
+            old_lang_ret = "        gfx_hit_add(g, lx, ly, 88, 28, ACT_LANG_SET, li);\n    }\n    return y + 88;"
+            assert old_lang_ret in s, "Could not locate Language card return in draw_sub_screen"
+            new_lang_ret = """        gfx_hit_add(g, lx, ly, 88, 28, ACT_LANG_SET, li);
+    }
+    y += 86;
+    ex_load_prefs();
+    gfx_glass_card(g, 10, y, 300, 48, 14, g_ex.standby_auto);
+    gfx_text_vcenter(g, FONT_UI, 13, 22, y + 24, "充电时钟", th->txt_main, 255, ALIGN_LEFT);
+    gfx_switch(g, 252, y + 12, g_ex.standby_auto, th->accent);
+    gfx_hit_add(g, 10, y, 300, 48, EX_ACT_STANDBY_AUTO, 0);
+    return y + 58;"""
+            s = s.replace(old_lang_ret, new_lang_ret, 1)
+
+            # 1-Tap Block/Unblock pill button on wireless clients in draw_sub_clients()
+            old_cli_top = "static int draw_sub_clients(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *th)\n{\n    char buf[96], hfit[48];"
+            assert old_cli_top in s, "Could not locate draw_sub_clients in ui_main.c"
+            s = s.replace(
+                old_cli_top,
+                old_cli_top + "\n    ex_reload_blocked(0, 0);",
+                1,
+            )
+            old_cli_end = "        gfx_text_vcenter(g, FONT_UI, 11, 296, y + 43, buf, th->txt_sub, 240, ALIGN_RIGHT);\n        y += 72;"
+            assert old_cli_end in s, "Could not locate draw_sub_clients loop end in ui_main.c"
+            new_cli_end = """        if (!cl->wired && cl->mac[0]) {
+            int is_blk = ex_is_mac_blocked(cl->mac);
+            gfx_round_rect(g, 246, y + 32, 54, 24, 10,
+                           is_blk ? RGB(100, 116, 139) : RGB(239, 68, 68), is_blk ? 60 : 55,
+                           is_blk ? RGB(148, 163, 184) : RGB(248, 113, 113), 130);
+            gfx_text_vcenter(g, FONT_UI, 11, 273, y + 44, is_blk ? "已拉黑" : "拉黑",
+                             is_blk ? RGB(226, 232, 240) : RGB(254, 202, 202), 255, ALIGN_CENTER);
+            gfx_hit_add(g, 240, y + 26, 66, 34, EX_ACT_CLIENT_BLOCK, i);
+        } else {
+            gfx_text_vcenter(g, FONT_UI, 11, 296, y + 43, buf, th->txt_sub, 240, ALIGN_RIGHT);
+        }
+        y += 72;"""
+            s = s.replace(old_cli_end, new_cli_end, 1)
+
+            # Title & body dispatch for SUB_WAVEFORM and SUB_GUEST
+            s = s.replace(
+                '    case SUB_GAMES:     title = games_title(); if (games_in_game()) { rtag = "重开"; ract = GACT_RESET; } break;',
+                '    case SUB_GAMES:     title = games_title(); if (games_in_game()) { rtag = "重开"; ract = GACT_RESET; } break;\n    case SUB_WAVEFORM:  title = "实时网速曲线"; break;\n    case SUB_GUEST:     title = "访客 Wi-Fi"; break;',
+                1,
+            )
+            s = s.replace(
+                "    case SUB_GAMES:      end_y = games_draw(g, now_ms, th); break;",
+                "    case SUB_GAMES:      end_y = games_draw(g, now_ms, th); break;\n    case SUB_WAVEFORM:   end_y = ex_draw_sub_waveform(g, s, th); break;\n    case SUB_GUEST:      end_y = ex_draw_sub_guest(g, now_ms, th); break;",
+                1,
+            )
+
+            # Overlays in render_frame (dev toast -> OTP popup -> StandBy Desk Clock)
+            old_toast_draw = "    if (nv->toast[0] && ms_before(now_ms, nv->toast_until)) {"
+            assert old_toast_draw in s, "Could not locate toast render in ui_main.c"
+            new_toast_draw = """    ex_draw_dev_toast(g, now_ms);
+    ex_draw_otp_overlay(g, now_ms, th);
+    if (g_ex.standby_on && !is_voice_call_active(s)) ex_draw_standby(g, s, th);
+
+    if (nv->toast[0] && ms_before(now_ms, nv->toast_until)) {"""
+            s = s.replace(old_toast_draw, new_toast_draw, 1)
+
+            # Action dispatch in handle_action
+            s = s.replace(
+                "    if (games_handle_action(act, param, now_ms)) return;",
+                "    ex_note_input(now_ms);\n    if (act == EX_ACT_DEV_TOAST) { g_ex.dev_toast_until = 0; nv->subpage = SUB_CLIENTS; nv->scroll_y = 0; return; }\n    if (ex_handle_action(act, param, s, now_ms)) return;\n    if (games_handle_action(act, param, now_ms)) return;",
+                1,
+            )
+
+            # 1s background tick for 60s waveform, auto-StandBy, OTP & new device detection
+            s = s.replace(
+                "                if (nv.subpage == SUB_GAMES && games_needs_tick()) { busy_anim = 1; if (games_tick(now)) dirty = 1; }",
+                "                if (nv.subpage == SUB_GAMES && games_needs_tick()) { busy_anim = 1; if (games_tick(now)) dirty = 1; }\n                if (ex_tick(&st, now, nv.locked || nv.pin_edit || nv.subpage == SUB_GAMES || is_voice_call_active(&st))) dirty = 1;",
+                1,
+            )
+
     um.write_text(s, encoding="utf-8")
-    print("[OK] Patched native-screen (2-level OpenClash + trilingual LCD + polished lockscreen + 4-in-1 Touch Games)")
+    print("[OK] Patched native-screen (2-level OpenClash + trilingual LCD + 4-in-1 Games + 5 Power Features)")
 
 
 # ---------------------------------------------------------------------------
