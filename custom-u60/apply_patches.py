@@ -356,6 +356,15 @@ def install_u60_i18n():
                     ": (isLive ? '实时邻区测量运行中（同频 / 异频 / 辅载波）' : '实时测量已暂停');",
                     ": _u60t.tr(isLive ? '实时邻区测量运行中（同频 / 异频 / 辅载波）' : '实时测量已暂停');",
                 )
+            elif js_file.name == "wifi.js":
+                s = s.replace(
+                    "badge.textContent = bInfo.text;",
+                    "badge.textContent = _u60t.tr(bInfo.text);",
+                )
+                s = s.replace(
+                    "if (live) live.textContent = formatBandLiveText(r, applying, idleSleeping);",
+                    "if (live) live.textContent = _u60t.tr(formatBandLiveText(r, applying, idleSleeping));",
+                )
             elif js_file.name == "voice.js":
                 s = s.replace("return '语音功能已关闭';", "return _u60t.tr('语音功能已关闭');")
                 s = s.replace(
@@ -894,7 +903,7 @@ def _build_lcd_i18n_c() -> str:
         ("锁屏密码", "Lock PIN"),
         ("锁屏界面", "Lockscreen"),
         ("上滑解锁", "Swipe up to unlock"),
-        ("双击唤醒", "Double-Tap Wake"),
+        ("双击唤醒", "Tap Wake"),
         ("自动息屏时间", "Auto Sleep"),
         ("保持常亮", "Always On"),
         ("常亮", "On"),
@@ -1378,7 +1387,7 @@ def _build_lcd_i18n_c() -> str:
         ("分流模式：", "Mode: "),
         (" · 面板端口 ", " · Port "),
         ("多节点可选", "Multi-Node"),
-        ("直连与代理 IP", "Direct & Proxy IP"),
+        ("直连与代理 IP", "IP & Geo"),
         ("正在检测蜂窝直连出口与归属地", "Checking cellular exit IP..."),
         ("正在检测 IPv6 直连状态", "Checking direct IPv6..."),
         ("正在检测当前代理节点出口", "Checking proxy exit IP..."),

@@ -423,6 +423,26 @@ static const char *games_title(void)
     }
 }
 
+/* Crisp anti-aliased vector chevron arrows (0=Up, 1=Right, 2=Down, 3=Left).
+ * Avoids missing Unicode geometric triangle glyphs in ZTEZhengYuan.ttf. */
+static void gm_draw_arrow(gfx_ctx_t *g, float cx, float cy, int dir, float sz, gfx_col_t col, int alpha)
+{
+    float w = 2.2f;
+    if (dir == 0) {
+        gfx_line_aa(g, cx - sz, cy + sz * 0.45f, cx, cy - sz * 0.55f, w, col, alpha);
+        gfx_line_aa(g, cx, cy - sz * 0.55f, cx + sz, cy + sz * 0.45f, w, col, alpha);
+    } else if (dir == 1) {
+        gfx_line_aa(g, cx - sz * 0.45f, cy - sz, cx + sz * 0.55f, cy, w, col, alpha);
+        gfx_line_aa(g, cx + sz * 0.55f, cy, cx - sz * 0.45f, cy + sz, w, col, alpha);
+    } else if (dir == 2) {
+        gfx_line_aa(g, cx - sz, cy - sz * 0.45f, cx, cy + sz * 0.55f, w, col, alpha);
+        gfx_line_aa(g, cx, cy + sz * 0.55f, cx + sz, cy - sz * 0.45f, w, col, alpha);
+    } else {
+        gfx_line_aa(g, cx + sz * 0.45f, cy - sz, cx - sz * 0.55f, cy, w, col, alpha);
+        gfx_line_aa(g, cx - sz * 0.55f, cy, cx + sz * 0.45f, cy + sz, w, col, alpha);
+    }
+}
+
 static void games_open(int id, uint32_t now_ms)
 {
     gm_load_best();
@@ -524,12 +544,11 @@ static int games_draw(gfx_ctx_t *g, uint32_t now_ms, const gfx_theme_t *th)
             }
         }
         /* Compact D-pad bar for 1-thumb play (swipe also works anywhere) */
-        const char *dl[4] = { "◄", "▲", "▼", "►" };
-        const int   dm[4] = { 3, 0, 2, 1 };
+        const int dm[4] = { 3, 0, 2, 1 };
         for (int i = 0; i < 4; i++) {
             int bx = 10 + i * 76;
             gfx_glass_card(g, bx, 424, 70, 42, 12, 0);
-            gfx_text_vcenter(g, FONT_UI, 15, bx + 35, 445, dl[i], th->txt_main, 240, ALIGN_CENTER);
+            gm_draw_arrow(g, (float)(bx + 35), 445.0f, dm[i], 5.5f, th->txt_main, 245);
             gfx_hit_add(g, bx, 424, 70, 42, GACT_DIR, dm[i]);
         }
         if (g_gm.over2) {
@@ -562,19 +581,19 @@ static int games_draw(gfx_ctx_t *g, uint32_t now_ms, const gfx_theme_t *th)
         }
         /* D-pad */
         gfx_glass_card(g, 124, 360, 72, 48, 12, 0);
-        gfx_text_vcenter(g, FONT_UI, 16, 160, 384, "▲", th->txt_main, 250, ALIGN_CENTER);
+        gm_draw_arrow(g, 160.0f, 384.0f, 0, 6.2f, th->txt_main, 250);
         gfx_hit_add(g, 124, 360, 72, 48, GACT_DIR, 0);
 
         gfx_glass_card(g, 42, 414, 72, 48, 12, 0);
-        gfx_text_vcenter(g, FONT_UI, 16, 78, 438, "◄", th->txt_main, 250, ALIGN_CENTER);
+        gm_draw_arrow(g, 78.0f, 438.0f, 3, 6.2f, th->txt_main, 250);
         gfx_hit_add(g, 42, 414, 72, 48, GACT_DIR, 3);
 
         gfx_glass_card(g, 124, 414, 72, 48, 12, 0);
-        gfx_text_vcenter(g, FONT_UI, 16, 160, 438, "▼", th->txt_main, 250, ALIGN_CENTER);
+        gm_draw_arrow(g, 160.0f, 438.0f, 2, 6.2f, th->txt_main, 250);
         gfx_hit_add(g, 124, 414, 72, 48, GACT_DIR, 2);
 
         gfx_glass_card(g, 206, 414, 72, 48, 12, 0);
-        gfx_text_vcenter(g, FONT_UI, 16, 242, 438, "►", th->txt_main, 250, ALIGN_CENTER);
+        gm_draw_arrow(g, 242.0f, 438.0f, 1, 6.2f, th->txt_main, 250);
         gfx_hit_add(g, 206, 414, 72, 48, GACT_DIR, 1);
 
         if (g_gm.sn_over) {
