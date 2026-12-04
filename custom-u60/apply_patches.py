@@ -164,6 +164,7 @@ def install_liquid_theme():
         s = s.replace(old_logo, new_logo, 1)
         cd.write_text(s, encoding="utf-8")
 
+    assert (OVERLAY / "www" / "luci-static" / "liquid" / "lq.css").is_file(), "Missing lq.css in liquid-theme.tar.gz!"
     print("[OK] Installed Liquid Glass Theme v5 (default theme, polished Login, Overview drop icon, Customize fix)")
 
 
@@ -522,31 +523,23 @@ def patch_u60_ctl():
 	let raw = fs.readfile('/etc/u60-blocked-macs') || '';
 	let lst = filter(split(raw, '\\n'), x => match(trim(x), /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/));
 	if (cmd == 'client-block') {
-		if (!(mac in lst)) push(lst, mac);
+		if (index(lst, mac) < 0) push(lst, mac);
 	} else {
 		lst = filter(lst, x => lc(trim(x)) != mac);
 	}
 	fs.writefile('/etc/u60-blocked-macs', length(lst) ? join('\\n', lst) + '\\n' : '');
-	let ctx = uci.cursor();
-	ctx.load('wireless');
-	ctx.foreach('wireless', 'wifi-iface', (sec) => {
-		if (sec.mode == 'ap') {
-			if (length(lst) > 0) {
-				ctx.set('wireless', sec['.name'], 'macfilter', 'deny');
-				ctx.set('wireless', sec['.name'], 'maclist', lst);
-			} else {
-				ctx.delete('wireless', sec['.name'], 'macfilter');
-				ctx.delete('wireless', sec['.name'], 'maclist');
-			}
-		}
-	});
-	ctx.commit('wireless');
+	const HCLI = '/proc/1/root/lib/ld-musl-aarch64.so.1 --library-path /proc/1/root/usr/lib:/proc/1/root/lib /proc/1/root/usr/sbin/hostapd_cli';
+	system('nft delete table inet u60_macblk >/dev/null 2>&1 || true');
+	if (length(lst) > 0) {
+		let mset = join(', ', lst);
+		system(`nft "add table inet u60_macblk; add chain inet u60_macblk fwd { type filter hook forward priority -10; }; add chain inet u60_macblk inp { type filter hook input priority -10; }; add rule inet u60_macblk fwd ether saddr { ${mset} } drop; add rule inet u60_macblk inp ether saddr { ${mset} } drop" >/dev/null 2>&1`);
+	}
 	if (cmd == 'client-block') {
-		for (let ifc in ['wlan0', 'wlan1', 'wlan2']) {
-			system(`ubus call hostapd.${ifc} del_client '{"addr":"${mac}","reason":5,"deauth":true,"ban_time":60000}' >/dev/null 2>&1`);
+		for (let ifc in ['wlan0', 'wlan2']) {
+			system(`${HCLI} -p /var/run/hostapd -i ${ifc} disassociate ${mac} >/dev/null 2>&1`);
+			system(`${HCLI} -p /var/run/hostapd -i ${ifc} deauthenticate ${mac} >/dev/null 2>&1`);
 		}
 	}
-	system('(wifi reload) </dev/null >/dev/null 2>&1 &');
 	print(sprintf('%J\\n', { ok: true, action: cmd, mac: mac, blocked_count: length(lst) }));
 } else if (cmd == 'guest-wifi') {
 	let sub = ARGV[1] || 'status';
@@ -568,23 +561,30 @@ def patch_u60_ctl():
 	let write_g = (r) => {
 		fs.writefile(stf, `enabled=${r.enabled}\\nssid=${r.ssid}\\npass=${r.pass}\\nexpire=${r.expire}\\n`);
 	};
+	let set_guest_fw = (on) => {
+		system('nft delete table inet u60_guest >/dev/null 2>&1 || true');
+		if (on) {
+			system('nft "add table inet u60_guest; add chain inet u60_guest inp { type filter hook input priority -5; }; add chain inet u60_guest fwd { type filter hook forward priority -5; }; add rule inet u60_guest inp iifname wlan0 tcp dport { 22, 80, 443, 5060, 8080, 9999 } drop; add rule inet u60_guest fwd iifname wlan0 oifname != \\"rmnet*\\" ip daddr 192.168.0.0/16 drop" >/dev/null 2>&1');
+		}
+	};
+	let run_wifi_apply_bg = () => {
+		system('(exec 9>/tmp/u60-wifi-apply.lock; flock -n 9 || exit 0; /usr/sbin/u60-wifi-mgr apply --locked) </dev/null >/dev/null 2>&1 &');
+	};
+	let gen_pass8 = () => {
+		let f = fs.open('/dev/urandom', 'r');
+		let raw = f ? (f.read(8) || '') : '';
+		if (f) f.close();
+		let n = 0;
+		for (let i = 0; i < length(raw); i++) n = (n * 257 + ord(raw, i)) & 0x7fffffff;
+		if (n < 10000000) n += 48297310;
+		return substr(sprintf('%08d', n % 100000000), 0, 8);
+	};
 	if (sub == 'on') {
-		let rnd = trim(sh("tr -dc '0-9' </dev/urandom | head -c 8")) || '48297310';
+		let rnd = gen_pass8();
 		let exp = time() + mins * 60;
-		let ctx = uci.cursor();
-		ctx.load('wireless');
-		ctx.set('wireless', 'u60_guest', 'wifi-iface');
-		ctx.set('wireless', 'u60_guest', 'device', 'radio0');
-		ctx.set('wireless', 'u60_guest', 'mode', 'ap');
-		ctx.set('wireless', 'u60_guest', 'network', 'lan');
-		ctx.set('wireless', 'u60_guest', 'ssid', 'U60Pro-Guest');
-		ctx.set('wireless', 'u60_guest', 'encryption', 'psk2');
-		ctx.set('wireless', 'u60_guest', 'key', rnd);
-		ctx.set('wireless', 'u60_guest', 'isolate', '1');
-		ctx.set('wireless', 'u60_guest', 'disabled', '0');
-		ctx.commit('wireless');
 		write_g({ enabled: 1, ssid: 'U60Pro-Guest', pass: rnd, expire: exp });
-		system('(wifi reload) </dev/null >/dev/null 2>&1 &');
+		set_guest_fw(true);
+		run_wifi_apply_bg();
 		system(`(sleep ${mins * 60}; /usr/bin/u60-ctl guest-wifi check-expire) </dev/null >/dev/null 2>&1 &`);
 		print(sprintf('%J\\n', { ok: true, enabled: 1, ssid: 'U60Pro-Guest', pass: rnd, expire: exp }));
 	} else if (sub == 'extend') {
@@ -602,15 +602,10 @@ def patch_u60_ctl():
 		if (sub == 'check-expire' && cur.enabled && cur.expire > time()) {
 			print('{"ok":true,"still_active":true}\\n');
 		} else {
-			let ctx = uci.cursor();
-			ctx.load('wireless');
-			if (ctx.get('wireless', 'u60_guest')) {
-				ctx.set('wireless', 'u60_guest', 'disabled', '1');
-				ctx.commit('wireless');
-			}
 			cur.enabled = 0; cur.expire = 0;
 			write_g(cur);
-			system('(wifi reload) </dev/null >/dev/null 2>&1 &');
+			set_guest_fw(false);
+			run_wifi_apply_bg();
 			print('{"ok":true,"enabled":0}\\n');
 		}
 	} else {
@@ -620,6 +615,30 @@ def patch_u60_ctl():
     s = s.replace(oc_tog_anchor, extra_ctl_cmds, 1)
 
     ctl.write_text(s, encoding="utf-8")
+
+    # Also patch /usr/sbin/u60-wifi-mgr so 2.4GHz wlan0 serves U60Pro-Guest when guest-wifi is active
+    # (preserving 5GHz wlan2 private Wi-Fi & leaving /etc/config/u60_wifi untouched!)
+    wmgr = OVERLAY / "usr" / "sbin" / "u60-wifi-mgr"
+    if wmgr.is_file():
+        ws = wmgr.read_text(encoding="utf-8")
+        gen_anchor = "\tlet hbs_5g_6g  = !!((slot0 == '5g' && slot2 == '6g') || (slot0 == '6g' && slot2 == '5g'));"
+        assert gen_anchor in ws, "Could not locate hbs_5g_6g in u60-wifi-mgr"
+        guest_hook = gen_anchor + """
+\tlet g_txt = fs.readfile('/tmp/u60-guest.state') || '';
+\tif (index(g_txt, 'enabled=1') >= 0 && !rep_on) {
+\t\tlet m_exp = match(g_txt, /expire=(\\d+)/);
+\t\tlet m_pas = match(g_txt, /pass=([^\\r\\n]+)/);
+\t\tlet m_ssi = match(g_txt, /ssid=([^\\r\\n]+)/);
+\t\tlet g_exp = m_exp ? int(m_exp[1]) : 0;
+\t\tif (g_exp > time()) {
+\t\t\tslot0 = '2g';
+\t\t\tif (!slot2 && cfg.radios['5g'].enabled) slot2 = '5g';
+\t\t\tdual_radio = !!(slot0 && slot2);
+\t\t\tcfg.radios['2g'] = { ...cfg.radios['2g'], enabled: true, ssid: m_ssi ? trim(m_ssi[1]) : 'U60Pro-Guest', key: m_pas ? trim(m_pas[1]) : '48297310', encryption: 'sae-mixed', hidden: false };
+\t\t}
+\t}"""
+        ws = ws.replace(gen_anchor, guest_hook, 1)
+        wmgr.write_text(ws, encoding="utf-8")
     print("[OK] Patched rootfs-overlay/usr/bin/u60-ctl (multi-group YAML order + provider delays)")
 
 
@@ -865,18 +884,39 @@ def patch_mobile_console():
 # 6. OpenClash TPROXY table 354 fix (192.168.0.0/24 for Home WireGuard)
 # ---------------------------------------------------------------------------
 def patch_tproxy_table354():
-    fw = OVERLAY / "etc" / "openclash" / "custom" / "openclash_custom_firewall_rules.sh"
-    s = fw.read_text(encoding="utf-8")
-    if "del throw 192.168.0.0/16" not in s:
-        s = re.sub(
-            r"\nexit 0\s*$",
-            '\nip route del throw 192.168.0.0/16 table "$PROXY_ROUTE_TABLE" 2>/dev/null || true\n'
-            'ip route replace throw 192.168.0.0/24 table "$PROXY_ROUTE_TABLE" 2>/dev/null || true\n'
-            'exit 0\n',
-            s,
-        )
-        fw.write_text(s, encoding="utf-8")
-    print("[OK] Patched openclash_custom_firewall_rules.sh (table 354 throw 192.168.0.0/24)")
+    for fw in [
+        OVERLAY / "etc" / "openclash" / "custom" / "openclash_custom_firewall_rules.sh",
+        OVERLAY / "usr" / "share" / "openclash" / "backup" / "openclash_custom_firewall_rules.sh",
+    ]:
+        if not fw.is_file():
+            continue
+        s = fw.read_text(encoding="utf-8")
+        if "del throw 192.168.0.0/16" not in s:
+            s = re.sub(
+                r"\nexit 0\s*$",
+                '\nip route del throw 192.168.0.0/16 table "$PROXY_ROUTE_TABLE" 2>/dev/null || true\n'
+                'ip route replace throw 192.168.0.0/24 table "$PROXY_ROUTE_TABLE" 2>/dev/null || true\n'
+                'exit 0\n',
+                s,
+            )
+            fw.write_text(s, encoding="utf-8")
+
+    # Prevent Qualcomm shortcut-fe-cm (SFE) from conflicting with OpenClash TPROXY direct flows
+    pt = OVERLAY / "usr" / "libexec" / "u60-perf-tune.sh"
+    if pt.is_file():
+        ps = pt.read_text(encoding="utf-8")
+        sfe_anchor = '[ -d /sys/module/shortcut_fe_cm ] || load_stock_ko "shortcut_fe/shortcut-fe-cm.ko"'
+        if sfe_anchor in ps:
+            sfe_guard = (
+                'if [ "$(uci -q get openclash.config.enable 2>/dev/null)" = "1" ]; then\n'
+                '\t\t[ -d /sys/module/shortcut_fe_cm ] && chroot /proc/1/root /sbin/rmmod shortcut_fe_cm >/dev/null 2>&1 || :\n'
+                '\telse\n'
+                '\t\t' + sfe_anchor + '\n'
+                '\tfi'
+            )
+            ps = ps.replace(sfe_anchor, sfe_guard, 1)
+            pt.write_text(ps, encoding="utf-8")
+    print("[OK] Patched openclash_custom_firewall_rules.sh (table 354 throw 192.168.0.0/24) + SFE/OpenClash compat")
 
 
 # ---------------------------------------------------------------------------
@@ -1529,6 +1569,43 @@ def _build_lcd_i18n_c() -> str:
         ("当前数据卡", "Active SIM"),
         ("电池健康度", "Battery SOH"),
         ("充电循环", "Cycles"),
+        # Net Control (SUB_NETCTL from upstream 6c07059) complete EN coverage
+        ("蜂窝射频已关闭 · Wi-Fi 正常供电运行", "Cellular Off · Wi-Fi Active"),
+        ("蜂窝射频已关闭 · Wi-Fi 保持可用", "Cellular Off · Wi-Fi On"),
+        ("开启下方「移动数据」即可恢复联网", "Enable Mobile Data below"),
+        ("管理蜂窝数据连接、重拨与射频状态", "Manage data, redial & radio"),
+        ("关闭全部 5G/4G 射频收发以省电", "Disable 5G/4G radio to save"),
+        ("正在断开并重建 5G/4G 会话...", "Reconnecting 5G/4G..."),
+        ("重连基带数据并刷新运营商 IP", "Reconnect & refresh WAN IP"),
+        ("允许通过蜂窝网络拨号上网", "Allow 5G/4G cellular data"),
+        ("正在切换基带射频状态...", "Toggling RF state..."),
+        ("未检测到可用 SIM 卡", "No SIM Detected"),
+        ("正在搜索蜂窝网络...", "Searching Cellular..."),
+        ("正在切换数据连接...", "Updating data..."),
+        ("正在切换数据卡...", "Switching SIM..."),
+        (" · 等待分配网络地址", " · Acquiring IP"),
+        (" · IPv4/IPv6 双栈", " · Dual-Stack"),
+        ("蜂窝数据连接已暂停", "Cellular data paused"),
+        ("飞行模式下不可用", "Off in Airplane"),
+        ("请先关闭飞行模式", "Turn off Airplane first"),
+        ("正在切卡重拨...", "Switching SIM..."),
+        ("飞行模式已开启", "Airplane Mode On"),
+        ("切换后自动重连", "Auto-reconnects"),
+        ("数据卡切换", "SIM Slot"),
+        ("未插实体卡", "No SIM"),
+        ("网络控制", "Net Control"),
+        ("射频关闭", "RF Off"),
+        ("数据暂停", "Paused"),
+        ("当前使用", "Active"),
+        ("点击切换", "Tap to use"),
+        ("立即重拨", "Redial"),
+        (" · 双栈", " · Dual"),
+        ("内置卡", "eSIM"),
+        ("外插卡", "Ext SIM"),
+        ("切换中", "Switch"),
+        ("搜索中", "Search"),
+        ("无卡", "No SIM"),
+        ("重连", "Dial..."),
         ("峰值 ", "Peak "),
         ("剩余 ", "Left "),
         ("密码: ", "Pass: "),
@@ -2250,6 +2327,23 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
             s = s.replace(
                 "    if (games_handle_action(act, param, now_ms)) return;",
                 "    ex_note_input(now_ms);\n    if (act == EX_ACT_DEV_TOAST) { g_ex.dev_toast_until = 0; nv->subpage = SUB_CLIENTS; nv->scroll_y = 0; return; }\n    if (ex_handle_action(act, param, s, now_ms)) return;\n    if (games_handle_action(act, param, now_ms)) return;",
+                1,
+            )
+
+            # Dynamic spinner positioning in draw_sub_ipcheck so English "Checking..." never overlaps spinner
+            s = s.replace(
+                'gfx_spinner(g, 248.0f, (float)(y + 21), 4.6f, 1.6f, now_ms, RGB(52, 211, 153));',
+                'gfx_spinner(g, 296.0f - (float)gfx_text_width(FONT_UI, 11, "查询中") - 10.0f, (float)(y + 21), 4.6f, 1.6f, now_ms, RGB(52, 211, 153));',
+                1,
+            )
+            s = s.replace(
+                'gfx_spinner(g, 248.0f, (float)(y + 21), 4.6f, 1.6f, now_ms, RGB(96, 165, 250));',
+                'gfx_spinner(g, 296.0f - (float)gfx_text_width(FONT_UI, 11, "查询中") - 10.0f, (float)(y + 21), 4.6f, 1.6f, now_ms, RGB(96, 165, 250));',
+                1,
+            )
+            s = s.replace(
+                'gfx_spinner(g, 100.0f, (float)(y + 24), 6.0f, 1.8f, now_ms, RGB(147, 197, 253));',
+                'gfx_spinner(g, 168.0f - (float)gfx_text_width(FONT_UI, 14, "正在刷新出口 IP...") * 0.5f - 12.0f, (float)(y + 24), 6.0f, 1.8f, now_ms, RGB(147, 197, 253));',
                 1,
             )
 
