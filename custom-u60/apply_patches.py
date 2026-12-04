@@ -1593,7 +1593,26 @@ def _build_lcd_i18n_c() -> str:
         ("切换后自动重连", "Auto-reconnects"),
         ("数据卡切换", "SIM Slot"),
         ("未插实体卡", "No SIM"),
-        ("网络控制", "Net Control"),
+        ("网络控制", "Net Ctrl"),
+        ("请先关闭飞行模式再切换数据卡", "Turn off Airplane first"),
+        ("正在切换至内置卡并自动重拨...", "Switching to eSIM..."),
+        ("正在切换至外插卡并自动重拨...", "Switching to Ext SIM..."),
+        ("正在切换数据卡，请稍候...", "Switching SIM..."),
+        ("卡槽未检测到外插实体卡", "No Physical SIM found"),
+        ("本机未检测到内置贴片卡", "No Built-in eSIM found"),
+        ("当前已在使用内置贴片卡", "Already on Built-in eSIM"),
+        ("当前已在使用外插实体卡", "Already on Physical SIM"),
+        ("内置卡在线", "eSIM On"),
+        ("内置卡待机", "eSIM Idle"),
+        ("外插卡在线", "ExtSIM On"),
+        ("外插卡待机", "ExtSIM Idle"),
+        ("数据在线", "Data On"),
+        ("数据已关", "Data Off"),
+        ("搜索网络", "Searching"),
+        ("切卡中...", "Switching..."),
+        ("重拨中...", "Redialing..."),
+        ("拨号中", "Dialing"),
+        ("昨天", "Yesterday"),
         ("射频关闭", "RF Off"),
         ("数据暂停", "Paused"),
         ("当前使用", "Active"),
@@ -2327,6 +2346,13 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
             s = s.replace(
                 "    if (games_handle_action(act, param, now_ms)) return;",
                 "    ex_note_input(now_ms);\n    if (act == EX_ACT_DEV_TOAST) { g_ex.dev_toast_until = 0; nv->subpage = SUB_CLIENTS; nv->scroll_y = 0; return; }\n    if (ex_handle_action(act, param, s, now_ms)) return;\n    if (games_handle_action(act, param, now_ms)) return;",
+                1,
+            )
+
+            # Fix Net page 3-column quick tiles (Neighbors | Band Lock | Net Ctrl) so title never overlaps '>'
+            s = s.replace(
+                'gfx_text_vcenter(g, FONT_UI, 14, cx + 11, 169, a_t[i], th->txt_main, 255, ALIGN_LEFT);',
+                'gfx_text_vcenter(g, FONT_UI, 13, cx + 10, 169, a_t[i], th->txt_main, 255, ALIGN_LEFT);',
                 1,
             )
 
