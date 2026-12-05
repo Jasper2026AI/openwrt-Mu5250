@@ -2,11 +2,50 @@ name: Build U60 Pro OpenWrt 25.12.6
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSES/**'
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
 
 jobs:
+  # Fast check (~2 min): screenshots of every LCD page in zh-CN / zh-TW / English plus an
+  # automatic overflow/overlap report. Informational only - it never blocks the firmware build.
+  lcd-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install host build deps and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc pkg-config libfreetype-dev zlib1g-dev python3-pil fonts-noto-cjk fonts-roboto fontconfig
+
+      - name: Apply patches
+        run: python3 custom-u60/apply_patches.py
+
+      - name: Render LCD pages and audit layout
+        run: |
+          bash custom-u60/lcd-preview/run.sh
+          cat build/lcd-preview/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload LCD screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: lcd-preview
+          path: build/lcd-preview
+          retention-days: 14
+
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
@@ -28,7 +67,7 @@ jobs:
             gettext git libncurses-dev libssl-dev python3-setuptools python3-dev \
             rsync swig unzip zlib1g-dev file wget curl time xz-utils bzip2 \
             patch diffutils pkg-config autoconf automake libtool libelf-dev \
-            python3-pil
+            python3-pil ccache
 
       - name: Apply personal U60 Pro patches (Liquid, i18n, full OpenClash LCD, TPROXY)
         run: |
@@ -55,10 +94,41 @@ jobs:
           cp -rn /tmp/oc-apk/* rootfs-overlay/ 2>/dev/null || true
           ls -lh bin/mihomo rootfs-overlay/etc/init.d/openclash
 
+      # Download + compiler caches: a warm run skips re-downloading sources and
+      # re-compiling unchanged toolchain/packages (the first run after a cache miss is as slow as before)
+      - name: Restore OpenWrt download cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/work/openwrt/dl
+            build/cache/dl
+          key: owrt-dl-${{ hashFiles('configs/u60-b31-stage5.config', 'scripts/build-from-source.sh') }}
+          restore-keys: |
+            owrt-dl-
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: owrt-ccache-${{ github.run_id }}
+          restore-keys: |
+            owrt-ccache-
+
+      - name: Enable ccache for the OpenWrt build
+        run: |
+          sed -i '/^CONFIG_CCACHE\(_DIR\)\?=/d; /^# CONFIG_CCACHE is not set/d' configs/u60-b31-stage5.config
+          echo 'CONFIG_CCACHE=y' >> configs/u60-b31-stage5.config
+          echo "CONFIG_CCACHE_DIR=\"$GITHUB_WORKSPACE/.ccache\"" >> configs/u60-b31-stage5.config
+          mkdir -p .ccache
+          echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=3G" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPRESS=1" >> "$GITHUB_ENV"
+
       - name: Build U60 Pro OpenWrt from source
         run: |
           chmod +x scripts/*.sh native-screen/*.sh 2>/dev/null || true
           ./scripts/build-from-source.sh
+          ccache -s || true
 
       - name: List build outputs
         run: |
