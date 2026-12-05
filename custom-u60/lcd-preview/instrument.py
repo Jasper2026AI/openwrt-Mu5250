@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Test-only instrumentation for a host build of native-screen (never shipped):
+logs every text / rounded-rect / chevron draw so audit.py can spot overflow and overlap,
+and adds demo states (channel scan results, exit-IP results, busy states, SMS ids).
+Usage: instrument.py <native-screen dir>"""
+import sys,re
+d=sys.argv[1]
+g=open(d+'/src/gfx.c',encoding='utf-8').read()
+g=g.replace('#include <ft2build.h>','#include <ft2build.h>\n#include <stdio.h>\nFILE *g_tlog;',1) if '#include <ft2build.h>' in g else 'FILE *g_tlog;\n'+g
+# text
+old="""    int tw = gfx_text_width(font, size_px, utf8);
+    int cx = x + g->ox;
+    int baseline = base_y + g->oy;
+    if (align == ALIGN_CENTER) cx -= tw / 2;
+    else if (align == ALIGN_RIGHT) cx -= tw;
+"""
+assert old in g
+g=g.replace(old, old+"""    if (g_tlog) fprintf(g_tlog, "T %d %d %d %d %d|%s\\n", cx, baseline - size_px*78/100, cx + tw, baseline + size_px*22/100, size_px, utf8);
+""")
+old="""    if (w <= 0 || h <= 0) return;
+    int ox = x + g->ox, oy = y + g->oy;
+    if (rad * 2 > w) rad = w / 2;"""
+assert old in g
+g=g.replace(old,"""    if (w <= 0 || h <= 0) return;
+    if (g_tlog) fprintf(g_tlog, "R %d %d %d %d\\n", x + g->ox, y + g->oy, x + g->ox + w, y + g->oy + h);
+    int ox = x + g->ox, oy = y + g->oy;
+    if (rad * 2 > w) rad = w / 2;""")
+old="""void gfx_glass_card(gfx_ctx_t *g, int x, int y, int w, int h, int rad, int active_blue)
+{
+    if (w <= 0 || h <= 0) return;"""
+assert old in g
+g=g.replace(old,old+"""
+    if (g_tlog) fprintf(g_tlog, "R %d %d %d %d\\n", x + g->ox, y + g->oy, x + g->ox + w, y + g->oy + h);""")
+old="""void gfx_chevron_right(gfx_ctx_t *g, float cx, float cy, float sz, gfx_col_t col, int alpha)
+{"""
+assert old in g
+g=g.replace(old,old+"""
+    if (g_tlog) fprintf(g_tlog, "C %d %d %d %d\\n", (int)(cx - sz*0.45f) + g->ox, (int)(cy - sz) + g->oy, (int)(cx + sz*0.55f + 1) + g->ox, (int)(cy + sz) + g->oy);""")
+open(d+'/src/gfx.c','w',encoding='utf-8').write(g)
+u=open(d+'/src/ui_main.c',encoding='utf-8').read()
+old="    if (demo_mode) state_load_demo(&st);\n"
+assert old in u
+u=u.replace(old,old+r"""    { extern FILE *g_tlog; const char *tl = getenv("U60_TLOG"); if (tl) g_tlog = fopen(tl, "w"); }
+    if (getenv("U60_X_CHAN")) {
+        st.chprobe_n = 0;
+        int chs[3][6] = {{1,6,11,3,9,13},{36,44,149,157,161,165},{37,53,69,85,101,117}};
+        for (int b = 0; b < 3; b++) for (int k = 0; k < 6; k++) {
+            u60_chan_item_t *it = &st.chprobe_items[st.chprobe_n++];
+            it->band = b; it->ch = chs[b][k]; it->aps = 3 + k*4; it->busy = 10+k*12; it->score = (k==0)?45:(10+k*15); it->noise = -92;
+        }
+        st.chprobe_best[0] = (atoi(getenv("U60_X_CHAN")) == 2) ? 1 : 6; st.chprobe_best[1] = atoi(getenv("U60_X_CHAN")) ? 149 : 36; st.chprobe_best[2] = 37;
+        st.chprobe_bss[0] = 18; st.chprobe_bss[1] = 12; st.chprobe_bss[2] = 2;
+    }
+    if (getenv("U60_X_IP")) {
+        snprintf(st.direct_v4, sizeof(st.direct_v4), "112.96.36.14");
+        snprintf(st.direct_v4_loc, sizeof(st.direct_v4_loc), "%s", getenv("U60_X_IP"));
+        snprintf(st.direct_v6, sizeof(st.direct_v6), "2409:8a55:3c2:91f0::1");
+        snprintf(st.direct_v6_loc, sizeof(st.direct_v6_loc), "当前网络未分配 IPv6");
+        snprintf(st.proxy_v4, sizeof(st.proxy_v4), "103.151.172.9");
+        snprintf(st.proxy_v4_loc, sizeof(st.proxy_v4_loc), "Hong Kong · Hong Kong · Akari Networks");
+        snprintf(st.proxy_v6_loc, sizeof(st.proxy_v6_loc), "查询超时 / 无连接");
+        st.oc_running = 1; st.dv4_done = st.dv6_done = st.pv4_done = st.pv6_done = 1;
+    }
+""")
+open(d+'/src/ui_main.c','w',encoding='utf-8').write(u)
+u=open(d+'/src/ui_main.c',encoding='utf-8').read()
+old="    nv.cover_tapped_sms_idx = -1;\n"
+assert old in u
+u=u.replace(old,old+"""    for (int i = 0; i < st.sms_n; i++) snprintf(st.sms[i].ids, sizeof(st.sms[i].ids), "uim:%s", st.sms[i].id);
+    if (getenv("U60_X_ARM")) { nv.sms_del_arm_until = mono_ms() + 100000; snprintf(nv.sms_del_arm_ids, sizeof(nv.sms_del_arm_ids), "%s", st.sms[0].ids); }
+""",1)
+open(d+'/src/ui_main.c','w',encoding='utf-8').write(u)
+u=open(d+'/src/ui_main.c',encoding='utf-8').read()
+old="    if (getenv(\"U60_X_IP\")) {"
+u=u.replace(old,"""    if (getenv("U60_X_BUSY")) {
+        uint32_t far = mono_ms() + 600000;
+        st.ipchk_loading = 1; st.ipchk_pend_until = far; st.dv4_done = st.dv6_done = st.pv4_done = st.pv6_done = 0; st.oc_running = 1;
+        st.chprobe_scanning = 1; st.chprobe_pend_until = far; st.chprobe_n = 0;
+        st.lat_loading = 1; st.lat_pend_until = far; for (int i = 0; i < 6; i++) { st.lat_done[i] = (i == 5); st.lat_ms[i] = (i == 5) ? -1 : 0; }
+        st.wf_cfg_pend_until = 0;
+    }
+"""+old,1)
+open(d+'/src/ui_main.c','w',encoding='utf-8').write(u)
