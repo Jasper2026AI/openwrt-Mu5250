@@ -2654,5 +2654,21 @@
 [
 "名称",
 "Name"
+],
+[
+"当前无活动载波数据",
+"No active carrier data"
+],
+[
+"连接中",
+"Connecting"
+],
+[
+"功耗 / 温度",
+"Power / Temp"
+],
+[
+"基带",
+"Modem"
 ]
 ]
