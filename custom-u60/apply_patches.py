@@ -14,6 +14,8 @@ Applies:
   8. In-place upgrade script fix (auto-detect 25.12 + unique build version directory)
   9. SMS / user data is never translated (LuCI, /u60/ mobile console, LCD) and the
      shared i18n-en-extra.json phrase table keeps English mode free of Chinese text
+ 10. LCD polish: two-tap SMS delete, English labels that fit their boxes, editable
+     latency-test targets (LuCI Tools page), English exit-IP geolocation
 """
 import os
 import re
@@ -1765,6 +1767,7 @@ def _build_lcd_i18n_c() -> str:
         ("月", "/"),
         ("日", ""),
     ]
+    en_pairs = _lcd_en_overrides(en_pairs)
     _have = {a for a, _ in en_pairs}
     for a, b in load_en_extra():
         if a not in _have and "%" not in a and "\\" not in a:
@@ -2722,6 +2725,569 @@ def patch_sms_raw_and_i18n():
     print(f"[OK] SMS content kept verbatim in every language (LuCI / mobile / LCD) + {len(extra)} extra EN phrases")
 
 
+# ---------------------------------------------------------------------------
+# 10. LCD: SMS delete, English layout fixes, editable latency targets,
+#     English exit-IP geolocation
+# ---------------------------------------------------------------------------
+ZWSP = "\u200b"   # invisible on the LCD; tags a label that needs a shorter English form
+
+# LCD-only English overrides (the web UIs keep their own wording)
+LCD_EN_OVERRIDES = {
+    "应用": "Apps",                                  # Apps page / shade tile, not the verb
+    "语音留言": "Voicemail",
+    "条未读留言": "unread VM",
+    "自动评估周边热点干扰并推荐最优空闲信道": "Finds the least congested nearby channel",
+    "信道探测" + ZWSP: "Channels",                  # Wi-Fi page tile
+    "延迟检测" + ZWSP: "Latency",                   # Apps page tile
+    "删除短信": "Delete SMS",
+    "再次点击确认删除": "Tap again to delete",
+    "短信已删除": "SMS deleted",
+    "分析同频/邻频干扰及信道占空比 (约 3 秒)": "Checking interference & airtime (~3 s)",
+}
+
+
+def _lcd_en_overrides(pairs):
+    out = [(a, LCD_EN_OVERRIDES.get(a, b)) for a, b in pairs]
+    have = {a for a, _ in out}
+    out.extend((a, b) for a, b in LCD_EN_OVERRIDES.items() if a not in have)
+    return out
+
+
+LAT_DEFAULTS = [
+    ("小红书", "https://www.xiaohongshu.com/favicon.ico"),
+    ("B站", "https://www.bilibili.com/favicon.ico"),
+    ("王者荣耀", "https://pvp.qq.com/favicon.ico"),
+    ("和平精英", "https://gp.qq.com/favicon.ico"),
+    ("Google", "https://www.google.com/generate_204"),
+    ("YouTube", "https://www.youtube.com/generate_204"),
+]
+
+
+def patch_lcd_polish():
+    ns = ROOT / "native-screen"
+
+    # 10a. gfx: translate-aware helper + baseline-stable vertical centring for Latin text
+    gf = ns / "src" / "gfx.c"
+    s = gf.read_text(encoding="utf-8")
+    if "gfx_tr_auto" not in s:
+        s = _sub1(s, "/* Translate a UI label once (used to build mixed \"label · raw user data\" strings) */\n",
+                  "/* Translate with the current language, honouring gfx_lang_raw() */\n"
+                  "const char *gfx_tr_auto(const char *utf8, char *out, size_t cap)\n"
+                  "{\n"
+                  "    const char *r = gfx_lang_tr(utf8, out, cap);\n"
+                  "    if (r != out) snprintf(out, cap, \"%s\", r ? r : \"\");\n"
+                  "    return out;\n"
+                  "}\n\n"
+                  "/* Translate a UI label once (used to build mixed \"label · raw user data\" strings) */\n",
+                  "gfx_tr anchor")
+        # English: centre Latin text on cap height, so descenders (p, g, y) don't lift the baseline
+        s = _sub1(s, "        if (cp == ' ' || cp == ':' || cp == '-' || cp == 0xB7 /* · */) continue;\n"
+                     "        const glyph_entry_t *gl = get_glyph(font, size_px, cp);\n",
+                  "        if (cp == ' ' || cp == ':' || cp == '-' || cp == 0xB7 /* · */) continue;\n"
+                  "        if (en_latin && cp < 0x0250) {\n"
+                  "            const glyph_entry_t *hg = get_glyph(font, size_px, 'H');\n"
+                  "            if (hg && hg->h > 0) {\n"
+                  "                if (hg->top > max_top) max_top = hg->top;\n"
+                  "                if (hg->top - (int)hg->h < min_bot) min_bot = hg->top - (int)hg->h;\n"
+                  "                any = 1;\n"
+                  "                continue;\n"
+                  "            }\n"
+                  "        }\n"
+                  "        const glyph_entry_t *gl = get_glyph(font, size_px, cp);\n",
+                  "vcenter glyph loop")
+        s = _sub1(s, "    int max_top = -999, min_bot = 999, any = 0;\n",
+                  "    int max_top = -999, min_bot = 999, any = 0;\n"
+                  "    int en_latin = (gfx_get_lang() == 2 && font != FONT_NUM);\n",
+                  "vcenter locals")
+        gf.write_text(s, encoding="utf-8")
+    gh = ns / "include" / "gfx.h"
+    s = gh.read_text(encoding="utf-8")
+    if "gfx_tr_auto" not in s:
+        s = _sub1(s, "const char *gfx_tr(const char *utf8, char *out, size_t cap);\n",
+                  "const char *gfx_tr(const char *utf8, char *out, size_t cap);\n"
+                  "const char *gfx_tr_auto(const char *utf8, char *out, size_t cap);\n", "gfx.h gfx_tr")
+        gh.write_text(s, encoding="utf-8")
+
+    # 10b. state: SMS ids for deletion + editable latency targets
+    sh_ = ns / "include" / "state.h"
+    s = sh_.read_text(encoding="utf-8")
+    if "lat_names" not in s:
+        s = _sub1(s, "    char code[12];\n    char text[2048];\n} u60_sms_t;",
+                  "    char code[12];\n    char ids[96];   /* storage:index list for deletion, e.g. uim:3,uim:4 */\n"
+                  "    char text[2048];\n} u60_sms_t;", "u60_sms_t")
+        s = _sub1(s, "    int       lat_ms[LATENCY_ITEM_CNT];\n",
+                  "    int       lat_ms[LATENCY_ITEM_CNT];\n"
+                  "    char      lat_names[LATENCY_ITEM_CNT][96];  /* custom names (empty = default) */\n",
+                  "state lat_ms")
+        s = _sub1(s, "void state_act_speedtest_toggle(u60_state_t *s, uint32_t now_ms);\n",
+                  "void state_act_speedtest_toggle(u60_state_t *s, uint32_t now_ms);\n"
+                  "void state_act_sms_delete(u60_state_t *s, const char *ids_csv);\n",
+                  "state.h prototypes")
+        sh_.write_text(s, encoding="utf-8")
+
+    sc = ns / "src" / "state.c"
+    s = sc.read_text(encoding="utf-8")
+    if "state_act_sms_delete" not in s:
+        s = _sub1(s, '        json_get(item, "code", m->code, sizeof(m->code));\n',
+                  '        json_get(item, "code", m->code, sizeof(m->code));\n'
+                  '        {\n'
+                  '            char raw_ids[160] = "";\n'
+                  '            size_t o = 0;\n'
+                  '            if (!json_get(item, "ids", raw_ids, sizeof(raw_ids)) || !raw_ids[0])\n'
+                  '                snprintf(raw_ids, sizeof(raw_ids), "%s", m->id);\n'
+                  '            for (const char *q = raw_ids; *q && o + 1 < sizeof(m->ids); q++) {\n'
+                  '                char c = *q;\n'
+                  '                if ((c >= \'0\' && c <= \'9\') || (c >= \'a\' && c <= \'z\') || c == \':\' || c == \',\')\n'
+                  '                    m->ids[o++] = c;\n'
+                  '            }\n'
+                  '            m->ids[o] = 0;\n'
+                  '            if (!strchr(m->ids, \':\')) m->ids[0] = 0;\n'
+                  '        }\n',
+                  "parse_sms_cache ids")
+        s = _sub1(s, "void state_request_sms_refresh(void)\n{",
+                  "void state_act_sms_delete(u60_state_t *s, const char *ids_csv)\n"
+                  "{\n"
+                  "    char safe[128];\n"
+                  "    size_t o = 0;\n"
+                  "    for (const char *q = ids_csv; q && *q && o + 1 < sizeof(safe); q++) {\n"
+                  "        char c = *q;\n"
+                  "        if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || c == ':' || c == ',') safe[o++] = c;\n"
+                  "    }\n"
+                  "    safe[o] = 0;\n"
+                  "    if (!safe[0]) return;\n"
+                  "    /* Drop it from the local list right away so the inbox updates instantly */\n"
+                  "    for (int i = 0; i < s->sms_n; i++) {\n"
+                  "        if (!strcmp(s->sms[i].ids, safe)) {\n"
+                  "            memmove(&s->sms[i], &s->sms[i + 1], (size_t)(s->sms_n - i - 1) * sizeof(s->sms[0]));\n"
+                  "            s->sms_n--;\n"
+                  "            if (s->sms_total > 0) s->sms_total--;\n"
+                  "            break;\n"
+                  "        }\n"
+                  "    }\n"
+                  "    char cmd[384];\n"
+                  "    snprintf(cmd, sizeof(cmd), \"/usr/bin/u60-ctl sms-delete '%s' >/dev/null 2>&1; \"\n"
+                  "             \"/usr/bin/u60-ctl sms-list > \" SMS_CACHE \".tmp && mv \" SMS_CACHE \".tmp \" SMS_CACHE, safe);\n"
+                  "    run_bg(cmd);\n"
+                  "}\n\n"
+                  "void state_request_sms_refresh(void)\n{",
+                  "state_request_sms_refresh")
+        # latency target names, reloaded when the config file changes
+        s = _sub1(s, "    /* Fast inode/mtime-gated progressive IP check sync (<33ms per-slot update) */\n",
+                  "    {\n"
+                  "        static time_t lc_sec = -1; static long lc_nsec = -1;\n"
+                  "        struct stat lcs;\n"
+                  "        time_t sec = 0; long nsec = 0;\n"
+                  "        if (stat(\"/data/openwrt-custom/state/latency.json\", &lcs) == 0) { sec = lcs.st_mtim.tv_sec; nsec = lcs.st_mtim.tv_nsec; }\n"
+                  "        if (sec != lc_sec || nsec != lc_nsec) {\n"
+                  "            lc_sec = sec; lc_nsec = nsec;\n"
+                  "            char lcb[2048] = \"\";\n"
+                  "            if (sec) read_file_buf(\"/data/openwrt-custom/state/latency.json\", lcb, sizeof(lcb));\n"
+                  "            for (int i = 0; i < LATENCY_ITEM_CNT; i++) {\n"
+                  "                char k[8];\n"
+                  "                snprintf(k, sizeof(k), \"n%d\", i);\n"
+                  "                s->lat_names[i][0] = 0;\n"
+                  "                if (lcb[0]) json_get(lcb, k, s->lat_names[i], sizeof(s->lat_names[i]));\n"
+                  "            }\n"
+                  "            changed = 1;\n"
+                  "        }\n"
+                  "    }\n\n"
+                  "    /* Fast inode/mtime-gated progressive IP check sync (<33ms per-slot update) */\n",
+                  "state_poll ip check anchor")
+        sc.write_text(s, encoding="utf-8")
+
+    # 10c. ui_main
+    um = ns / "src" / "ui_main.c"
+    s = um.read_text(encoding="utf-8")
+    if "fit_text_vc" not in s:
+        # fit/wrap on the translated text, not on the Chinese source
+        s = _sub1(s, "    char alias_tmp[256];\n    if (!src || !*src || cap == 0) { if (cap) dst[0] = 0; return; }\n",
+                  "    char alias_tmp[256], tr_tmp[512];\n    if (!src || !*src || cap == 0) { if (cap) dst[0] = 0; return; }\n"
+                  "    src = gfx_tr_auto(src, tr_tmp, sizeof(tr_tmp));\n",
+                  "utf8_fit_px head")
+        s = _sub1(s, "    if (!src || !*src || max_lines <= 0) return 0;\n    int n = 0;\n    const char *p = src;\n",
+                  "    if (!src || !*src || max_lines <= 0) return 0;\n"
+                  "    static char tr_src[2560];\n"
+                  "    src = gfx_tr_auto(src, tr_src, sizeof(tr_src));\n"
+                  "    int n = 0;\n    const char *p = src;\n",
+                  "utf8_wrap_lines head")
+        s = _sub1(s, "/* UTF-8 character-boundary & ASCII-word-friendly multi-line pixel wrapper */\n",
+                  "/* Draw a label inside max_px: shrink down to min_size, then ellipsize */\n"
+                  "static int fit_text_vc(gfx_ctx_t *g, int font, int size, int min_size, int x, int cy, int max_px,\n"
+                  "                       const char *text, gfx_col_t col, int alpha, int align)\n"
+                  "{\n"
+                  "    char tb[256], fb[256];\n"
+                  "    const char *t = gfx_tr_auto(text, tb, sizeof(tb));\n"
+                  "    int sz = size;\n"
+                  "    while (sz > min_size && gfx_text_width(font, sz, t) > max_px) sz--;\n"
+                  "    utf8_fit_px(fb, sizeof(fb), t, font, sz, max_px);\n"
+                  "    return gfx_text_vcenter(g, font, sz, x, cy, fb, col, alpha, align);\n"
+                  "}\n\n"
+                  "/* UTF-8 character-boundary & ASCII-word-friendly multi-line pixel wrapper */\n",
+                  "wrap helper comment")
+
+        # Wi-Fi page bottom tiles: short English title + fit
+        s = _sub1(s, '    const char *t_titles[3] = { "发射功率", "国家地区", "信道探测" };',
+                  '    const char *t_titles[3] = { "发射功率", "国家地区", "信道探测' + ZWSP + '" };',
+                  "wifi tile titles")
+        s = _sub1(s, "        gfx_text_vcenter(g, FONT_UI, 14, cx + 11, 393, t_titles[i], th->txt_main, 255, ALIGN_LEFT);",
+                  "        fit_text_vc(g, FONT_UI, 14, 12, cx + 11, 393, cw - 30, t_titles[i], th->txt_main, 255, ALIGN_LEFT);",
+                  "wifi tile title draw")
+        s = _sub1(s, "        gfx_text_vcenter(g, FONT_UI, 12, cx + 11, 417, t_subs[i], th->txt_muted, 255, ALIGN_LEFT);",
+                  "        fit_text_vc(g, FONT_UI, 12, 11, cx + 11, 417, cw - 13, t_subs[i], th->txt_muted, 255, ALIGN_LEFT);",
+                  "wifi tile sub draw")
+
+        # Apps page quick tiles
+        s = _sub1(s, '    const char *tt[3] = { "网速测速", "出口查询", "延迟检测" };',
+                  '    const char *tt[3] = { "网速测速", "出口查询", "延迟检测' + ZWSP + '" };', "apps tile titles")
+        s = _sub1(s, "        gfx_text_vcenter(g, FONT_UI, 13, cx + 11, 205, tt[i], th->txt_main, 255, ALIGN_LEFT);",
+                  "        fit_text_vc(g, FONT_UI, 13, 11, cx + 11, 205, cw - 32, tt[i], th->txt_main, 255, ALIGN_LEFT);",
+                  "apps tile title draw")
+        s = _sub1(s, "        gfx_text_vcenter(g, FONT_UI, 11, cx + 11, 227, ts[i],\n                         t_busy ? RGB(118, 182, 255) : th->txt_muted, 235, ALIGN_LEFT);",
+                  "        fit_text_vc(g, FONT_UI, 11, 10, cx + 11, 227, cw - 18, ts[i],\n                    t_busy ? RGB(118, 182, 255) : th->txt_muted, 235, ALIGN_LEFT);",
+                  "apps tile sub draw")
+
+        # Channel scan page
+        s = _sub1(s, '        gfx_text_vcenter(g, FONT_UI, 13, 52, y + 66, "正在探测周边频谱与底噪...", th->txt_main, 255, ALIGN_LEFT);\n'
+                     '        gfx_text_vcenter(g, FONT_UI, 11, 52, y + 86, "分析同频/邻频干扰及信道占空比 (约 3 秒)", th->txt_muted, 235, ALIGN_LEFT);',
+                  '        fit_text_vc(g, FONT_UI, 13, 11, 52, y + 66, 244, "正在探测周边频谱与底噪...", th->txt_main, 255, ALIGN_LEFT);\n'
+                  '        fit_text_vc(g, FONT_UI, 11, 9, 52, y + 86, 244, "分析同频/邻频干扰及信道占空比 (约 3 秒)", th->txt_muted, 235, ALIGN_LEFT);',
+                  "chan scanning text")
+        s = _sub1(s, '        gfx_text_vcenter(g, FONT_UI, 13, 160, y + 66, "点击右上角「重扫」开始信道探测", th->txt_sub, 245, ALIGN_CENTER);\n'
+                     '        gfx_text_vcenter(g, FONT_UI, 11, 160, y + 86, "自动评估周边热点干扰并推荐最优空闲信道", th->txt_muted, 225, ALIGN_CENTER);',
+                  '        fit_text_vc(g, FONT_UI, 13, 11, 160, y + 66, 276, "点击右上角「重扫」开始信道探测", th->txt_sub, 245, ALIGN_CENTER);\n'
+                  '        fit_text_vc(g, FONT_UI, 11, 9, 160, y + 86, 276, "自动评估周边热点干扰并推荐最优空闲信道", th->txt_muted, 225, ALIGN_CENTER);',
+                  "chan empty text")
+        s = _sub1(s, "        gfx_text_vcenter(g, FONT_UI, 11, 22, y + 92, buf,\n                         scanning ? RGB(118, 182, 255) : th->txt_muted, 240, ALIGN_LEFT);",
+                  "        fit_text_vc(g, FONT_UI, 11, 10, 22, y + 92, 276, buf,\n                    scanning ? RGB(118, 182, 255) : th->txt_muted, 240, ALIGN_LEFT);",
+                  "chan info line")
+        # status pill: width follows the (translated) label, right edge fixed at x=296
+        s = _sub1(s, '        if (cfg_busy) {\n'
+                     '            gfx_round_rect(g, 214, y + 58, 82, 32, 16, RGB(59, 130, 246), 55, RGB(96, 165, 250), 90);\n'
+                     '            gfx_spinner(g, 231.0f, (float)(y + 74), 5.0f, 1.6f, now_ms, RGB(96, 165, 250));\n'
+                     '            gfx_text_vcenter(g, FONT_UI, 11, 265, y + 74, "切换中", RGB(147, 197, 253), 255, ALIGN_CENTER);\n'
+                     '        } else if (is_opt) {\n'
+                     '            gfx_round_rect(g, 218, y + 58, 78, 32, 16, th->ok, 38, th->ok, 75);\n'
+                     '            gfx_text_vcenter(g, FONT_UI, 11, 257, y + 74, "已是最优", th->ok, 255, ALIGN_CENTER);\n'
+                     '        } else {\n'
+                     '            gfx_round_rect(g, 214, y + 58, 82, 32, 16, RGB(37, 99, 235), 235, RGB(147, 197, 253), 85);\n'
+                     '            gfx_text_vcenter(g, FONT_UI, 12, 255, y + 74, "一键优化", RGB(255, 255, 255), 255, ALIGN_CENTER);\n'
+                     '            gfx_hit_add(g, 210, y + 54, 90, 40, ACT_CHPROBE_APPLY_BEST, bt);\n'
+                     '        }',
+                  '        if (cfg_busy) {\n'
+                  '            int pw = gfx_text_width(FONT_UI, 11, "切换中") + 44;\n'
+                  '            if (pw < 82) pw = 82;\n'
+                  '            if (pw > 140) pw = 140;\n'
+                  '            gfx_round_rect(g, 296 - pw, y + 58, pw, 32, 16, RGB(59, 130, 246), 55, RGB(96, 165, 250), 90);\n'
+                  '            gfx_spinner(g, (float)(296 - pw + 17), (float)(y + 74), 5.0f, 1.6f, now_ms, RGB(96, 165, 250));\n'
+                  '            fit_text_vc(g, FONT_UI, 11, 9, 296 - pw + 30, y + 74, pw - 38, "切换中", RGB(147, 197, 253), 255, ALIGN_LEFT);\n'
+                  '        } else if (is_opt) {\n'
+                  '            int pw = gfx_text_width(FONT_UI, 11, "已是最优") + 24;\n'
+                  '            if (pw < 78) pw = 78;\n'
+                  '            if (pw > 140) pw = 140;\n'
+                  '            gfx_round_rect(g, 296 - pw, y + 58, pw, 32, 16, th->ok, 38, th->ok, 75);\n'
+                  '            fit_text_vc(g, FONT_UI, 11, 9, 296 - pw / 2, y + 74, pw - 16, "已是最优", th->ok, 255, ALIGN_CENTER);\n'
+                  '        } else {\n'
+                  '            int pw = gfx_text_width(FONT_UI, 12, "一键优化") + 24;\n'
+                  '            if (pw < 82) pw = 82;\n'
+                  '            if (pw > 140) pw = 140;\n'
+                  '            gfx_round_rect(g, 296 - pw, y + 58, pw, 32, 16, RGB(37, 99, 235), 235, RGB(147, 197, 253), 85);\n'
+                  '            fit_text_vc(g, FONT_UI, 12, 10, 296 - pw / 2, y + 74, pw - 16, "一键优化", RGB(255, 255, 255), 255, ALIGN_CENTER);\n'
+                  '            gfx_hit_add(g, 296 - pw - 4, y + 54, pw + 8, 40, ACT_CHPROBE_APPLY_BEST, bt);\n'
+                  '        }',
+                  "chan status pill")
+        s = _sub1(s, '        gfx_text_vcenter(g, FONT_UI, 11, 22, y + 19, "各信道拥堵度（点击任一信道可直接切换）", th->txt_muted, 240, ALIGN_LEFT);\n',
+                  '        fit_text_vc(g, FONT_UI, 11, 9, 22, y + 19, 276, "各信道拥堵度（点击任一信道可直接切换）", th->txt_muted, 240, ALIGN_LEFT);\n'
+                  '        /* Right-aligned columns sized from the translated labels: [tag] [stats] [bar] */\n'
+                  '        int tag_w = gfx_text_width(FONT_UI, 11, "当前");\n'
+                  '        if (gfx_text_width(FONT_UI, 11, "推荐") > tag_w) tag_w = gfx_text_width(FONT_UI, 11, "推荐");\n'
+                  '        if (gfx_text_width(FONT_UI, 11, "切换") > tag_w) tag_w = gfx_text_width(FONT_UI, 11, "切换");\n'
+                  '        int stat_w = gfx_text_width(FONT_UI, 11, "99邻 · 100%");\n'
+                  '        int stat_x = 294 - tag_w - 8 - stat_w;\n'
+                  '        int bar_w = stat_x - 8 - 74;\n'
+                  '        if (bar_w > 92) { bar_w = 92; stat_x = 74 + 92 + 8; }\n'
+                  '        if (bar_w < 36) bar_w = 36;\n',
+                  "chan list header")
+        s = _sub1(s, "            gfx_round_rect(g, 74, ry + 13, 92, 8, 4, RGB(255, 255, 255), 26, 0, 0);\n"
+                     "            int fw = (92 * sc + 50) / 100;\n"
+                     "            if (fw < 5) fw = 5;\n"
+                     "            if (fw > 92) fw = 92;\n",
+                  "            gfx_round_rect(g, 74, ry + 13, bar_w, 8, 4, RGB(255, 255, 255), 26, 0, 0);\n"
+                  "            int fw = (bar_w * sc + 50) / 100;\n"
+                  "            if (fw < 5) fw = 5;\n"
+                  "            if (fw > bar_w) fw = bar_w;\n",
+                  "chan bar")
+        s = _sub1(s, "            gfx_text_vcenter(g, FONT_UI, 11, 174, ry + 17, buf, th->txt_sub, 240, ALIGN_LEFT);\n",
+                  "            gfx_text_vcenter(g, FONT_UI, 11, stat_x, ry + 17, buf, th->txt_sub, 240, ALIGN_LEFT);\n",
+                  "chan stats")
+
+        # Latency page: editable target names + layout that never overlaps
+        s = _sub1(s, "    char buf[96], fit[96];\n    int busy = s->lat_loading && ms_before(now_ms, s->lat_pend_until);\n",
+                  "    char buf[96], fit[96];\n    int busy = s->lat_loading && ms_before(now_ms, s->lat_pend_until);\n"
+                  "    static const gfx_col_t extra_cols[3] = { RGB(167, 139, 250), RGB(45, 212, 191), RGB(251, 146, 60) };\n",
+                  "latency locals")
+        s = _sub1(s, "    int pw = gfx_text_width(FONT_UI, 10, pill_txt) + 18;\n"
+                     "    gfx_round_rect(g, 298 - pw, y + 10, pw, 18, 9, pill_col, 42, pill_col, 72);\n"
+                     "    gfx_text_vcenter(g, FONT_UI, 10, 298 - pw / 2, y + 19, pill_txt, pill_col, 255, ALIGN_CENTER);\n",
+                  "    int pw = gfx_text_width(FONT_UI, 11, pill_txt) + 20;\n"
+                  "    gfx_round_rect(g, 298 - pw, y + 9, pw, 20, 10, pill_col, 42, pill_col, 72);\n"
+                  "    gfx_text_vcenter(g, FONT_UI, 11, 298 - pw / 2, y + 19, pill_txt, pill_col, 255, ALIGN_CENTER);\n",
+                  "latency summary pill")
+        s = _sub1(s, "        gfx_glass_card(g, cx, cy, cw, ch, 14, item_busy);\n"
+                     "        gfx_disc(g, (float)(cx + 15), (float)(cy + 19), 3.6f, brand_cols[i], 245);\n"
+                     "        gfx_text_vcenter(g, FONT_UI, 13, cx + 24, cy + 19, names[i], th->txt_main, 255, ALIGN_LEFT);\n",
+                  "        gfx_glass_card(g, cx, cy, cw, ch, 14, item_busy);\n"
+                  "        int custom_nm = s->lat_names[i][0] != 0;\n"
+                  "        gfx_disc(g, (float)(cx + 15), (float)(cy + 19), 3.6f, custom_nm ? extra_cols[i % 3] : brand_cols[i], 245);\n"
+                  "        gfx_lang_raw(custom_nm);\n"
+                  "        fit_text_vc(g, FONT_UI, 13, 11, cx + 24, cy + 19, cw - 34, custom_nm ? s->lat_names[i] : names[i],\n"
+                  "                    th->txt_main, 255, ALIGN_LEFT);\n"
+                  "        gfx_lang_raw(0);\n",
+                  "latency card name")
+        s = _sub1(s, "            gfx_spinner(g, (float)(cx + cw - 16), (float)(cy + 19), 4.6f, 1.5f, now_ms, RGB(96, 165, 250));\n",
+                  "            gfx_spinner(g, (float)(cx + cw - 16), (float)(cy + 49), 4.6f, 1.5f, now_ms, RGB(96, 165, 250));\n",
+                  "latency spinner")
+        s = _sub1(s, "            gfx_text_vcenter(g, FONT_UI, 10, cx + cw - 12, cy + 19, q_lbl, q_col, 245, ALIGN_RIGHT);\n",
+                  "            fit_text_vc(g, FONT_UI, 11, 9, cx + cw - 12, cy + 50, 60, q_lbl, q_col, 245, ALIGN_RIGHT);\n",
+                  "latency quality label")
+        s = _sub1(s, '            gfx_text_vcenter(g, FONT_UI, 10, cx + cw - 12, cy + 19, "不可达", th->bad, 245, ALIGN_RIGHT);\n'
+                     '            gfx_text_vcenter(g, FONT_UI, 14, cx + 12, cy + 49, "连接超时", th->bad, 245, ALIGN_LEFT);\n',
+                  '            fit_text_vc(g, FONT_UI, 13, 11, cx + 12, cy + 49, cw - 24, "连接超时", th->bad, 245, ALIGN_LEFT);\n',
+                  "latency unreachable")
+        s = _sub1(s, "            gfx_text_vcenter(g, FONT_UI, 10, cx + cw - 12, cy + 19, q_lbl, th->txt_muted, 210, ALIGN_RIGHT);\n",
+                  "            gfx_text_vcenter(g, FONT_UI, 11, cx + cw - 12, cy + 50, q_lbl, th->txt_muted, 210, ALIGN_RIGHT);\n",
+                  "latency idle label")
+
+        s = _sub1(s, "        gfx_spinner(g, 100.0f, (float)(y + 23), 5.8f, 1.8f, now_ms, RGB(147, 197, 253));\n",
+                  "        gfx_spinner(g, 170.0f - (float)gfx_text_width(FONT_UI, 14, \"正在检测网络延迟...\") * 0.5f - 14.0f,\n"
+                  "                    (float)(y + 23), 5.8f, 1.8f, now_ms, RGB(147, 197, 253));\n",
+                  "latency busy button spinner")
+
+        # SMS detail: two-tap delete button
+        s = _sub1(s, "    int      sms_return_parent;\n",
+                  "    int      sms_return_parent;\n    uint32_t sms_del_arm_until;\n    char     sms_del_arm_ids[96];\n",
+                  "ui_nav_t sms fields")
+        s = _sub1(s, "    ACT_SMS_TOGGLE_READ,\n", "    ACT_SMS_TOGGLE_READ,\n    ACT_SMS_DELETE,\n", "ACT enum")
+        s = _sub1(s, "        gfx_text_vcenter(g, FONT_UI, 13, 22, y + 22 + ln * 21, wlines[ln], th->txt_main, 252, ALIGN_LEFT);\n"
+                     "    }\n    gfx_lang_raw(0);\n    return y + body_h + 18;",
+                  "        gfx_text_vcenter(g, FONT_UI, 13, 22, y + 22 + ln * 21, wlines[ln], th->txt_main, 252, ALIGN_LEFT);\n"
+                  "    }\n    gfx_lang_raw(0);\n"
+                  "    y += body_h + 12;\n"
+                  "    if (m->ids[0]) {\n"
+                  "        int armed = ms_before(mono_ms(), nv->sms_del_arm_until) && !strcmp(nv->sms_del_arm_ids, m->ids);\n"
+                  "        gfx_round_rect(g, 10, y, 300, 44, 14,\n"
+                  "                       armed ? RGB(220, 38, 38) : RGB(239, 68, 68), armed ? 232 : 34,\n"
+                  "                       RGB(248, 113, 113), armed ? 130 : 95);\n"
+                  "        fit_text_vc(g, FONT_UI, 14, 12, 160, y + 22, 270, armed ? \"再次点击确认删除\" : \"删除短信\",\n"
+                  "                    armed ? RGB(255, 255, 255) : RGB(248, 113, 113), 255, ALIGN_CENTER);\n"
+                  "        gfx_hit_add(g, 10, y, 300, 44, ACT_SMS_DELETE, idx);\n"
+                  "        y += 44;\n"
+                  "    }\n"
+                  "    return y + 18;",
+                  "detail body end")
+        s = _sub1(s, "    case ACT_SMS_TOGGLE_READ: {\n",
+                  "    case ACT_SMS_DELETE: {\n"
+                  "        u60_sms_t fallback_sms;\n"
+                  "        const u60_sms_t *list = NULL;\n"
+                  "        int count = get_sms_items_view(s, &fallback_sms, &list);\n"
+                  "        if (param < 0 || param >= count || !list[param].ids[0]) break;\n"
+                  "        char ids[96];\n"
+                  "        snprintf(ids, sizeof(ids), \"%s\", list[param].ids);\n"
+                  "        if (!(ms_before(now_ms, nv->sms_del_arm_until) && !strcmp(nv->sms_del_arm_ids, ids))) {\n"
+                  "            snprintf(nv->sms_del_arm_ids, sizeof(nv->sms_del_arm_ids), \"%s\", ids);\n"
+                  "            nv->sms_del_arm_until = ms_deadline(now_ms, 3000);\n"
+                  "            show_toast(nv, \"再次点击确认删除\", now_ms);\n"
+                  "            break;\n"
+                  "        }\n"
+                  "        nv->sms_del_arm_until = 0;\n"
+                  "        nv->sms_del_arm_ids[0] = '\\0';\n"
+                  "        state_act_sms_delete(s, ids);\n"
+                  "        nv->subpage = SUB_SMS;\n"
+                  "        nv->parent_sub = nv->sms_return_parent;\n"
+                  "        nv->scroll_y = nv->sms_list_scroll_y;\n"
+                  "        nv->sms_sel_idx = 0;\n"
+                  "        show_toast(nv, \"短信已删除\", now_ms);\n"
+                  "        break;\n"
+                  "    }\n"
+                  "    case ACT_SMS_TOGGLE_READ: {\n",
+                  "ACT_SMS_DELETE handler")
+        um.write_text(s, encoding="utf-8")
+
+    # 10d. u60-ctl: editable latency targets + English exit-IP geolocation
+    ctl = OVERLAY / "usr" / "bin" / "u60-ctl"
+    s = ctl.read_text(encoding="utf-8")
+    if "latency-get" not in s:
+        defs = ",\n".join(f"\t{{ name: '{n}', url: '{u}' }}" for n, u in LAT_DEFAULTS)
+        s = _sub1(s, "const SCR_SMS_CACHE = '/tmp/u60-scr-sms.json';\n",
+                  "const SCR_SMS_CACHE = '/tmp/u60-scr-sms.json';\n"
+                  "const LAT_CFG       = '/data/openwrt-custom/state/latency.json';\n"
+                  f"const LAT_DEFAULTS  = [\n{defs}\n];\n\n"
+                  "// Latency targets: defaults unless customised (n<i>/u<i> in LAT_CFG; empty = default)\n"
+                  "function lat_sites() {\n"
+                  "\tlet raw = fs.readfile(LAT_CFG);\n"
+                  "\tlet j = raw ? json(raw) : null;\n"
+                  "\tif (type(j) != 'object') j = {};\n"
+                  "\tlet out = [];\n"
+                  "\tfor (let i = 0; i < 6; i++) {\n"
+                  "\t\tlet nm = trim('' + (j[`n${i}`] ?? ''));\n"
+                  "\t\tlet url = trim('' + (j[`u${i}`] ?? ''));\n"
+                  "\t\tpush(out, { name: nm || LAT_DEFAULTS[i].name, url: url || LAT_DEFAULTS[i].url, custom_name: nm != '', custom_url: url != '' });\n"
+                  "\t}\n"
+                  "\treturn out;\n"
+                  "}\n",
+                  "u60-ctl constants")
+        s = _sub1(s, "} else if (cmd == 'latency-check') {\n",
+                  "} else if (cmd == 'latency-get') {\n"
+                  "\tlet defs = [];\n"
+                  "\tfor (let d in LAT_DEFAULTS) push(defs, { name: d.name, url: d.url });\n"
+                  "\tprint(sprintf('%J\\n', { ok: true, sites: lat_sites(), defaults: defs }));\n"
+                  "} else if (cmd == 'latency-set') {\n"
+                  "\tlet p = json(ARGV[1] || '{}');\n"
+                  "\tlet src = (type(p) == 'object' && type(p.sites) == 'array') ? p.sites : [];\n"
+                  "\tlet o = {};\n"
+                  "\tfor (let i = 0; i < 6; i++) {\n"
+                  "\t\tlet it = (type(src[i]) == 'object') ? src[i] : {};\n"
+                  "\t\tlet nm = replace(trim('' + (it.name ?? '')), /[\"\\\\\\x01-\\x1f]/g, '');\n"
+                  "\t\tlet url = replace(trim('' + (it.url ?? '')), /[[:space:]'\"`$<>|;&(){}\\\\]/g, '');\n"
+                  "\t\tif (url != '' && !match(url, /^https?:\\/\\//i)) url = 'https://' + url;\n"
+                  "\t\tif (nm == LAT_DEFAULTS[i].name) nm = '';\n"
+                  "\t\tif (url == LAT_DEFAULTS[i].url) url = '';\n"
+                  "\t\tif (length(nm) > 72) { let e = 72; while (e > 0 && (ord(nm, e) & 0xC0) == 0x80) e--; nm = substr(nm, 0, e); }\n"
+                  "\t\to[`n${i}`] = nm;\n"
+                  "\t\to[`u${i}`] = substr(url, 0, 200);\n"
+                  "\t}\n"
+                  "\tfs.mkdir('/data/openwrt-custom/state');\n"
+                  "\tfs.writefile(LAT_CFG + '.tmp', sprintf('%J\\n', o));\n"
+                  "\tfs.rename(LAT_CFG + '.tmp', LAT_CFG);\n"
+                  "\tprint(sprintf('%J\\n', { ok: true, sites: lat_sites() }));\n"
+                  "} else if (cmd == 'latency-check') {\n",
+                  "latency-check head")
+        old_probes = ("\t\t'probe_url 0 head \\'https://www.xiaohongshu.com/favicon.ico\\' &',\n"
+                      "\t\t'probe_url 1 head \\'https://www.bilibili.com/favicon.ico\\' &',\n"
+                      "\t\t'probe_url 2 head \\'https://pvp.qq.com/favicon.ico\\' &',\n"
+                      "\t\t'probe_url 3 head \\'https://gp.qq.com/favicon.ico\\' &',\n"
+                      "\t\t'probe_url 4 get  \\'https://www.google.com/generate_204\\' &',\n"
+                      "\t\t'probe_url 5 get  \\'https://www.youtube.com/generate_204\\' &',\n")
+        s = _sub1(s, old_probes, "\t\t'__U60_LAT_PROBES__',\n", "latency probe lines")
+        s = _sub1(s, "\tfs.writefile(sh_path, worker_sh);\n\tspawn_detached(`sh ${sq(sh_path)}`);\n\n\tlet elapsed_ms = 0;\n\tlet max_wait_ms = 6000;\n",
+                  "\tlet lat_probes = [];\n"
+                  "\tlet l_sites = lat_sites();\n"
+                  "\tfor (let i = 0; i < 6; i++) {\n"
+                  "\t\tlet u = replace(l_sites[i].url, /'/g, '');\n"
+                  "\t\tlet md = match(u, /generate_204/) ? 'get ' : 'head';\n"
+                  "\t\tpush(lat_probes, `probe_url ${i} ${md} '${u}' &`);\n"
+                  "\t}\n"
+                  "\tworker_sh = replace(worker_sh, '__U60_LAT_PROBES__', join('\\n', lat_probes));\n"
+                  "\tfs.writefile(sh_path, worker_sh);\n\tspawn_detached(`sh ${sq(sh_path)}`);\n\n\tlet elapsed_ms = 0;\n\tlet max_wait_ms = 6000;\n",
+                  "latency worker write")
+        # English screen: ask ip.sb first (English geodata), ipip.net only as fallback
+        s = _sub1(s, "\t\t`HTTP_PORT=${http_port}`,\n\t\t'',\n\t\t'resolve_v4() {',",
+                  "\t\t`HTTP_PORT=${http_port}`,\n"
+                  "\t\t`IPC_EN=${(trim(fs.readfile('/etc/u60-screen-lang') || '') == '2') ? 1 : 0}`,\n"
+                  "\t\t'',\n\t\t'resolve_v4() {',",
+                  "ip-check worker vars")
+        s = _sub1(s, "\t\t'work_dv4() {',\n\t\t'\tip4=\"$(resolve_v4 myip.ipip.net)\"',",
+                  "\t\t'work_dv4() {',\n"
+                  "\t\t'\tif [ \"$IPC_EN\" = \"1\" ]; then',\n"
+                  "\t\t'\t\tsb4=\"$(resolve_v4 api-ipv4.ip.sb)\"',\n"
+                  "\t\t'\t\t[ -z \"$sb4\" ] && sb4=\"$(resolve_v4_doh api-ipv4.ip.sb)\"',\n"
+                  "\t\t'\t\trs4=\"\"; [ -n \"$sb4\" ] && rs4=\"--resolve api-ipv4.ip.sb:443:$sb4\"',\n"
+                  "\t\t'\t\tout=\"$($D_RUN curl -4 $rs4 -f -sS --connect-timeout 2 -m 4 -A Mozilla/5.0 https://api-ipv4.ip.sb/geoip 2>/dev/null)\"',\n"
+                  "\t\t'\t\tcase \"$out\" in *\\\\\"ip\\\\\"*) printf \\'%s\\\\n\\' \"$out\" > \"${P_BASE}-dv4.tmp\"; mv -f \"${P_BASE}-dv4.tmp\" \"${P_BASE}-dv4.done\"; return ;; esac',\n"
+                  "\t\t'\tfi',\n"
+                  "\t\t'\tip4=\"$(resolve_v4 myip.ipip.net)\"',",
+                  "ip-check work_dv4")
+        s = _sub1(s, "\t\t'work_dv6() {',\n\t\t'\tusleep 80000 2>/dev/null || true',\n",
+                  "\t\t'work_dv6() {',\n\t\t'\tusleep 80000 2>/dev/null || true',\n"
+                  "\t\t'\tif [ \"$IPC_EN\" = \"1\" ]; then',\n"
+                  "\t\t'\t\tsb6=\"$(resolve_v6_all api-ipv6.ip.sb | head -n 1)\"',\n"
+                  "\t\t'\t\t[ -z \"$sb6\" ] && sb6=\"$(resolve_v6_doh api-ipv6.ip.sb | head -n 1)\"',\n"
+                  "\t\t'\t\trs6=\"\"; [ -n \"$sb6\" ] && rs6=\"--resolve api-ipv6.ip.sb:443:[$sb6]\"',\n"
+                  "\t\t'\t\tout=\"$($D_RUN curl -6 $rs6 -f -sS --connect-timeout 2 -m 4 -A Mozilla/5.0 https://api-ipv6.ip.sb/geoip 2>/dev/null)\"',\n"
+                  "\t\t'\t\tcase \"$out\" in *\\\\\"ip\\\\\"*) printf \\'%s\\\\n\\' \"$out\" > \"${P_BASE}-dv6.tmp\"; mv -f \"${P_BASE}-dv6.tmp\" \"${P_BASE}-dv6.done\"; return ;; esac',\n"
+                  "\t\t'\tfi',\n",
+                  "ip-check work_dv6")
+        ctl.write_text(s, encoding="utf-8")
+
+    # 10e. LuCI Tools page: card to edit the 6 latency targets
+    tj = OVERLAY / "www" / "luci-static" / "resources" / "view" / "u60" / "tools.js"
+    s = tj.read_text(encoding="utf-8")
+    if "u60LatencyCard" not in s:
+        s = _sub1(s, "return view.extend({\n",
+                  "function u60LatencyCard() {\n"
+                  "\tvar rows = [ 0, 1, 2, 3, 4, 5 ].map(function(i) {\n"
+                  "\t\treturn E('div', { 'style': 'display:flex;gap:8px;align-items:center;' }, [\n"
+                  "\t\t\tE('span', { 'style': 'min-width:44px;font-size:12.5px;font-weight:700;' }, [ '站点 ' + (i + 1) ]),\n"
+                  "\t\t\tE('input', { 'id': 'u60-lat-name-' + i, 'type': 'text', 'class': 'ut-input', 'maxlength': '24',\n"
+                  "\t\t\t\t'style': 'width:110px;height:32px !important;font-size:12.5px !important;', 'placeholder': '名称' }),\n"
+                  "\t\t\tE('input', { 'id': 'u60-lat-url-' + i, 'type': 'text', 'class': 'ut-input ut-mono',\n"
+                  "\t\t\t\t'style': 'flex:1;min-width:0;height:32px !important;font-size:12px !important;', 'placeholder': 'https://...' })\n"
+                  "\t\t]);\n"
+                  "\t});\n"
+                  "\tvar fill = function(sites) {\n"
+                  "\t\t(sites || []).forEach(function(st, i) {\n"
+                  "\t\t\tvar n = document.getElementById('u60-lat-name-' + i), u = document.getElementById('u60-lat-url-' + i);\n"
+                  "\t\t\tif (n) n.value = st.name || '';\n"
+                  "\t\t\tif (u) u.value = st.url || '';\n"
+                  "\t\t});\n"
+                  "\t};\n"
+                  "\tvar defaults = [];\n"
+                  "\tL.resolveDefault(fs.exec('/usr/bin/u60-ctl', [ 'latency-get' ]), { stdout: '{}' }).then(function(r) {\n"
+                  "\t\tvar j = {};\n"
+                  "\t\ttry { j = JSON.parse((r && r.stdout) || '{}'); } catch (e) {}\n"
+                  "\t\tdefaults = j.defaults || [];\n"
+                  "\t\tfill(j.sites);\n"
+                  "\t});\n"
+                  "\treturn E('div', { 'class': 'ut-card', 'style': 'display:flex;flex-direction:column;gap:16px;' }, [\n"
+                  "\t\tE('div', {}, [\n"
+                  "\t\t\tE('h3', { 'class': 'ut-card-title' }, [ '机身小屏延迟检测站点' ]),\n"
+                  "\t\t\tE('p', { 'class': 'ut-card-desc' }, [ '自定义机身屏幕「网络延迟检测」页面的 6 个测试目标，网址可只填域名（如 www.baidu.com）。' ])\n"
+                  "\t\t]),\n"
+                  "\t\tE('div', { 'style': 'display:flex;flex-direction:column;gap:8px;' }, rows),\n"
+                  "\t\tE('div', { 'style': 'display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;' }, [\n"
+                  "\t\t\tE('button', { 'type': 'button', 'class': 'ut-btn', 'click': function() {\n"
+                  "\t\t\t\tfill(defaults);\n"
+                  "\t\t\t\treturn fs.exec('/usr/bin/u60-ctl', [ 'latency-set', JSON.stringify({ sites: [] }) ]).then(function() {\n"
+                  "\t\t\t\t\ttoastInfo('已恢复默认延迟检测站点');\n"
+                  "\t\t\t\t});\n"
+                  "\t\t\t} }, [ '恢复默认' ]),\n"
+                  "\t\t\tE('button', { 'type': 'button', 'class': 'ut-btn ut-btn-primary', 'click': function() {\n"
+                  "\t\t\t\tvar sites = [ 0, 1, 2, 3, 4, 5 ].map(function(i) {\n"
+                  "\t\t\t\t\treturn {\n"
+                  "\t\t\t\t\t\tname: (document.getElementById('u60-lat-name-' + i).value || '').trim(),\n"
+                  "\t\t\t\t\t\turl: (document.getElementById('u60-lat-url-' + i).value || '').trim()\n"
+                  "\t\t\t\t\t};\n"
+                  "\t\t\t\t});\n"
+                  "\t\t\t\treturn fs.exec('/usr/bin/u60-ctl', [ 'latency-set', JSON.stringify({ sites: sites }) ]).then(function(r) {\n"
+                  "\t\t\t\t\tvar j = {};\n"
+                  "\t\t\t\t\ttry { j = JSON.parse((r && r.stdout) || '{}'); } catch (e) {}\n"
+                  "\t\t\t\t\tfill(j.sites);\n"
+                  "\t\t\t\t\ttoastInfo('延迟检测站点已保存并同步至机身屏幕');\n"
+                  "\t\t\t\t});\n"
+                  "\t\t\t} }, [ '保存同步至小屏' ])\n"
+                  "\t\t])\n"
+                  "\t]);\n"
+                  "}\n\n"
+                  "return view.extend({\n",
+                  "tools.js view.extend")
+        s = _sub1(s, "\t\t\t\t\t\t}, [ '保存同步至小屏' ])\n\t\t\t\t\t])\n\t\t\t\t])\n\t\t\t])\n\t\t]);\n\t\tbody.appendChild(paneDevice);",
+                  "\t\t\t\t\t\t}, [ '保存同步至小屏' ])\n\t\t\t\t\t])\n\t\t\t\t]),\n\t\t\t\tu60LatencyCard()\n\t\t\t])\n\t\t]);\n\t\tbody.appendChild(paneDevice);",
+                  "tools.js device pane end")
+        tj.write_text(s, encoding="utf-8")
+
+    if shutil.which("gcc"):
+        inc_ft = ["/usr/include/freetype2"] if Path("/usr/include/freetype2").is_dir() else []
+        srcs = [str(ns / "src" / "ui_main.c"), str(ns / "src" / "state.c")]
+        if inc_ft:
+            srcs.append(str(ns / "src" / "gfx.c"))
+        for src in srcs:
+            subprocess.run(
+                ["gcc", "-std=c11", "-fsyntax-only", "-Wall", "-Wextra", "-Wno-unused-parameter", "-D_GNU_SOURCE",
+                 f"-I{ns / 'include'}", *[f"-I{p}" for p in inc_ft], src],
+                check=True,
+            )
+    print("[OK] LCD: SMS delete, English layout fixes, editable latency targets, English exit-IP geo")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -2731,5 +3297,6 @@ if __name__ == "__main__":
     patch_tproxy_table354()
     patch_native_screen()
     patch_sms_raw_and_i18n()
+    patch_lcd_polish()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")

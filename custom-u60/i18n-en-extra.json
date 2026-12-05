@@ -2630,5 +2630,29 @@
 [
 "已切换至",
 "Switched to "
+],
+[
+"机身小屏延迟检测站点",
+"Screen Latency Test Sites"
+],
+[
+"自定义机身屏幕「网络延迟检测」页面的 6 个测试目标，网址可只填域名（如 www.baidu.com）。",
+"Customize the 6 targets of the screen's Network Latency Test page. A bare domain such as www.baidu.com is fine."
+],
+[
+"站点 ",
+"Site "
+],
+[
+"已恢复默认延迟检测站点",
+"Latency test sites reset to default"
+],
+[
+"延迟检测站点已保存并同步至机身屏幕",
+"Latency test sites saved and synced to the screen"
+],
+[
+"名称",
+"Name"
 ]
 ]
