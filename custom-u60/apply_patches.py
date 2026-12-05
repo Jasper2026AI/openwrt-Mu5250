@@ -3274,6 +3274,13 @@ def patch_lcd_polish():
                   "tools.js device pane end")
         tj.write_text(s, encoding="utf-8")
 
+    # 10f. /u60/ carrier table: the bandwidth column is narrow -> "BW" in English
+    aj = OVERLAY / "www" / "u60" / "app.js"
+    s = aj.read_text(encoding="utf-8")
+    if "<th>带宽" + ZWSP + "</th>" not in s:
+        s = _sub1(s, "<th>带宽</th>", "<th>带宽" + ZWSP + "</th>", "mobile carrier table bandwidth header")
+        aj.write_text(s, encoding="utf-8")
+
     if shutil.which("gcc"):
         inc_ft = ["/usr/include/freetype2"] if Path("/usr/include/freetype2").is_dir() else []
         srcs = [str(ns / "src" / "ui_main.c"), str(ns / "src" / "state.c")]
