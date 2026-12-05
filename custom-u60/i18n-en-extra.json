@@ -1,0 +1,2634 @@
+[
+[
+" 条未读短信 · 点击查看完整内容",
+" unread SMS · Tap to read"
+],
+[
+" 条未读语音留言 · 点击查看记录 ›",
+" unread voicemail · View ›"
+],
+[
+"邻 · ",
+" nbr · "
+],
+[
+"初始化基带",
+"Init modem"
+],
+[
+"2.4G 频段",
+"2.4G Band"
+],
+[
+"5G 频段",
+"5G Band"
+],
+[
+"6G 频段",
+"6G Band"
+],
+[
+"B站",
+"Bilibili"
+],
+[
+"一键优化",
+"Optimize"
+],
+[
+"不可达",
+"Unreachable"
+],
+[
+"仅 4G",
+"4G Only"
+],
+[
+"仅 5G",
+"5G Only"
+],
+[
+"信道探测",
+"Channel Scan"
+],
+[
+"全部目标连接超时",
+"All targets timed out"
+],
+[
+"分析同频/邻频干扰及信道占空比 (约 3 秒)",
+"Analyze co/adjacent-channel interference & duty cycle (~3 s)"
+],
+[
+"加载 WIFI 驱动",
+"Loading Wi-Fi driver"
+],
+[
+"各信道拥堵度（点击任一信道可直接切换）",
+"Channel congestion (tap a channel to switch)"
+],
+[
+"启动服务",
+"Starting services"
+],
+[
+"和平精英",
+"Game for Peace"
+],
+[
+"均值 ",
+"Avg "
+],
+[
+"小红书",
+"Xiaohongshu"
+],
+[
+"已充满",
+"Fully charged"
+],
+[
+"已是最优",
+"Already optimal"
+],
+[
+"已预设信道为 CH ",
+"Channel preset to CH "
+],
+[
+"已预设最优信道 CH ",
+"Best channel preset: CH "
+],
+[
+"应用与游戏",
+"Apps & Games"
+],
+[
+"延迟检测",
+"Latency Test"
+],
+[
+"异常",
+"Error"
+],
+[
+"当前 CH ",
+"Current CH "
+],
+[
+" 个 ",
+" "
+],
+[
+" 信号",
+" signals"
+],
+[
+"周边 ",
+"Nearby "
+],
+[
+"当前已处于该信道",
+"Already on this channel"
+],
+[
+"待测",
+"Pending"
+],
+[
+"快速充电中",
+"Fast charging"
+],
+[
+"手动",
+"Manual"
+],
+[
+"探测中...",
+"Probing..."
+],
+[
+"推荐最优 ",
+"Best: "
+],
+[
+"推荐",
+"Recommended"
+],
+[
+"极速",
+"Excellent"
+],
+[
+"检测中...",
+"Testing..."
+],
+[
+"检测中",
+"Testing"
+],
+[
+"正在优化切换至 CH ",
+"Optimizing, switching to CH "
+],
+[
+"正在切换至 CH ",
+"Switching to CH "
+],
+[
+"正在刷新频谱数据...",
+"Refreshing spectrum data..."
+],
+[
+"正在并发检测 (",
+"Testing in parallel ("
+],
+[
+"正在探测周边频谱与底噪...",
+"Probing nearby spectrum & noise floor..."
+],
+[
+"正在检测网络延迟...",
+"Testing network latency..."
+],
+[
+"正在检测...",
+"Testing..."
+],
+[
+"正在重新扫描周边信道干扰...",
+"Rescanning channel interference..."
+],
+[
+"流畅",
+"Smooth"
+],
+[
+"点击下方按钮检测实时延迟",
+"Tap below to test live latency"
+],
+[
+"点击右上角「重扫」开始信道探测",
+"Tap \"Rescan\" at top right to scan channels"
+],
+[
+"王者荣耀",
+"Honor of Kings"
+],
+[
+"确认码",
+"Confirmation Code"
+],
+[
+"继续按住开机...",
+"Keep holding to power on..."
+],
+[
+"网络延迟检测",
+"Network Latency Test"
+],
+[
+"自动评估周边热点干扰并推荐最优空闲信道",
+"Evaluate nearby AP interference & recommend the best free channel"
+],
+[
+"蜂窝直连出口",
+"Cellular direct egress"
+],
+[
+"路径：OpenClash (",
+"Route: OpenClash ("
+],
+[
+") · 零流量 1-RTT",
+") · zero-data 1-RTT"
+],
+[
+"路径：无线中继直连 · 零流量 1-RTT",
+"Route: Repeater direct · zero-data 1-RTT"
+],
+[
+"路径：蜂窝网络直连 · 零流量 1-RTT",
+"Route: Cellular direct · zero-data 1-RTT"
+],
+[
+"跳ping",
+"Jitter"
+],
+[
+"较慢",
+"Slow"
+],
+[
+"连接超时",
+"Timed out"
+],
+[
+"连通 ",
+"Reachable "
+],
+[
+" · 平均 ",
+" · avg "
+],
+[
+"部分连通",
+"Partly reachable"
+],
+[
+"重扫",
+"Rescan"
+],
+[
+"重新检测延迟",
+"Retest latency"
+],
+[
+"重测",
+"Retest"
+],
+[
+"长按电源键开机",
+"Hold power key to boot"
+],
+[
+"频谱与干扰",
+"Spectrum & Interference"
+],
+[
+"飞行模式已开启 · 蜂窝网络已断开",
+"Airplane mode on · Cellular disconnected"
+],
+[
+"验证码 ",
+"OTP "
+],
+[
+" 条未读 · 点击查看全文",
+" unread · Tap to read"
+],
+[
+"(点击关闭)",
+"(click to close)"
+],
+[
+"，约 3 秒生效",
+", takes effect in ~3 s"
+],
+[
+"/ 共",
+"/ total"
+],
+[
+"/ 同频",
+"/ intra-freq"
+],
+[
+"/ 异频点",
+"/ inter-freq ARFCN"
+],
+[
+"/ 循环",
+"/ cycles"
+],
+[
+"/ 最近",
+"/ latest"
+],
+[
+"/ 频点",
+"/ ARFCN"
+],
+[
+"0 小区",
+"0 cells"
+],
+[
+"10 分钟",
+"10 min"
+],
+[
+"10 秒",
+"10 s"
+],
+[
+"5 分钟",
+"5 min"
+],
+[
+"60 秒",
+"60 s"
+],
+[
+"149 及以上高频信道不支持 160MHz，已自动切为 EHT80",
+"Channels 149+ don't support 160 MHz; switched to EHT80"
+],
+[
+"4G 载波信息",
+"4G Carrier Info"
+],
+[
+"5G 载波信息",
+"5G Carrier Info"
+],
+[
+"APN / PDP 请求异常：",
+"APN / PDP request error: "
+],
+[
+"APN / PDP 配置保存失败：",
+"Failed to save APN / PDP settings: "
+],
+[
+"APN 与承载配置未变更，保持当前连接无需重拨",
+"APN and bearer unchanged; keeping current connection"
+],
+[
+"APN 匹配模式",
+"APN Mode"
+],
+[
+"APN 名称仅允许包含字母、数字、点 (.)、下划线 (_) 与连字符 (-)",
+"APN may only contain letters, digits, dot (.), underscore (_) and hyphen (-)"
+],
+[
+"APN 接入点与 PDP 承载协议",
+"APN & PDP Bearer"
+],
+[
+"ASN.1 / 解码器",
+"ASN.1 / Decoder"
+],
+[
+"CHAP 鉴权",
+"CHAP Auth"
+],
+[
+"Cloudflare 全球",
+"Cloudflare Global"
+],
+[
+"Entrust eSIM 根证书",
+"Entrust eSIM Root CA"
+],
+[
+"GSMA 通用 CI + 公共 CA（推荐）",
+"GSMA CI + Public CA (Recommended)"
+],
+[
+"IPv4 / IPv6 双栈 (推荐)",
+"IPv4 / IPv6 Dual-stack (Recommended)"
+],
+[
+"IPv4/IPv6 双栈",
+"IPv4/IPv6 Dual-stack"
+],
+[
+"LTE PCI 须为 0~503",
+"LTE PCI must be 0–503"
+],
+[
+"LTE 小区锁定 PCI",
+"LTE Cell Lock PCI"
+],
+[
+"LogID / 长度",
+"LogID / Length"
+],
+[
+"MHz) · 法规雷达静默检测完成后自动广播",
+"MHz) · broadcasts after regulatory radar (DFS) check"
+],
+[
+"Mbps / 上行",
+"Mbps / UL"
+],
+[
+"MiB)  ·  异频段",
+"MiB)  ·  inter-band"
+],
+[
+"NAS 信令",
+"NAS Signaling"
+],
+[
+"NAS 核心网",
+"NAS Core"
+],
+[
+"NAS（已加密）",
+"NAS (encrypted)"
+],
+[
+"NR PCI 须为 0~1007",
+"NR PCI must be 0–1007"
+],
+[
+"NR 小区锁定 PCI",
+"NR Cell Lock PCI"
+],
+[
+"OpenClash 未开启",
+"OpenClash is off"
+],
+[
+"PAP / CHAP 自动",
+"PAP / CHAP Auto"
+],
+[
+"PAP 鉴权",
+"PAP Auth"
+],
+[
+"PDP 承载协议 (IP 栈)",
+"PDP Bearer (IP Stack)"
+],
+[
+"Profile 下载完成但写入 eUICC 芯片失败（可能是卡片剩余存储空间不足）。",
+"Profile downloaded but failed to write to the eUICC (card storage may be full)."
+],
+[
+"Profile 版本 / 平台",
+"Profile Version / Platform"
+],
+[
+"QXDM 时间戳",
+"QXDM Timestamp"
+],
+[
+"RRC 空口",
+"RRC Air"
+],
+[
+"SAS 安全认证编号",
+"SAS Accreditation No."
+],
+[
+"SGP.22 规范要求必须先停用 Profile 后才能删除",
+"SGP.22 requires disabling a Profile before deleting it"
+],
+[
+"SIM 品牌：",
+"SIM brand: "
+],
+[
+"SM-DP+ 服务器 TLS 证书校验未通过！请切换下方匹配的「SM-DP+ 根证书组」（如国内卡选「中国 eSIM 根证书组」）。",
+"SM-DP+ TLS certificate check failed! Choose a matching \"SM-DP+ Root CA Set\" below (e.g. \"China eSIM Root CAs\" for mainland cards)."
+],
+[
+"SM-DP+ 服务器拒绝下发 Profile（激活码可能已被使用、已过期、确认码不符或需绑定指定 IMEI）。",
+"SM-DP+ refused the Profile (code may be used/expired, wrong confirmation code, or bound to a specific IMEI)."
+],
+[
+"SM-DP+ 根证书组（双向兼容海外 GSMA 与国内三大运营商 CI）",
+"SM-DP+ Root CA Set (GSMA overseas & China carrier CIs)"
+],
+[
+"SSID 长度须为 1~32 UTF-8 字节",
+"SSID must be 1–32 UTF-8 bytes"
+],
+[
+"[当前驻留]",
+"[Current]"
+],
+[
+"[禁止注册]",
+"[Forbidden]"
+],
+[
+"原始记录 (",
+"Raw record ("
+],
+[
+"] · 承载协议 [",
+"] · bearer ["
+],
+[
+"] 已保存，将在恢复移动数据后自动应用",
+"] saved; will apply when mobile data resumes"
+],
+[
+"]，正在重新拨号...",
+"], redialing..."
+],
+[
+"eSIM 激活码 (Activation Code)",
+"eSIM Activation Code"
+],
+[
+"eUICC 已就绪 · 共",
+"eUICC ready · total"
+],
+[
+"eUICC 指令执行返回异常，请刷新列表查看最新状态。",
+"eUICC command returned an error; refresh the list to see the latest state."
+],
+[
+"eUICC 操作",
+"eUICC Operation"
+],
+[
+"mV · 功率",
+"mV · power"
+],
+[
+"px · 不透明度",
+"px · opacity"
+],
+[
+"pycrate 就绪 · 缓存",
+"pycrate ready · cache"
+],
+[
+"pycrate 常驻解码就绪 · 缓存",
+"pycrate resident decoder ready · cache"
+],
+[
+"u60-voiced 未响应",
+"u60-voiced not responding"
+],
+[
+"请先停止抓取再清空记录",
+"Stop capture before clearing records"
+],
+[
+"命令必须以 AT 开头",
+"Command must start with AT"
+],
+[
+"壁纸写入失败或尚未选择壁纸图片，请重新选择图片后再试",
+"Failed to write wallpaper or no image selected; choose an image and retry"
+],
+[
+"未找到原机 IMEI 备份",
+"Original IMEI backup not found"
+],
+[
+"正在执行运营商搜索或锁网，请稍后再切换 SIM 卡",
+"Operator search or network lock in progress; switch SIM later"
+],
+[
+"自定义主题最多可保存 12 款，请先删除旧主题",
+"Up to 12 custom themes; delete an old one first"
+],
+[
+"请先关闭飞行模式再切换 SIM 卡",
+"Turn off airplane mode before switching SIM"
+],
+[
+"请输入收件号码与短信内容",
+"Enter recipient number and message"
+],
+[
+"°C  ·  基带射频",
+"°C  ·  modem RF"
+],
+[
+"°C / 基带",
+"°C / modem"
+],
+[
+"·  剩余",
+"·  left"
+],
+[
+"·  覆盖",
+"·  coverage"
+],
+[
+"·  错误",
+"·  errors"
+],
+[
+"· 主载波频段",
+"· PCC band"
+],
+[
+"· 信道",
+"· channel"
+],
+[
+"· 健康度",
+"· health"
+],
+[
+"· 剩余",
+"· left"
+],
+[
+"· 启动中",
+"· starting"
+],
+[
+"· 国家码",
+"· country"
+],
+[
+"· 已达预警阈值",
+"· warning threshold reached"
+],
+[
+"· 持续监听",
+"· continuous"
+],
+[
+"· 接入终端",
+"· clients"
+],
+[
+"· 改",
+"· edit"
+],
+[
+"· 模糊",
+"· blur"
+],
+[
+"· 电压",
+"· voltage"
+],
+[
+"· 累计 ↓",
+"· total ↓"
+],
+[
+"· 聚合带宽",
+"· aggregated BW"
+],
+[
+"· 运营商：",
+"· operator: "
+],
+[
+"· 锁",
+"· lock"
+],
+[
+"· 面板端口 :",
+"· panel port :"
+],
+[
+"· 频点",
+"· ARFCN"
+],
+[
+"↑ 上行",
+"↑ UL"
+],
+[
+"↓ 下行",
+"↓ DL"
+],
+[
+"⏳ 正在全频段扫描周边运营商基站（约需 15～45 秒，期间蜂窝数据短暂挂起，扫描结束后自动恢复）…",
+"⏳ Scanning all bands for nearby operators (15–45 s; cellular data pauses and resumes automatically)…"
+],
+[
+"⏳ 正在向所选运营商发起注册并等待 NAS 驻留确认（若被拒将自动回滚恢复原网络）…",
+"⏳ Registering to the selected operator and waiting for NAS camp confirmation (auto-rollback if rejected)…"
+],
+[
+"⏳ 正在执行：",
+"⏳ Running: "
+],
+[
+"⚠ 尚未确认驻留于所选运营商，请稍候查看驻留状态。",
+"⚠ Camping on the selected operator not confirmed yet; check status shortly."
+],
+[
+"⚠ 无法确认选网结果，请点击「恢复自动选网」重试。",
+"⚠ Could not confirm network selection; click \"Restore Auto Select\" to retry."
+],
+[
+"⚠ 目标运营商拒绝注册或选网超时，已自动回滚恢复原网络配置。",
+"⚠ Target operator rejected registration or timed out; original network restored."
+],
+[
+"⚠ 请求发送异常，无法启动操作。",
+"⚠ Request failed; operation not started."
+],
+[
+"⚠️ 上次任务未成功：",
+"⚠️ Last task failed: "
+],
+[
+"✓ 周边运营商扫描完成，可在下拉框中选择目标网络进行锁定。",
+"✓ Operator scan complete; pick a network in the list to lock."
+],
+[
+"✓ 已从二维码图片识别填入 LPA 激活码（请核对根证书组后点击「下载并安装 Profile」）",
+"✓ LPA code filled from QR image (check the root CA set, then click \"Download & Install Profile\")"
+],
+[
+"✓ 已恢复自动选网模式。",
+"✓ Automatic network selection restored."
+],
+[
+"✓ 已成功锁定并驻留至",
+"✓ Locked and camped on"
+],
+[
+"。锁定后基带将自动重搜驻留该物理小区（约 3~5 秒恢复数据连接）。",
+". The modem will reselect this cell (data back in ~3–5 s)."
+],
+[
+"」（尾号",
+"\" (ending"
+],
+[
+"上一条",
+"Prev"
+],
+[
+"上报终端 IMEI（选填）",
+"Report device IMEI (optional)"
+],
+[
+"上限：2000 条",
+"Limit: 2000"
+],
+[
+"上限：500 条",
+"Limit: 500"
+],
+[
+"上限：5000 条",
+"Limit: 5000"
+],
+[
+"下一条",
+"Next"
+],
+[
+"下载并写入 Profile",
+"Download & Write Profile"
+],
+[
+"下载并写入新 Profile",
+"Download & Write New Profile"
+],
+[
+"下载并安装 Profile",
+"Download & Install Profile"
+],
+[
+"专网 / 物联卡 APN 密码",
+"Private / IoT APN Password"
+],
+[
+"专网 / 物联卡 APN 用户名",
+"Private / IoT APN Username"
+],
+[
+"专网鉴权方式",
+"Private APN Auth"
+],
+[
+"且频点须为正整数",
+"and ARFCN must be a positive integer"
+],
+[
+"个网络）",
+" networks)"
+],
+[
+"中国 eSIM 根证书组",
+"China eSIM Root CAs"
+],
+[
+"主板内置卡槽 2 ·",
+"Slot 2 (eSIM) ·"
+],
+[
+"主载波",
+"PCC"
+],
+[
+"二维码解析成功，已填入 eSIM 激活码",
+"QR decoded; eSIM activation code filled"
+],
+[
+"仅 IPv4 (单栈)",
+"IPv4 Only (single-stack)"
+],
+[
+"仅 IPv6 (单栈)",
+"IPv6 Only (single-stack)"
+],
+[
+"仅 IPv4",
+"IPv4 Only"
+],
+[
+"仅 IPv6",
+"IPv6 Only"
+],
+[
+"仅原始字节 / HEX",
+"Raw bytes / HEX only"
+],
+[
+"仅系统公共 Web CA",
+"System public Web CAs only"
+],
+[
+"今天",
+"Today"
+],
+[
+"昨天",
+"Yesterday"
+],
+[
+"今日已用",
+"Used today"
+],
+[
+"从剪贴板粘贴",
+"Paste from clipboard"
+],
+[
+"从芯片永久删除该 Profile 并同步发卡端通知",
+"Permanently delete this Profile and notify the issuer"
+],
+[
+"企微",
+"WeCom"
+],
+[
+"例如 cmnet / 3gnet / ctnet / 专网 APN",
+"e.g. cmnet / 3gnet / ctnet / private APN"
+],
+[
+"保存备注",
+"Save Nickname"
+],
+[
+"保存无线设置失败: 网络连接异常",
+"Failed to save Wi-Fi settings: network error"
+],
+[
+"保存无线设置失败:",
+"Failed to save Wi-Fi settings:"
+],
+[
+"信令分析",
+"Signaling"
+],
+[
+"信令抓取操作失败：",
+"Signaling capture failed: "
+],
+[
+"信令抓取运行中",
+"Signaling capture running"
+],
+[
+"信令记录已清空",
+"Signaling records cleared"
+],
+[
+"信令详情请求异常：",
+"Signaling detail request error: "
+],
+[
+"信令详情 #",
+"Signaling Detail #"
+],
+[
+"信令详情",
+"Signaling Detail"
+],
+[
+"信道",
+"Channel"
+],
+[
+"修改 APN 或 PDP 承载协议后，蜂窝数据会话将自动重拨生效；即使保持「自动默认 APN」，也可单独将承载协议切换为仅 IPv4 或仅 IPv6。",
+"Changing the APN or PDP bearer redials the cellular session automatically; even with \"Auto default APN\" you can switch the bearer to IPv4-only or IPv6-only."
+],
+[
+"修改 Profile 备注名称",
+"Rename Profile"
+],
+[
+"停止失败:",
+"Stop failed:"
+],
+[
+"停止抓取",
+"Stop Capture"
+],
+[
+"停用 Profile 失败，请刷新列表后重试。",
+"Failed to disable Profile; refresh the list and retry."
+],
+[
+"停用 Profile",
+"Disable Profile"
+],
+[
+"停用",
+"Disable"
+],
+[
+"全部制式",
+"All RATs"
+],
+[
+"全部协议层",
+"All Layers"
+],
+[
+"全部层",
+"All Layers"
+],
+[
+"全部方向",
+"All Directions"
+],
+[
+"全频段深度扫描中 ·",
+"Full-band deep scan ·"
+],
+[
+"内置 eUICC LPA 后端 (/usr/libexec/u60-lpac) 未就绪。",
+"Built-in eUICC LPA backend (/usr/libexec/u60-lpac) is not ready."
+],
+[
+"内置泰尔 (CIITC)、中国移动 (CMCA)、中国联通 CI，适用国内运营商写卡",
+"Includes CIITC, China Mobile (CMCA) and China Unicom CIs for mainland carriers"
+],
+[
+"写卡任务",
+"Card Task"
+],
+[
+"净载荷长度",
+"Payload Length"
+],
+[
+"净载荷 (",
+"Payload ("
+],
+[
+"分钟无无线终端接入自动休眠）",
+" min without Wi-Fi clients)"
+],
+[
+"分钟空闲自动休眠",
+" min idle auto-sleep"
+],
+[
+"切换完成后系统将自动重连 5G 驻网拨号，期间蜂窝网络会短暂重连几秒钟。",
+"After switching, the system redials 5G automatically; cellular will reconnect for a few seconds."
+],
+[
+"切换屏幕主题失败",
+"Failed to switch screen theme"
+],
+[
+"切换语音总开关失败",
+"Failed to toggle voice"
+],
+[
+"初始化中",
+"Initializing"
+],
+[
+"删除 Profile 失败（请确认该 Profile 已处于停用状态）。",
+"Failed to delete Profile (make sure it is disabled)."
+],
+[
+"删除 Profile",
+"Delete Profile"
+],
+[
+"制式 / 方向",
+"RAT / Direction"
+],
+[
+"制式切换失败:",
+"Mode switch failed:"
+],
+[
+"制式切换失败",
+"Mode switch failed"
+],
+[
+"刷新列表",
+"Refresh List"
+],
+[
+"剪贴板内容为空",
+"Clipboard is empty"
+],
+[
+"加密安全头",
+"Security Header"
+],
+[
+"加密头",
+"Security Header"
+],
+[
+"十六进制 (HEX)",
+"Hex (HEX)"
+],
+[
+"协议层 / 信道",
+"Layer / Channel"
+],
+[
+"协议层",
+"Layer"
+],
+[
+"卡片 EID（默认遮蔽防泄漏）",
+"Card EID (masked by default)"
+],
+[
+"卡片内置签名根证书公钥 (Signing CI PKIDs)",
+"Signing CI PKIDs"
+],
+[
+"卡片内置验签根证书公钥 (Verification CI PKIDs · 决定该卡硬件支持哪些发卡体系)",
+"Verification CI PKIDs (determine which issuer ecosystems the card supports)"
+],
+[
+"卡片正在准备安装环境…",
+"Card is preparing installation…"
+],
+[
+"卡片正在校验 SM-DP+ 服务器签名…",
+"Card is verifying SM-DP+ signature…"
+],
+[
+"即将从 eUICC 芯片永久擦除「",
+"About to permanently erase \""
+],
+[
+"即将停用 Profile「",
+"About to disable Profile \""
+],
+[
+"即将启用 Profile「",
+"About to enable Profile \""
+],
+[
+"即将锁定至",
+"About to lock to"
+],
+[
+"原始名：",
+"Original name: "
+],
+[
+"参数不合法：",
+"Invalid parameter: "
+],
+[
+"参数无效",
+"Invalid parameter"
+],
+[
+"发射功率须在 8~26 dBm 之间",
+"TX power must be 8–26 dBm"
+],
+[
+"同步待发通知",
+"Sync Pending Notifications"
+],
+[
+"同步通知 (",
+"Sync notifications ("
+],
+[
+"同频段 (",
+"Same band ("
+],
+[
+"后台正在执行另一项 eUICC 读写任务，请稍候完成后再试。",
+"Another eUICC task is running; retry when it finishes."
+],
+[
+"后台运行中",
+"Running in background"
+],
+[
+"向发卡运营商 SM-DP+ 回报待处理的安装/启用/删除通知，释放激活码重下额度",
+"Report pending install/enable/delete notifications to the issuer's SM-DP+ to free re-download quota"
+],
+[
+"启用 Profile 失败，请刷新列表后重试。",
+"Failed to enable Profile; refresh the list and retry."
+],
+[
+"启用",
+"Enable"
+],
+[
+"周边可用运营商 (MCC / MNC)",
+"Nearby Operators (MCC / MNC)"
+],
+[
+"固件版本 / RSP 规范",
+"Firmware / RSP Spec"
+],
+[
+"基带 AT 端口无响应",
+"Modem AT port not responding"
+],
+[
+"处理中...",
+"Processing..."
+],
+[
+"处理中…",
+"Processing…"
+],
+[
+"处理器",
+"CPU"
+],
+[
+"备注名称已写入 eUICC 芯片",
+"Nickname written to eUICC"
+],
+[
+"备注",
+"Nickname"
+],
+[
+"复制内容",
+"Copy Content"
+],
+[
+"复制卡号",
+"Copy ICCID"
+],
+[
+"复制失败，请手动选中复制",
+"Copy failed; select and copy manually"
+],
+[
+"复制失败，请长按手动复制",
+"Copy failed; long-press to copy"
+],
+[
+"复制验证码",
+"Copy OTP"
+],
+[
+"外插 eSIM 写卡管理",
+"External eSIM Card Manager"
+],
+[
+"外插 eSIM 写卡",
+"eSIM Card Writer (External)"
+],
+[
+"外插卡槽当前为普通实体 SIM 卡，插入支持 eUICC 的实体写卡并点击右上角「刷新列表」后即可查看卡内 Profile。",
+"Slot 1 has a regular SIM; insert a writable eUICC card and click \"Refresh List\" at top right to view its Profiles."
+],
+[
+"外插卡槽未插卡",
+"No card in Slot 1"
+],
+[
+"外插实体卡槽未检测到 SIM 卡，请先插入可写卡的实体 eUICC（如 9eSIM / 5ber / eSTK.me / Xesim）。",
+"No SIM detected in Slot 1; insert a writable eUICC card (e.g. 9eSIM / 5ber / eSTK.me / Xesim)."
+],
+[
+"完整原始 ZLOG 记录 (",
+"Full raw ZLOG record ("
+],
+[
+"实时信令分析",
+"Live Signaling"
+],
+[
+"实时空口信令抓取运行中",
+"Live air-interface signaling capture running"
+],
+[
+"实时邻区测量已暂停",
+"Live neighbor measurement paused"
+],
+[
+"密码长度须为 8~63 位字符",
+"Password must be 8–63 characters"
+],
+[
+"导入二维码图片",
+"Import QR Image"
+],
+[
+"导出 JSONL",
+"Export JSONL"
+],
+[
+"导出失败 (HTTP",
+"Export failed (HTTP"
+],
+[
+"导出失败",
+"Export failed"
+],
+[
+"导出",
+"Export"
+],
+[
+"将清空 /tmp/u60-signaling.jsonl 中的当前捕获数据，不影响蜂窝连接。建议先导出需留存的记录。",
+"This clears captured data in /tmp/u60-signaling.jsonl without affecting cellular. Export records you want to keep first."
+],
+[
+"小区 (PCI",
+"cell (PCI"
+],
+[
+"小区锁定异常：",
+"Cell lock error: "
+],
+[
+"就绪 · 点击右侧「开始抓取」采集空口信令",
+"Ready · click \"Start Capture\" to collect air-interface signaling"
+],
+[
+"就绪 · 点击开始抓取",
+"Ready · tap Start Capture"
+],
+[
+"屏幕亮度已设为",
+"Screen brightness set to"
+],
+[
+"展开确认码 / IMEI 选填项 ▾",
+"Show confirmation code / IMEI options ▾"
+],
+[
+"已从剪贴板识别并填入激活码",
+"Activation code filled from clipboard"
+],
+[
+"已保存密码（留空保持不变）",
+"Saved password (leave blank to keep)"
+],
+[
+"已停止信令抓取",
+"Signaling capture stopped"
+],
+[
+"已删除联系人",
+"Contact deleted"
+],
+[
+"已刷新外插 eUICC 卡片状态",
+"External eUICC status refreshed"
+],
+[
+"已加密",
+"Encrypted"
+],
+[
+"已启动周边运营商扫描，请等待 15～45 秒...",
+"Operator scan started; wait 15–45 s..."
+],
+[
+"已复制到剪贴板",
+"Copied to clipboard"
+],
+[
+"已复制当前标签页内容",
+"Copied current tab"
+],
+[
+"已复制当前内容",
+"Copied"
+],
+[
+"已安装 Profile 列表",
+"Installed Profiles"
+],
+[
+"已完成！",
+"Done!"
+],
+[
+"已导出信令文件",
+"Signaling file exported"
+],
+[
+"已应用 APN [",
+"Applied APN ["
+],
+[
+"已开始实时抓取空口 RRC / NAS 信令",
+"Started live RRC / NAS signaling capture"
+],
+[
+"已手动停止抓取",
+"Capture stopped manually"
+],
+[
+"已手动停止",
+"Stopped manually"
+],
+[
+"已指定",
+"Specified"
+],
+[
+"已捕获",
+"Captured"
+],
+[
+"已解析 QSH 测量帧",
+"QSH frames parsed"
+],
+[
+"已触发 JSONL 导出",
+"JSONL export started"
+],
+[
+"已设置",
+"Set"
+],
+[
+"已输入",
+"Typed"
+],
+[
+"已达到设定抓取时长",
+"Capture duration reached"
+],
+[
+"已达到设定记录上限",
+"Record limit reached"
+],
+[
+"已达记录上限",
+"Record limit reached"
+],
+[
+"已达设定时长",
+"Duration reached"
+],
+[
+"已锁 LTE PCI",
+"Locked LTE PCI"
+],
+[
+"已锁 NR PCI",
+"Locked NR PCI"
+],
+[
+"已锁定小区",
+"Locked cell"
+],
+[
+"已锁定",
+"Locked"
+],
+[
+"已驻留",
+"Camped"
+],
+[
+"带宽",
+"Bandwidth"
+],
+[
+"并自动重拨...",
+" and redialing..."
+],
+[
+"并验证驻留...",
+" and verifying camping..."
+],
+[
+"广电 cbnet",
+"CBN cbnet"
+],
+[
+"应用 APN 与承载配置",
+"Apply APN & Bearer"
+],
+[
+"开始抓取",
+"Start Capture"
+],
+[
+"张配置",
+" profiles"
+],
+[
+"当前 eUICC 芯片内尚无已安装的 Profile，可在下方输入激活码下载第一张 eSIM 配置。",
+"No Profiles installed on this eUICC yet; enter an activation code below to download your first eSIM."
+],
+[
+"当前为普通实体 SIM 卡",
+"Regular physical SIM"
+],
+[
+"当前写卡下载出口",
+"Current download egress"
+],
+[
+"当前外插卡槽插入的是普通实体 SIM 卡（无 ISD-R eUICC 应用）。插入支持 SGP.22 的可插拔实体写卡即可在此管理与下载 eSIM。",
+"Slot 1 holds a regular SIM (no ISD-R eUICC applet). Insert an SGP.22 removable eUICC to manage and download eSIMs here."
+],
+[
+"当前已启用 4G LTE 物理小区锁定：PCI",
+"4G LTE cell lock active: PCI"
+],
+[
+"当前已启用 5G NR 物理小区锁定：PCI",
+"5G NR cell lock active: PCI"
+],
+[
+"当前已锁定 4G LTE 物理小区：PCI",
+"Locked 4G LTE cell: PCI"
+],
+[
+"当前已锁定 5G NR 物理小区：PCI",
+"Locked 5G NR cell: PCI"
+],
+[
+"当前未驻留蜂窝小区 · 支持离线回放已抓取信令",
+"Not camped on a cell · captured signaling can still be replayed"
+],
+[
+"当前正在执行扫描或选网操作，请稍候完成后再试",
+"A scan or network selection is running; retry when it finishes"
+],
+[
+"当前正在驻留/聚合频段",
+"Bands camped / aggregated"
+],
+[
+"当前没有可导出的信令记录",
+"No signaling records to export"
+],
+[
+"当前筛选条件下无匹配信令，请调整筛选器或搜索关键字。",
+"No signaling matches the filters; adjust filters or search."
+],
+[
+"当前筛选条件下暂无匹配信令",
+"No signaling matches the filters"
+],
+[
+"当前筛选第",
+"Filtered #"
+],
+[
+"当前网络未分配 IPv6",
+"No IPv6 assigned by network"
+],
+[
+"当前驻留：",
+"Camped: "
+],
+[
+"待检测 / 暂不可用",
+"Pending / unavailable"
+],
+[
+"快捷预设：",
+"Presets: "
+],
+[
+"恒宝股份 (Hengbao)",
+"Hengbao"
+],
+[
+"恢复自动选网",
+"Restore Auto Select"
+],
+[
+"恢复默认自动双栈",
+"Restore Auto Dual-stack"
+],
+[
+"所选 SM-DP+ 根证书组无效。",
+"Selected SM-DP+ root CA set is invalid."
+],
+[
+"手动指定模式下请填写接入点名称 (APN)，或切换回自动默认",
+"Enter an APN in manual mode, or switch back to auto default"
+],
+[
+"手动指定自定义 APN",
+"Manual custom APN"
+],
+[
+"手动锁网",
+"Manual Lock"
+],
+[
+"扫描周边运营商",
+"Scan Operators"
+],
+[
+"扫描完成，未发现可用的运营商网络。",
+"Scan complete; no operators found."
+],
+[
+"抓取中 ·",
+"Capturing ·"
+],
+[
+"抓取已结束",
+"Capture finished"
+],
+[
+"抓取时长",
+"Capture Duration"
+],
+[
+"抓取进程已退出",
+"Capture process exited"
+],
+[
+"持续抓取",
+"Continuous"
+],
+[
+"捕获时间",
+"Captured At"
+],
+[
+"接入点名称 (APN)",
+"Access Point Name (APN)"
+],
+[
+"接口",
+"Interface"
+],
+[
+"提示：下载完成后默认处于「未启用」安全态，确认无误后在上方列表点击「启用」即可切换驻网。",
+"Tip: new Profiles stay \"disabled\" after download; click \"Enable\" in the list above to switch."
+],
+[
+"搜寻网络",
+"Searching"
+],
+[
+"搜索当前解码内容…",
+"Search decoded content…"
+],
+[
+"搜索消息名称、信道、PCI、ARFCN、QXDM 时间戳…",
+"Search message, channel, PCI, ARFCN, QXDM timestamp…"
+],
+[
+"搜索消息名称、信道、PCI、频点…",
+"Search message, channel, PCI, ARFCN…"
+],
+[
+"操作未成功（错误码：",
+"Operation failed (code: "
+],
+[
+"支持双路 2×2 DBS/SBS 并发运行：可选",
+"Supports dual 2×2 DBS/SBS concurrency: choose"
+],
+[
+"支持直接导入二维码图片（浏览器本地 jsQR 解析不上传）或粘贴 LPA:1$域名$匹配码；激活码仅通过受保护标准输入传给本地 lpac，不会出现在进程命令行或日志中。",
+"Import a QR image (decoded locally by jsQR, never uploaded) or paste LPA:1$domain$matching-id; the code is passed to the local lpac via protected stdin, never in command lines or logs."
+],
+[
+"收到来自",
+"From"
+],
+[
+"收起芯片与 CI 详情 ▴",
+"Hide chip & CI details ▴"
+],
+[
+"收起选填参数 ▴",
+"Hide optional fields ▴"
+],
+[
+"文本",
+"Text"
+],
+[
+"新无线参数未能启动 AP，已自动回退到上一份可用配置",
+"New Wi-Fi settings failed to start the AP; rolled back to the last working config"
+],
+[
+"方向",
+"Direction"
+],
+[
+"无匹配",
+"No match"
+],
+[
+"无卡",
+"No SIM"
+],
+[
+"无密码可留空",
+"Leave blank if none"
+],
+[
+"无数据",
+"No data"
+],
+[
+"无服务",
+"No service"
+],
+[
+"无法启动后台写卡任务，请稍后重试。",
+"Could not start the card task; retry later."
+],
+[
+"无法启动运营商选网操作",
+"Could not start network selection"
+],
+[
+"无法打开外插卡槽 eUICC 逻辑通道，请确认卡片接触良好且未被其他程序占用。",
+"Could not open the eUICC logical channel in Slot 1; check the card contact and that no other program is using it."
+],
+[
+"无法连接 SM-DP+ 发卡服务器，请检查当前网络连接或代理分流规则。",
+"Cannot reach the SM-DP+ server; check the connection or proxy rules."
+],
+[
+"无确认码请留空（仅部分发卡商单独提供）",
+"Leave blank if none (only some issuers provide one)"
+],
+[
+"无线电法规国家/地区代码 (Country Code · 当前生效:",
+"Regulatory Country Code (active:"
+],
+[
+"无记录",
+"No records"
+],
+[
+"无连接 / 不支持 IPv6",
+"No connection / IPv6 unsupported"
+],
+[
+"无鉴权 (NONE · 常规手机卡)",
+"None (regular SIM)"
+],
+[
+"日志码 / PDU ID",
+"Log Code / PDU ID"
+],
+[
+"日结算）",
+" billing day)"
+],
+[
+"显示激活码",
+"Show Code"
+],
+[
+"暂无信令记录。选择抓取时长后点击「开始抓取」，切换飞行模式、重拨或锁小区即可观察完整 RRC/NAS 建链交互。",
+"No signaling yet. Choose a duration and click \"Start Capture\"; toggle airplane mode, redial or lock a cell to observe the full RRC/NAS setup."
+],
+[
+"暂无信令记录，选择时长后点「开始抓取」即可实时捕获 4G/5G RRC 与 NAS 信令",
+"No signaling yet; choose a duration and tap \"Start Capture\" to capture 4G/5G RRC & NAS live"
+],
+[
+"暂无可导出的信令数据",
+"No signaling data to export"
+],
+[
+"暂无可读解码文本",
+"No readable decoded text"
+],
+[
+"暂无结构化解码树，请切换至 HEX 或 JSON 查看原始字节。",
+"No decode tree; switch to HEX or JSON to view raw bytes."
+],
+[
+"暂无结构化解码树，请切换至十六进制或 JSON 页签查看原始字节。",
+"No decode tree; switch to the Hex or JSON tab to view raw bytes."
+],
+[
+"暂未读取到外插 eUICC 芯片数据。",
+"No external eUICC data read yet."
+],
+[
+"暂未驻留",
+"Not camped"
+],
+[
+"最多 2000 条",
+"Up to 2000"
+],
+[
+"最多 500 条",
+"Up to 500"
+],
+[
+"最多 5000 条",
+"Up to 5000"
+],
+[
+"未安装 Python/pycrate 解码运行时；原始信令、JSON 与 HEX 仍可查看。",
+"Python/pycrate decoder not installed; raw signaling, JSON and HEX are still available."
+],
+[
+"未插卡",
+"No SIM"
+],
+[
+"未检测到 Python/pycrate · 仍支持查看原始信令与 HEX",
+"Python/pycrate not found · raw signaling & HEX still available"
+],
+[
+"未注册",
+"Not registered"
+],
+[
+"未知厂商",
+"Unknown vendor"
+],
+[
+"未能从图片中识别出清晰的 eSIM 二维码",
+"No clear eSIM QR code found in the image"
+],
+[
+"未预置",
+"Not preset"
+],
+[
+"本周期已用流量（每月",
+"Usage this cycle (day "
+],
+[
+"条 · 全部已读",
+" · all read"
+],
+[
+"条 · 原始",
+" · raw"
+],
+[
+"条 · 命中",
+" · matched"
+],
+[
+"条信令  ·  原始载荷",
+" messages  ·  raw payload"
+],
+[
+"条未读)",
+" unread)"
+],
+[
+"条未读",
+" unread"
+],
+[
+"条留言",
+" messages"
+],
+[
+"条（总计",
+" (total"
+],
+[
+"条）",
+")"
+],
+[
+"查询超时 / 无连接",
+"Query timeout / no connection"
+],
+[
+"查询超时",
+"Query timeout"
+],
+[
+"模式)",
+" mode)"
+],
+[
+"正在下载加密 Profile 安装包…",
+"Downloading encrypted Profile package…"
+],
+[
+"正在与 eUICC 芯片或 SM-DP+ 服务器通信，请勿拔出 SIM 卡…",
+"Talking to the eUICC / SM-DP+; do not remove the SIM…"
+],
+[
+"正在从 eUICC 芯片删除 Profile…",
+"Deleting Profile from eUICC…"
+],
+[
+"正在从 eUICC 芯片擦除 Profile…",
+"Erasing Profile from eUICC…"
+],
+[
+"正在保存 APN 与 PDP 承载配置并重拨蜂窝网络...",
+"Saving APN & PDP bearer and redialing..."
+],
+[
+"正在停用当前 Profile…",
+"Disabling current Profile…"
+],
+[
+"正在全频段扫描",
+"Scanning all bands"
+],
+[
+"正在切换至",
+"Switching to"
+],
+[
+"正在加载 3GPP RRC/NAS 协议表…",
+"Loading 3GPP RRC/NAS tables…"
+],
+[
+"正在加载协议表…",
+"Loading protocol tables…"
+],
+[
+"正在向 SM-DP+ 同步全部待发通知…",
+"Syncing all pending notifications to SM-DP+…"
+],
+[
+"正在向 SM-DP+ 同步待发通知…",
+"Syncing pending notifications to SM-DP+…"
+],
+[
+"正在向 SM-DP+ 提交终端认证…",
+"Submitting device authentication to SM-DP+…"
+],
+[
+"正在向发卡端同步删除通知（释放额度）…",
+"Sending delete notification to issuer (frees quota)…"
+],
+[
+"正在向发卡端回报安装完成通知…",
+"Reporting install completion to issuer…"
+],
+[
+"正在启动后台读写任务…",
+"Starting background card task…"
+],
+[
+"正在启用 Profile 并刷新 SIM 卡会话…",
+"Enabling Profile and refreshing SIM session…"
+],
+[
+"正在启用 Profile 并刷新驻网…",
+"Enabling Profile and re-registering…"
+],
+[
+"正在唤醒 pycrate 解码引擎并解析 3GPP ASN.1 / NAS 协议（首次约需 5~10 秒）…",
+"Waking pycrate decoder and parsing 3GPP ASN.1 / NAS (first run ~5–10 s)…"
+],
+[
+"正在唤醒 pycrate 解码引擎解析 3GPP ASN.1 / NAS（首次约 5~10 秒）...",
+"Waking pycrate decoder for 3GPP ASN.1 / NAS (first run ~5–10 s)..."
+],
+[
+"正在实时监听 SDX75 空口 RRC / NAS 信令（切换网络制式、开关飞行模式或重拨可立即触发建链信令）...",
+"Listening to SDX75 RRC / NAS signaling live (switch RAT, toggle airplane mode or redial to trigger setup signaling)..."
+],
+[
+"正在将 Profile 写入 eUICC 芯片（请勿拔卡）…",
+"Writing Profile to eUICC (do not remove the card)…"
+],
+[
+"正在恢复自动选网模式...",
+"Restoring automatic network selection..."
+],
+[
+"正在恢复默认自动 APN 与 IPv4/IPv6 双栈承载...",
+"Restoring auto APN with IPv4/IPv6 dual-stack..."
+],
+[
+"正在执行全频段扫描（约 12 秒）...",
+"Running full-band scan (~12 s)..."
+],
+[
+"正在排队启动任务…",
+"Queuing task…"
+],
+[
+"正在检测 pycrate 解码引擎…",
+"Checking pycrate decoder…"
+],
+[
+"正在浏览器本地离线解析二维码图片…",
+"Decoding QR image locally in browser…"
+],
+[
+"正在确认驻网…",
+"Confirming registration…"
+],
+[
+"正在识别 SIM 卡",
+"Detecting SIM"
+],
+[
+"正在读取常驻解码结果...",
+"Reading cached decode results..."
+],
+[
+"正在读取常驻解码结果…",
+"Reading cached decode results…"
+],
+[
+"正在读取当前服务小区参数…",
+"Reading serving cell parameters…"
+],
+[
+"正在读取抓取状态…",
+"Reading capture status…"
+],
+[
+"正在连接 SM-DP+ 服务器握手…",
+"Handshaking with SM-DP+…"
+],
+[
+"正在连接卡片与 SM-DP+ 服务器握手…",
+"Connecting card and handshaking with SM-DP+…"
+],
+[
+"正在连接卡片与 SM-DP+ 服务器…",
+"Connecting card and SM-DP+…"
+],
+[
+"正在锁定运营商",
+"Locking operator"
+],
+[
+"注册状态",
+"Registration"
+],
+[
+"注意：当前外插卡槽处于激活状态，停用后蜂窝移动网络将立即断开，请确认您正在通过 USB 或 Wi-Fi 局域网访问后台。",
+"Note: Slot 1 is active; disabling will drop cellular immediately. Make sure you're connected via USB or Wi-Fi LAN."
+],
+[
+"泰尔 eSIM Root CA (CIITC)",
+"CIITC eSIM Root CA"
+],
+[
+"测试通知发送成功",
+"Test notification sent"
+],
+[
+"测速源",
+"Speed test source"
+],
+[
+"测速节点",
+"Speed test node"
+],
+[
+"浏览器未授权读取剪贴板，请在输入框内手动粘贴 (Ctrl+V / 长按粘贴)",
+"Clipboard access denied; paste manually in the box (Ctrl+V / long-press)"
+],
+[
+"消息名称",
+"Message"
+],
+[
+"清空失败:",
+"Clear failed:"
+],
+[
+"清空记录",
+"Clear Records"
+],
+[
+"清空",
+"Clear"
+],
+[
+"激活码或参数格式无效，请检查是否形如 LPA:1$服务器域名$匹配码。",
+"Invalid activation code; it should look like LPA:1$server$matching-id."
+],
+[
+"点击 ICCID 可显示或隐藏完整卡号 · 删除前需先停用对应 Profile",
+"Click an ICCID to show/hide it · disable a Profile before deleting"
+],
+[
+"点击启用或禁用",
+"Click to toggle"
+],
+[
+"点击显示完整 ICCID",
+"Click to show full ICCID"
+],
+[
+"点击隐藏完整 ICCID",
+"Click to hide full ICCID"
+],
+[
+"物理卡槽 1 ·",
+"Slot 1 ·"
+],
+[
+"物联卡 cmiot",
+"IoT cmiot"
+],
+[
+"用于国际/港澳台漫游或边境多网覆盖场景下手动扫描并指定驻留运营商；若所选运营商拒绝注册，基带将自动回滚恢复原网络配置。",
+"For roaming or border areas: scan and pick the operator to camp on; if it rejects registration the modem rolls back automatically."
+],
+[
+"用户名或密码错误",
+"Wrong username or password"
+],
+[
+"电信 ctnet",
+"China Telecom ctnet"
+],
+[
+"登录尝试过于频繁，请 1 分钟后再试",
+"Too many login attempts; try again in 1 minute"
+],
+[
+"登录已过期，请重新登录",
+"Session expired; please log in again"
+],
+[
+"的留言，可随时中途接起转为真人通话",
+"'s message; you can pick up anytime"
+],
+[
+"目标 SIM 卡未在位或基带拒绝切换",
+"Target SIM absent or switch rejected by modem"
+],
+[
+"知道了",
+"Got it"
+],
+[
+"短信发送失败 (QMI 错误码",
+"SMS send failed (QMI error"
+],
+[
+"短信已成功发送至",
+"SMS sent to"
+],
+[
+"确认停用当前 Profile？",
+"Disable the current Profile?"
+],
+[
+"确认停用",
+"Confirm Disable"
+],
+[
+"确认切换并启用该 Profile？",
+"Switch to and enable this Profile?"
+],
+[
+"确认永久删除该 eSIM Profile？",
+"Permanently delete this eSIM Profile?"
+],
+[
+"确认永久删除",
+"Delete Permanently"
+],
+[
+"确认清空已捕获信令记录？",
+"Clear captured signaling records?"
+],
+[
+"确认清空当前已捕获的信令记录？",
+"Clear the captured signaling records?"
+],
+[
+"确认清空",
+"Confirm Clear"
+],
+[
+"确认码 (Confirmation Code · 选填)",
+"Confirmation Code (optional)"
+],
+[
+"确认",
+"Confirm"
+],
+[
+"移动 cmnet",
+"China Mobile cmnet"
+],
+[
+"立即启用",
+"Enable Now"
+],
+[
+"等待检测外插 eUICC 芯片",
+"Waiting for external eUICC"
+],
+[
+"筛选频段 (如 n78 / B3)、PCI 或 ARFCN…",
+"Filter band (e.g. n78 / B3), PCI or ARFCN…"
+],
+[
+"米哈游 CDN (默认)",
+"miHoYo CDN (default)"
+],
+[
+"米哈游 CDN",
+"miHoYo CDN"
+],
+[
+"粘贴激活码，例如 LPA:1$rsp.truphone.com$MATCHING-ID",
+"Paste code, e.g. LPA:1$rsp.truphone.com$MATCHING-ID"
+],
+[
+"终端",
+"Clients"
+],
+[
+"绝大多数运营商的 eSIM 二维码/激活码仅限单次下载，删除后若未重新申请新码将无法恢复！删除成功后系统会自动尝试向 SM-DP+ 同步删除通知。",
+"Most eSIM codes can be downloaded only once; a deleted Profile cannot be restored without a new code! After deleting, the system tries to notify the SM-DP+."
+],
+[
+"网络制式已更新为",
+"Network mode updated to"
+],
+[
+"联通 3gnet",
+"China Unicom 3gnet"
+],
+[
+"腾讯云 CDN",
+"Tencent Cloud CDN"
+],
+[
+"腾讯云高速源",
+"Tencent Cloud mirror"
+],
+[
+"自动匹配当前运营商默认 APN",
+"Auto-match carrier default APN"
+],
+[
+"自动路由",
+"Auto Route"
+],
+[
+"自动选网",
+"Auto Select"
+],
+[
+"自动默认 (随 SIM 卡匹配)",
+"Auto default (per SIM)"
+],
+[
+"自动默认 (随卡匹配)",
+"Auto default (per SIM)"
+],
+[
+"自动默认",
+"Auto default"
+],
+[
+"自定义主题 #",
+"Custom Theme #"
+],
+[
+"自定义主题",
+"Custom Theme"
+],
+[
+"芯片与 CI 详情 ▾",
+"Chip & CI details ▾"
+],
+[
+"芯片剩余空间 (NVM)",
+"Free NVM"
+],
+[
+"芯片方案商（依 EID 目录）",
+"Chip vendor (by EID registry)"
+],
+[
+"蜂窝网络直连",
+"Cellular direct"
+],
+[
+"解码器休眠",
+"Decoder asleep"
+],
+[
+"解码器未返回有效结果；已保留原始信令。",
+"Decoder returned no result; raw signaling kept."
+],
+[
+"解码器闲置休眠",
+"Decoder idle-sleeping"
+],
+[
+"解码引擎待命 · 点击详情自动唤醒",
+"Decoder standby · opens on detail view"
+],
+[
+"解码引擎待命",
+"Decoder standby"
+],
+[
+"解码文本",
+"Decoded Text"
+],
+[
+"解码树",
+"Decode Tree"
+],
+[
+"解码预热中…",
+"Warming up decoder…"
+],
+[
+"记录 #",
+"Record #"
+],
+[
+"记录上限",
+"Record Limit"
+],
+[
+"记录已清空",
+"Records cleared"
+],
+[
+"设备上缺少对应的根证书文件，请检查 /usr/share/u60-euicc/trust。",
+"Root CA file missing on device; check /usr/share/u60-euicc/trust."
+],
+[
+"识别到的二维码不是有效的 eSIM LPA:1$ 激活码",
+"The QR code is not a valid eSIM LPA:1$ code"
+],
+[
+"识卡中",
+"Detecting SIM"
+],
+[
+"该信令包含加密或未完全解码字段，原始字节已完整保留。",
+"This message has encrypted or partially decoded fields; raw bytes are kept."
+],
+[
+"该信令包含未完全解码字段，原始字节已完整保留。",
+"This message has partially decoded fields; raw bytes are kept."
+],
+[
+"该激活码要求提供「确认码 (Confirmation Code)」，请展开下方高级选填项填入后重试。",
+"This code requires a Confirmation Code; expand the optional fields below and retry."
+],
+[
+"该策略组暂无可测速节点",
+"No testable nodes in this group"
+],
+[
+"详情",
+"Details"
+],
+[
+"语音信箱正在答录",
+"Voicemail is recording"
+],
+[
+"说明：通过高通 SDX75 基带 ZTE QMI zlog 实时捕获 4G/5G RRC 与 NAS 信令。原始字节先落盘至 /tmp/u60-signaling.jsonl，再由常驻 pycrate 引擎解码并缓存；加密 NAS 自动解析外层 3GPP 安全头（MAC / SQN）并保留原始报文。",
+"Note: 4G/5G RRC & NAS signaling is captured live via the SDX75 ZTE QMI zlog. Raw bytes go to /tmp/u60-signaling.jsonl, then the resident pycrate engine decodes and caches them; encrypted NAS shows the outer 3GPP security header (MAC / SQN) and keeps the raw message."
+],
+[
+"请先停止抓取再清空",
+"Stop capture before clearing"
+],
+[
+"请先点击「扫描周边运营商」获取可用基站列表",
+"Click \"Scan Operators\" first to get the list"
+],
+[
+"请先登录管理后台",
+"Please log in first"
+],
+[
+"请先输入或粘贴 eSIM 激活码（LPA:1$...）",
+"Enter or paste an eSIM activation code (LPA:1$...)"
+],
+[
+"请在输入框内直接粘贴激活码",
+"Paste the activation code into the box"
+],
+[
+"请手动复制",
+"Please copy manually"
+],
+[
+"请求发送失败：",
+"Request failed: "
+],
+[
+"请选择 8 MiB 以内的 PNG、JPEG 或 WebP 图片文件",
+"Choose a PNG, JPEG or WebP image up to 8 MiB"
+],
+[
+"请选择目标运营商（共扫到",
+"Choose an operator (found "
+],
+[
+"读写任务进行中",
+"Card task running"
+],
+[
+"读写卡片或连接 SM-DP+ 超时，请检查网络连通性后刷新列表确认状态。",
+"Card or SM-DP+ operation timed out; check connectivity and refresh the list."
+],
+[
+"读取 eUICC 挑战值与证书信息…",
+"Reading eUICC challenge & certificates…"
+],
+[
+"读取信令详情失败：",
+"Failed to load signaling detail: "
+],
+[
+"读取信令详情失败",
+"Failed to load signaling detail"
+],
+[
+"读取卡片默认 SM-DP+ 地址…",
+"Reading card default SM-DP+ address…"
+],
+[
+"读取完整 EID 失败",
+"Failed to read full EID"
+],
+[
+"读取详情异常",
+"Failed to load details"
+],
+[
+"载波信息",
+"Carrier Info"
+],
+[
+"辅载波",
+"SCC"
+],
+[
+"输入自定义备注名称（留空则恢复默认名称）",
+"Enter a nickname (blank restores the default)"
+],
+[
+"运营商基站扫描未成功，请确认未开启飞行模式后重试。",
+"Operator scan failed; make sure airplane mode is off and retry."
+],
+[
+"运营商搜索与手动锁定 (PLMN)",
+"Operator Search & Manual Lock (PLMN)"
+],
+[
+"运营商：",
+"Operator: "
+],
+[
+"运行中 · 接口",
+"Running · interface"
+],
+[
+"连接态下基站默认仅测量当前频段；点击「全频段扫描」可主动遍历周边 4G / 5G 全频段载波并在完成后自动恢复原制式（结果保留 10 分钟）。",
+"While connected the cell only measures the current band; click \"Full-band Scan\" to sweep all nearby 4G / 5G carriers and restore the original mode afterwards (results kept 10 min)."
+],
+[
+"适用仅使用标准公网 HTTPS 证书的专网或测试 SM-DP+ 服务器",
+"For private or test SM-DP+ servers using public HTTPS certificates"
+],
+[
+"适用绝大多数海外漫游卡、RedteaGO、ClubSim、Airalo 等标准商用 eSIM",
+"For most travel eSIMs such as RedteaGO, ClubSim, Airalo"
+],
+[
+"适用采用 Entrust SGP.22 Root CI 签发的部分海外运营商 Profile",
+"For overseas carrier Profiles signed by the Entrust SGP.22 Root CI"
+],
+[
+"选填的 IMEI 必须为 14～16 位数字",
+"Optional IMEI must be 14–16 digits"
+],
+[
+"选填的 IMEI 需为 14～16 位纯数字。",
+"Optional IMEI must be 14–16 digits."
+],
+[
+"选择运营商邮件或截图中的 PNG / JPEG / WebP 二维码图片，由浏览器本地 jsQR 离线解码填入（图片不上传服务器）",
+"Choose a PNG / JPEG / WebP QR image from your carrier email or a screenshot; decoded locally by jsQR (never uploaded)"
+],
+[
+"通话",
+"Calls"
+],
+[
+"通过高通 QMI UIM 逻辑通道直连外插实体卡槽 (Slot 1)，内置 LPAC 2.3.0 与 OpenSSL 3 证书链校验（仅针对可插拔实体写卡，不触碰主板焊接贴片卡）。",
+"Talks to the physical Slot 1 via a Qualcomm QMI UIM logical channel, with built-in LPAC 2.3.0 and OpenSSL 3 chain validation (removable eUICC cards only; the soldered eSIM is never touched)."
+],
+[
+"邻区信号与信令",
+"Neighbor Cells & Signaling"
+],
+[
+"邻区测量已暂停，点击右上角「启动测量」恢复实时采集。",
+"Neighbor measurement paused; click \"Start\" at top right to resume."
+],
+[
+"鉴权密码 (Password)",
+"Password"
+],
+[
+"鉴权用户名 (Username)",
+"Username"
+],
+[
+"锁定所选运营商",
+"Lock Selected Operator"
+],
+[
+"长度",
+"Length"
+],
+[
+"闲置自动停止",
+"Auto-stop when idle"
+],
+[
+"隐藏激活码",
+"Hide Code"
+],
+[
+"页面长时间关闭已自动停止",
+"Stopped automatically after the page was closed"
+],
+[
+"频宽；无线中继开启期间本机热点以单频段运行。",
+" width; while the repeater is on, the hotspot runs on a single band."
+],
+[
+"频段 SSID 长度需为 1–32 个字符",
+" band SSID must be 1–32 characters"
+],
+[
+"频段已设为",
+"Band set to"
+],
+[
+"频段无线密码长度至少为 8 位字符",
+" band password must be at least 8 characters"
+],
+[
+"飞行",
+"Airplane"
+],
+[
+"默认 SM-DP+ / Root SM-DS",
+"Default SM-DP+ / Root SM-DS"
+],
+[
+"默认留空（仅强制校验终端 IMEI 的运营商需填 15 位数字）",
+"Leave blank (only carriers that verify IMEI need 15 digits)"
+],
+[
+"默认选中 · 节点",
+"Default · node"
+],
+[
+"（当前启用：",
+"(active: "
+],
+[
+"（频点",
+"(ARFCN"
+],
+[
+"），原启用配置将自动切换为未启用。",
+"); the previously active one will be disabled."
+],
+[
+"，或单独启用 6 GHz 运行",
+", or run 6 GHz alone"
+],
+[
+"，正在等待网络注册...",
+", waiting for registration..."
+],
+[
+"💡 当前蜂窝上网使用的是「内置贴片卡」，您仍可直接利用当前网络为外插卡槽 (Slot 1) 中的空卡下载并写入 eSIM Profile；写卡完成后前往「SIM / 锁频锁小区」切回外插卡即可使用。",
+"💡 Cellular is using the built-in eSIM; you can still download an eSIM Profile into the blank card in Slot 1 over this connection, then switch to it under \"SIM / Band & Cell Lock\"."
+],
+[
+"小区",
+"Cell"
+],
+[
+"时长",
+"Duration"
+],
+[
+"时间",
+"Time"
+],
+[
+"尾号",
+"ending"
+],
+[
+"条",
+""
+],
+[
+"次",
+""
+],
+[
+"的",
+"'s"
+],
+[
+"共",
+"Total"
+],
+[
+"空",
+"Empty"
+],
+[
+"字节)",
+" bytes)"
+],
+[
+"字",
+" chars"
+],
+[
+"处",
+""
+],
+[
+"秒",
+"s"
+],
+[
+"内容",
+"Content"
+],
+[
+"当前",
+"Current"
+],
+[
+"已切换至",
+"Switched to "
+]
+]
