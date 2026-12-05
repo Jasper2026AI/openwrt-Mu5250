@@ -12,6 +12,8 @@ Applies:
   6. Mobile /u60/ trilingual switcher + collapsible/expandable OpenClash proxy groups
   7. OpenClash TPROXY table 354 fix (192.168.0.0/24 instead of /16 for Home VPN)
   8. In-place upgrade script fix (auto-detect 25.12 + unique build version directory)
+  9. SMS / user data is never translated (LuCI, /u60/ mobile console, LCD) and the
+     shared i18n-en-extra.json phrase table keeps English mode free of Chinese text
 """
 import os
 import re
@@ -89,6 +91,16 @@ def write_lmo(path: Path, mapping: dict):
         blob.extend(struct.pack(">IIII", kh, vh, off, vlen))
     blob.extend(struct.pack(">I", idx_off))
     path.write_bytes(bytes(blob))
+
+
+def load_en_extra():
+    """Shared zh-CN -> English phrase table (custom-u60/i18n-en-extra.json) used by the
+    LuCI views, the /u60/ mobile console and the LCD so English mode shows no Chinese."""
+    import json
+    f = CUSTOM_DIR / "i18n-en-extra.json"
+    if not f.is_file():
+        return []
+    return [(a, b) for a, b in json.loads(f.read_text(encoding="utf-8")) if a and a != b]
 
 
 # ---------------------------------------------------------------------------
@@ -180,6 +192,8 @@ def install_u60_i18n():
             ("蜂窝与基带", "Cellular & Modem"),
             ("蜂窝状态总览", "Cellular Overview"),
             ("邻区信号监测", "Neighbor Cells"),
+            ("邻区信号与信令", "Neighbor Cells & Signaling"),
+            ("外插 eSIM 写卡", "eSIM Card Writer (External)"),
             ("双卡网络与频段", "Dual-SIM & Bands"),
             ("网络制式与频段", "Network & Bands"),
             ("语音通话与 SIP", "Voice & SIP"),
@@ -250,6 +264,10 @@ def install_u60_i18n():
         "Cellular & Modem": "蜂窝与基带",
         "Cellular Overview": "蜂窝状态总览",
         "Neighbor Cells": "邻区信号监测",
+        "Neighbor Cells & Signaling": "邻区信号与信令",
+        "eSIM Card Writer (External)": "外插 eSIM 写卡",
+        "Hide ZTE routine power logs (zte_power)": "隐藏中兴例行电源状态 (zte_power)",
+        "Show current backup file list": "查看当前备份文件列表",
         "Dual-SIM & Bands": "双卡网络与频段",
         "Network & Bands": "网络制式与频段",
         "Voice & SIP": "语音通话与 SIP",
@@ -283,6 +301,10 @@ def install_u60_i18n():
         "Cellular & Modem": "行動網路與基頻",
         "Cellular Overview": "行動網路總覽",
         "Neighbor Cells": "鄰近基地台監測",
+        "Neighbor Cells & Signaling": "鄰近基地台與信令",
+        "eSIM Card Writer (External)": "外插 eSIM 寫卡",
+        "Hide ZTE routine power logs (zte_power)": "隱藏中興例行電源狀態 (zte_power)",
+        "Show current backup file list": "查看目前備份檔案清單",
         "Dual-SIM & Bands": "雙卡網路與頻段",
         "Network & Bands": "網路制式與頻段",
         "Voice & SIP": "語音通話與 SIP",
@@ -358,10 +380,11 @@ def install_u60_i18n():
             s = "".join(out_lines)
             # Also wrap multi-line dynamic text expressions in neighbors.js & voice.js
             if js_file.name == "neighbors.js":
-                s = s.replace(
-                    ": (isLive ? '实时邻区测量运行中（同频 / 异频 / 辅载波）' : '实时测量已暂停');",
-                    ": _u60t.tr(isLive ? '实时邻区测量运行中（同频 / 异频 / 辅载波）' : '实时测量已暂停');",
-                )
+                for _paused in ("实时测量已暂停", "实时邻区测量已暂停"):
+                    s = s.replace(
+                        ": (isLive ? '实时邻区测量运行中（同频 / 异频 / 辅载波）' : '" + _paused + "');",
+                        ": _u60t.tr(isLive ? '实时邻区测量运行中（同频 / 异频 / 辅载波）' : '" + _paused + "');",
+                    )
             elif js_file.name == "wifi.js":
                 s = s.replace(
                     "badge.textContent = bInfo.text;",
@@ -698,7 +721,7 @@ def patch_mobile_console():
           <section class="card">
             <div class="row-between" style="margin-bottom:10px;">
               <h3 class="sec-title" style="margin:0;">策略组：${esc(g.name)}</h3>
-              <button class="icon-btn oc-test-grp" data-nodes="${esc((g.all || []).join('||'))}">测试延迟</button>
+              <button class="icon-btn oc-test-grp" data-grp="${esc(g.name)}">测试延迟</button>
             </div>
             <div class="node-grid">
               ${(g.all || []).map(n => {
@@ -725,7 +748,7 @@ def patch_mobile_console():
                 <h3 class="sec-title" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.name)}</h3>
                 <span class="badge b-gray" style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;">${esc(g.now || '--')}</span>
               </div>
-              <button class="icon-btn oc-test-grp" data-nodes="${esc((g.all || []).join('||'))}" style="flex-shrink:0;">测试延迟</button>
+              <button class="icon-btn oc-test-grp" data-grp="${esc(g.name)}" style="flex-shrink:0;">测试延迟</button>
             </div>
             ${isOpen ? `<div class="node-grid">
               ${(g.all || []).map(n => {
@@ -843,6 +866,11 @@ def patch_mobile_console():
     s = s.replace(
         "const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };",
         "const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = window.U60I18N ? window.U60I18N.tr(String(v)) : v; };",
+    )
+    # upstream 7785c02: setTxt skips no-op writes
+    s = s.replace(
+        "const setTxt = (id, v) => { const e = document.getElementById(id); if (e && e.textContent !== v) e.textContent = v; };",
+        "const setTxt = (id, v) => { const e = document.getElementById(id); if (window.U60I18N) v = window.U60I18N.tr(String(v)); if (e && e.textContent !== v) e.textContent = v; };",
     )
     s = s.replace(
         "const setTxt = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };",
@@ -1737,6 +1765,13 @@ def _build_lcd_i18n_c() -> str:
         ("月", "/"),
         ("日", ""),
     ]
+    _have = {a for a, _ in en_pairs}
+    for a, b in load_en_extra():
+        if a not in _have and "%" not in a and "\\" not in a:
+            en_pairs.append((a, b))
+            _have.add(a)
+    _cq = lambda t: t.replace("\\", "\\\\").replace('"', '\\"')
+    en_pairs = [(_cq(a), _cq(b)) for a, b in en_pairs]
     en_pairs.sort(key=lambda kv: len(kv[0]), reverse=True)
     en_lines = ",\n".join(f'    {{ "{a}", "{b}" }}' for a, b in en_pairs)
 
@@ -1852,10 +1887,18 @@ static void apply_str_table(const char *in, char *out, size_t cap,
     out[oi] = '\\0';
 }}
 
+/* User data (SMS bodies, senders) must never be translated: callers wrap it in
+ * gfx_lang_raw(1) ... gfx_lang_raw(0). */
+static int g_lcd_raw = 0;
+void gfx_lang_raw(int on)
+{{
+    g_lcd_raw = on ? 1 : 0;
+}}
+
 static const char *gfx_lang_tr(const char *utf8, char *out, size_t cap)
 {{
     int lang = gfx_get_lang();
-    if (lang == 0 || !utf8 || !*utf8) return utf8;
+    if (lang == 0 || g_lcd_raw || !utf8 || !*utf8) return utf8;
     /* Keep literal language names untranslated */
     if (!strcmp(utf8, "简体中文") || !strcmp(utf8, "繁體中文") || !strcmp(utf8, "English") || !strcmp(utf8, "语言 / Language"))
         return utf8;
@@ -1887,6 +1930,19 @@ static const char *gfx_lang_tr(const char *utf8, char *out, size_t cap)
     out[oi] = '\\0';
     return out;
 }}
+
+/* Translate a UI label once (used to build mixed "label · raw user data" strings) */
+const char *gfx_tr(const char *utf8, char *out, size_t cap)
+{{
+    int saved = g_lcd_raw;
+    g_lcd_raw = 0;
+    const char *r = gfx_lang_tr(utf8, out, cap);
+    g_lcd_raw = saved;
+    if (r != out) {{
+        snprintf(out, cap, "%s", r ? r : "");
+    }}
+    return out;
+}}
 """
 
 
@@ -1897,7 +1953,7 @@ def patch_native_screen():
     if "gfx_get_lang" not in s:
         s = s.replace(
             "void gfx_fonts_close(void);",
-            "void gfx_fonts_close(void);\nint  gfx_get_lang(void);\nvoid gfx_set_lang(int lang);",
+            "void gfx_fonts_close(void);\nint  gfx_get_lang(void);\nvoid gfx_set_lang(int lang);\nvoid gfx_lang_raw(int on);\nconst char *gfx_tr(const char *utf8, char *out, size_t cap);",
             1,
         )
         gh.write_text(s, encoding="utf-8")
@@ -2428,6 +2484,244 @@ def patch_installer():
     print(f"[OK] Patched installer (A/B slots preserved, auto-detect 25.12, DEFAULT_BASE_URL={rel_url})")
 
 
+# ---------------------------------------------------------------------------
+# 9. SMS / user data is never translated + complete English coverage
+#    - Anything inside an element with translate="no" is left untouched by the
+#      LuCI (u60-tr.js) and mobile (/u60/i18n.js) translators; the LCD uses
+#      gfx_lang_raw(). SMS bodies, senders, drafts and push history are marked.
+#    - Extra zh->en phrases (i18n-en-extra.json) are merged into all three engines.
+# ---------------------------------------------------------------------------
+def _sub1(s, old, new, what):
+    assert old in s, f"Could not locate {what}"
+    return s.replace(old, new, 1)
+
+
+def patch_sms_raw_and_i18n():
+    import json
+    extra = load_en_extra()
+    res = OVERLAY / "www" / "luci-static" / "resources"
+
+    # 9a. LuCI translator: honour translate="no" + extra English phrases
+    trf = res / "u60-tr.js"
+    s = trf.read_text(encoding="utf-8")
+    if "u60RawNode" not in s:
+        s = _sub1(s, "\tfunction wrapE(origE) {\n\t\treturn function (tag, attrs, children) {\n",
+                  "\tfunction u60RawNode(n) {\n"
+                  "\t\tvar el = n && (n.nodeType === 1 ? n : n.parentElement);\n"
+                  "\t\treturn !!(el && el.closest && el.closest('[translate=\"no\"]'));\n"
+                  "\t}\n\n"
+                  "\tfunction wrapE(origE) {\n\t\treturn function (tag, attrs, children) {\n"
+                  "\t\t\tif (attrs && typeof attrs === 'object' && !Array.isArray(attrs) && !(attrs instanceof Node) && attrs.translate === 'no') {\n"
+                  "\t\t\t\tif (arguments.length === 2) return origE(tag, attrs);\n"
+                  "\t\t\t\treturn origE(tag, attrs, children);\n"
+                  "\t\t\t}\n",
+                  "u60-tr.js wrapE")
+        s = _sub1(s, "if (getMode() !== 'cn' && typeof v === 'string' && /[\\u4e00-\\u9fff]/.test(v)) {\n\t\t\t\t\t\t\tvar tn = this.tagName;",
+                  "if (getMode() !== 'cn' && typeof v === 'string' && /[\\u4e00-\\u9fff]/.test(v) && !u60RawNode(this)) {\n\t\t\t\t\t\t\tvar tn = this.tagName;",
+                  "u60-tr.js textContent hook")
+        _en = s[s.index("var EN_EXACT"):s.index("EN_PHRASES.sort(")]
+        have = set(re.findall(r"\['((?:[^'\\]|\\.)*)', '", _en)) | set(re.findall(r"\t'((?:[^'\\]|\\.)*)': '", _en))
+        add = [(a, b) for a, b in extra if a not in have]
+        js = ",\n".join("\t\t[" + json.dumps(a, ensure_ascii=False) + ", " + json.dumps(b, ensure_ascii=False) + "]" for a, b in add)
+        s = _sub1(s, "\t];\n\tEN_PHRASES.sort(", "\t,\n" + js + "\n\t];\n\tEN_PHRASES.sort(", "EN_PHRASES table")
+        trf.write_text(s, encoding="utf-8")
+
+    # 9b. LuCI SMS inbox + push history: mark user data translate="no"
+    tools = res / "view" / "u60" / "tools.js"
+    s = tools.read_text(encoding="utf-8")
+    if "translate': 'no'" not in s:
+        s = _sub1(s, "E('b', { 'style': 'font-size:14.5px;color:var(--ut-text);' }, [ msg.sender || '未知号码' ]),",
+                  "(msg.sender ? E('b', { 'style': 'font-size:14.5px;color:var(--ut-text);', 'translate': 'no' }, [ msg.sender ]) : E('b', { 'style': 'font-size:14.5px;color:var(--ut-text);' }, [ '未知号码' ])),",
+                  "SMS sender in tools.js")
+        s = _sub1(s, "'style': 'font-size:13.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:var(--ut-text);' + (unread ? '' : 'opacity:0.88;')\n\t\t\t\t}, [ msg.text || '' ])",
+                  "'style': 'font-size:13.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:var(--ut-text);' + (unread ? '' : 'opacity:0.88;'),\n\t\t\t\t\t'translate': 'no'\n\t\t\t\t}, [ msg.text || '' ])",
+                  "SMS body in tools.js")
+        s = _sub1(s, "E('b', { 'style': 'color:var(--ut-text);' }, [ h.sender || '' ]),",
+                  "E('b', { 'style': 'color:var(--ut-text);', 'translate': 'no' }, [ h.sender || '' ]),",
+                  "push history sender")
+        s = _sub1(s, "E('div', { 'style': 'color:var(--ut-muted);line-height:1.45;word-break:break-word;' }, [\n\t\t\t\t\t\th.preview || h.detail || ''\n\t\t\t\t\t])",
+                  "(h.preview ? E('div', { 'style': 'color:var(--ut-muted);line-height:1.45;word-break:break-word;', 'translate': 'no' }, [ h.preview ])\n\t\t\t\t\t\t: E('div', { 'style': 'color:var(--ut-muted);line-height:1.45;word-break:break-word;' }, [ h.detail || '' ]))",
+                  "push history preview")
+        tools.write_text(s, encoding="utf-8")
+
+    # 9c. LuCI leftovers outside the u60 views + new upstream menu entries
+    for rel, cn, en in [
+        ("tools/views.js", "'隐藏中兴例行电源状态 (zte_power)'", "_('Hide ZTE routine power logs (zte_power)')"),
+        ("view/status/dmesg.js", "'隐藏中兴例行电源状态 (zte_power)'", "_('Hide ZTE routine power logs (zte_power)')"),
+        ("view/system/flash.js", "_('查看当前备份文件列表')", "_('Show current backup file list')"),
+    ]:
+        f = res / rel
+        if f.is_file():
+            t = f.read_text(encoding="utf-8")
+            if cn in t:
+                f.write_text(t.replace(cn, en), encoding="utf-8")
+
+    # 9d. Mobile console: honour translate="no" + extra English phrases
+    i18n = OVERLAY / "www" / "u60" / "i18n.js"
+    s = i18n.read_text(encoding="utf-8")
+    if "trHtmlRaw" not in s:
+        s = _sub1(s, "  function trHtml(html) {\n    if (curLang === 'cn' || typeof html !== 'string' || !/[\\u4e00-\\u9fff]/.test(html)) return html;\n",
+                  "  function rawNode(n) {\n"
+                  "    var el = n && (n.nodeType === 1 ? n : n.parentElement);\n"
+                  "    return !!(el && el.closest && el.closest('[translate=\"no\"]'));\n"
+                  "  }\n\n"
+                  "  /* Same as trHtml, but leaves everything inside translate=\"no\" (SMS bodies, drafts...) untouched */\n"
+                  "  function trHtmlRaw(html) {\n"
+                  "    var t = document.createElement('template');\n"
+                  "    ihDesc.set.call(t, html);\n"
+                  "    var keep = { placeholder: 1, title: 1, 'aria-label': 1 };\n"
+                  "    var w = document.createTreeWalker(t.content, 5, { acceptNode: function (n) {\n"
+                  "      return (n.nodeType === 1 && n.getAttribute('translate') === 'no') ? 2 : 1;\n"
+                  "    } });\n"
+                  "    var n;\n"
+                  "    while ((n = w.nextNode())) {\n"
+                  "      if (n.nodeType === 3) {\n"
+                  "        if (/[\\u4e00-\\u9fff]/.test(n.nodeValue)) n.nodeValue = tr(n.nodeValue);\n"
+                  "      } else {\n"
+                  "        for (var k in keep) {\n"
+                  "          var v = n.getAttribute(k);\n"
+                  "          if (v && /[\\u4e00-\\u9fff]/.test(v)) n.setAttribute(k, tr(v));\n"
+                  "        }\n"
+                  "      }\n"
+                  "    }\n"
+                  "    return ihDesc.get.call(t);\n"
+                  "  }\n\n"
+                  "  function trHtml(html) {\n    if (curLang === 'cn' || typeof html !== 'string' || !/[\\u4e00-\\u9fff]/.test(html)) return html;\n"
+                  "    if (html.indexOf('translate=\"no\"') >= 0 && ihDesc && ihDesc.set) return trHtmlRaw(html);\n",
+                  "i18n.js trHtml")
+        s = _sub1(s, "if (curLang !== 'cn' && typeof v === 'string' && /[\\u4e00-\\u9fff]/.test(v)) {\n            var tn = this.tagName;\n            if (this.id !== 'btn-lang-toggle'",
+                  "if (curLang !== 'cn' && typeof v === 'string' && /[\\u4e00-\\u9fff]/.test(v) && !rawNode(this)) {\n            var tn = this.tagName;\n            if (this.id !== 'btn-lang-toggle'",
+                  "i18n.js textContent hook")
+        # make ihDesc visible to trHtmlRaw (declared later inside try { var ihDesc ... })
+        s = _sub1(s, "  function rawNode(n) {", "  var ihDesc;\n  function rawNode(n) {", "i18n.js ihDesc hoist")
+        s = _sub1(s, "    var ihDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');",
+                  "    ihDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');",
+                  "i18n.js ihDesc assignment")
+        # Merge the extra phrases into EN_MAP and apply longest-phrase-first, so a full
+        # sentence is matched before any of its fragments (avoids half-translated text).
+        _m0 = s.index("var EN_MAP = [")
+        _m1 = s.index("];", _m0)
+        _blk = s[_m0 + len("var EN_MAP = ["):_m1]
+        _ent = re.compile(r"\[\s*(['\"])((?:\\.|(?!\1).)*)\1\s*,\s*(['\"])((?:\\.|(?!\3).)*)\3\s*\]", re.S)
+        _js = lambda q, t: json.loads('"' + (re.sub(r'(?<!\\)"', r'\\"', t.replace("\\'", "'")) if q == "'" else t) + '"')
+        orig = [(_js(m.group(1), m.group(2)), _js(m.group(3), m.group(4))) for m in _ent.finditer(_blk)]
+        assert not re.sub(r"\s|,|//[^\n]*|/\*.*?\*/", "", _ent.sub("", _blk), flags=re.S), "EN_MAP parse mismatch in /u60/i18n.js"
+        have = {a for a, _ in orig}
+        merged = orig + [(a, b) for a, b in extra if a not in have]
+        merged.sort(key=lambda kv: len(kv[0]), reverse=True)
+        body = "".join("    [" + json.dumps(a, ensure_ascii=False) + ", " + json.dumps(b, ensure_ascii=False) + "],\n" for a, b in merged)
+        s = s[:_m0] + "var EN_MAP = [\n" + body.rstrip(",\n") + "\n  " + s[_m1:]
+        i18n.write_text(s, encoding="utf-8")
+
+    # 9e. Mobile console SMS views: mark user data translate="no"
+    app = OVERLAY / "www" / "u60" / "app.js"
+    s = app.read_text(encoding="utf-8")
+    if 'class="sms-snip" translate="no"' not in s:
+        s = _sub1(s, '<span class="sms-sender-txt">${esc(m.sender || \'未知号码\')}</span>',
+                  '<span class="sms-sender-txt"${m.sender ? \' translate="no"\' : \'\'}>${esc(m.sender || \'未知号码\')}</span>',
+                  "SMS list sender in app.js")
+        s = _sub1(s, '<div class="sms-snip">${esc(flatSmsPreview(m.text))}</div>',
+                  '<div class="sms-snip"${m.text ? \' translate="no"\' : \'\'}>${esc(flatSmsPreview(m.text))}</div>',
+                  "SMS list snippet in app.js")
+        s = _sub1(s, '<b style="font-size:16px;word-break:break-all;">${esc(sdr || \'未知号码\')}</b>',
+                  '<b style="font-size:16px;word-break:break-all;"${sdr ? \' translate="no"\' : \'\'}>${esc(sdr || \'未知号码\')}</b>',
+                  "SMS detail sender in app.js")
+        s = _sub1(s, 'word-break:break-word;color:#f8fafc;">${esc(m.text || \'(空短信)\')}</div>',
+                  'word-break:break-word;color:#f8fafc;"${m.text ? \' translate="no"\' : \'\'}>${esc(m.text || \'(空短信)\')}</div>',
+                  "SMS detail body in app.js")
+        s = _sub1(s, '<textarea id="sms-reply-txt" class="ios-input sms-textarea" rows="3"',
+                  '<textarea id="sms-reply-txt" translate="no" class="ios-input sms-textarea" rows="3"',
+                  "SMS reply draft in app.js")
+        s = _sub1(s, '<textarea id="sms-txt" class="ios-input sms-textarea" rows="3"',
+                  '<textarea id="sms-txt" translate="no" class="ios-input sms-textarea" rows="3"',
+                  "SMS compose draft in app.js")
+        app.write_text(s, encoding="utf-8")
+
+    # 9f. LCD: draw SMS senders / bodies raw
+    um = ROOT / "native-screen" / "src" / "ui_main.c"
+    s = um.read_text(encoding="utf-8")
+    if "gfx_lang_raw" not in s:
+        s = _sub1(s, "    int       sms_idx;   /* >= 0 for SMS items, -1 for non-SMS notifications */\n",
+                  "    int       sms_idx;   /* >= 0 for SMS items, -1 for non-SMS notifications */\n"
+                  "    int       raw;       /* 1 = title/line1 carry SMS user data: never translate */\n",
+                  "cover_notif_t")
+        # notification builders (per-message + latest-only fallback)
+        s = _sub1(s, 'snprintf(it->title, sizeof(it->title), "短信 · %s", m->sender[0] ? m->sender : "未知号码");',
+                  '{ char _l[32], _u[48]; gfx_tr("短信", _l, sizeof(_l)); gfx_tr("未知号码", _u, sizeof(_u));\n'
+                  '              snprintf(it->title, sizeof(it->title), "%s · %s", _l, m->sender[0] ? m->sender : _u); }\n'
+                  '            it->raw = 1;',
+                  "SMS notification title")
+        s = _sub1(s, 'const char *raw = m->text[0] ? m->text : "(无内容)";',
+                  'char _nc[48];\n                const char *raw = m->text[0] ? m->text : gfx_tr("(无内容)", _nc, sizeof(_nc));',
+                  "SMS notification body placeholder")
+        s = _sub1(s, 'snprintf(it->title, sizeof(it->title), "短信 · %s",\n                     s->sms_latest_sender[0] ? s->sms_latest_sender : "收件箱");',
+                  '{ char _l[32], _u[48]; gfx_tr("短信", _l, sizeof(_l)); gfx_tr("收件箱", _u, sizeof(_u));\n'
+                  '              snprintf(it->title, sizeof(it->title), "%s · %s", _l, s->sms_latest_sender[0] ? s->sms_latest_sender : _u); }\n'
+                  '            it->raw = 1;',
+                  "SMS latest notification title")
+        s = _sub1(s, "utf8_fit_px(it->line1, sizeof(it->line1), s->sms_latest_text, FONT_UI, 12, 236);",
+                  "gfx_lang_raw(1);\n            utf8_fit_px(it->line1, sizeof(it->line1), s->sms_latest_text, FONT_UI, 12, 236);\n            gfx_lang_raw(0);",
+                  "SMS latest notification line1")
+        s = _sub1(s, "utf8_fit_px(it->line1, sizeof(it->line1), flat, FONT_UI, 12, 236);",
+                  "gfx_lang_raw(1);\n                utf8_fit_px(it->line1, sizeof(it->line1), flat, FONT_UI, 12, 236);\n                gfx_lang_raw(0);",
+                  "SMS notification line1")
+        # notification renderers (cover card + shade list)
+        s = _sub1(s, "        utf8_fit_px(buf, sizeof(buf), cn->title, FONT_UI, 14, 222 - tw_time);",
+                  "        gfx_lang_raw(cn->raw);\n        utf8_fit_px(buf, sizeof(buf), cn->title, FONT_UI, 14, 222 - tw_time);",
+                  "cover notification title")
+        s = _sub1(s, "        utf8_fit_px(buf, sizeof(buf), cn->line1, FONT_UI, 12, 228);\n        gfx_text_vcenter(g, FONT_UI, 12, 66, 337, buf, th->txt_sub, 250, ALIGN_LEFT);",
+                  "        utf8_fit_px(buf, sizeof(buf), cn->line1, FONT_UI, 12, 228);\n        gfx_text_vcenter(g, FONT_UI, 12, 66, 337, buf, th->txt_sub, 250, ALIGN_LEFT);\n        gfx_lang_raw(0);",
+                  "cover notification line1")
+        s = _sub1(s, "                utf8_fit_px(buf, sizeof(buf), cn->title, FONT_UI, 13, 228 - tw_t);",
+                  "                gfx_lang_raw(cn->raw);\n                utf8_fit_px(buf, sizeof(buf), cn->title, FONT_UI, 13, 228 - tw_t);",
+                  "shade notification title")
+        s = _sub1(s, "                utf8_fit_px(buf, sizeof(buf), cn->line1, FONT_UI, 12, 236);\n                gfx_text_vcenter(g, FONT_UI, 12, 60, ry + 41, buf, th->txt_sub, 248, ALIGN_LEFT);",
+                  "                utf8_fit_px(buf, sizeof(buf), cn->line1, FONT_UI, 12, 236);\n                gfx_text_vcenter(g, FONT_UI, 12, 60, ry + 41, buf, th->txt_sub, 248, ALIGN_LEFT);\n                gfx_lang_raw(0);",
+                  "shade notification line1")
+        # home card: "sender: latest text"
+        s = _sub1(s, "        utf8_fit_px(snip, sizeof(snip), raw_sms, FONT_UI, 12, 274);\n    } else {",
+                  "        gfx_lang_raw(1);\n        utf8_fit_px(snip, sizeof(snip), raw_sms, FONT_UI, 12, 274);\n    } else {",
+                  "home SMS card")
+        s = _sub1(s, "    gfx_text_vcenter(g, FONT_UI, 12, 22, 332, snip,\n                     unread_sms_n > 0 ? th->txt_main : th->txt_sub, 240, ALIGN_LEFT);",
+                  "    gfx_text_vcenter(g, FONT_UI, 12, 22, 332, snip,\n                     unread_sms_n > 0 ? th->txt_main : th->txt_sub, 240, ALIGN_LEFT);\n    gfx_lang_raw(0);",
+                  "home SMS card draw")
+        # inbox list
+        s = _sub1(s, '        utf8_fit_px(sdr, sizeof(sdr), m->sender[0] ? m->sender : "未知号码", FONT_UI, 13, max_sdr_px);\n        gfx_text_vcenter(g, FONT_UI, 13, lx, y + 21, sdr,\n                         unread ? th->txt_main : th->txt_sub, 255, ALIGN_LEFT);',
+                  '        gfx_lang_raw(m->sender[0] != 0);\n        utf8_fit_px(sdr, sizeof(sdr), m->sender[0] ? m->sender : "未知号码", FONT_UI, 13, max_sdr_px);\n        gfx_text_vcenter(g, FONT_UI, 13, lx, y + 21, sdr,\n                         unread ? th->txt_main : th->txt_sub, 255, ALIGN_LEFT);\n        gfx_lang_raw(0);',
+                  "inbox sender")
+        s = _sub1(s, '        utf8_fit_px(snip, sizeof(snip), flat[0] ? flat : "(空短信)", FONT_UI, 12, 278 - lx);\n        gfx_text_vcenter(g, FONT_UI, 12, lx, y + 46, snip,\n                         unread ? th->txt_main : th->txt_muted, unread ? 248 : 225, ALIGN_LEFT);',
+                  '        gfx_lang_raw(m->text[0] != 0);\n        utf8_fit_px(snip, sizeof(snip), flat[0] ? flat : "(空短信)", FONT_UI, 12, 278 - lx);\n        gfx_text_vcenter(g, FONT_UI, 12, lx, y + 46, snip,\n                         unread ? th->txt_main : th->txt_muted, unread ? 248 : 225, ALIGN_LEFT);\n        gfx_lang_raw(0);',
+                  "inbox snippet")
+        # detail page
+        s = _sub1(s, '    utf8_fit_px(sdr, sizeof(sdr), m->sender[0] ? m->sender : "未知号码", FONT_UI, 15, 232);\n    gfx_text_vcenter(g, FONT_UI, 15, 58, y + 20, sdr, th->txt_main, 255, ALIGN_LEFT);',
+                  '    gfx_lang_raw(m->sender[0] != 0);\n    utf8_fit_px(sdr, sizeof(sdr), m->sender[0] ? m->sender : "未知号码", FONT_UI, 15, 232);\n    gfx_text_vcenter(g, FONT_UI, 15, 58, y + 20, sdr, th->txt_main, 255, ALIGN_LEFT);\n    gfx_lang_raw(0);',
+                  "detail sender")
+        s = _sub1(s, '    int nl = utf8_wrap_lines(m->text[0] ? m->text : "(空短信)", FONT_UI, 13, 274, wlines, 96);',
+                  '    gfx_lang_raw(m->text[0] != 0);\n    int nl = utf8_wrap_lines(m->text[0] ? m->text : "(空短信)", FONT_UI, 13, 274, wlines, 96);',
+                  "detail body wrap")
+        s = _sub1(s, "        gfx_text_vcenter(g, FONT_UI, 13, 22, y + 22 + ln * 21, wlines[ln], th->txt_main, 252, ALIGN_LEFT);\n    }\n    return y + body_h + 18;",
+                  "        gfx_text_vcenter(g, FONT_UI, 13, 22, y + 22 + ln * 21, wlines[ln], th->txt_main, 252, ALIGN_LEFT);\n    }\n    gfx_lang_raw(0);\n    return y + body_h + 18;",
+                  "detail body draw")
+        # fallback item built from "latest SMS": translate the placeholder sender up front
+        s = _sub1(s, '        snprintf(fallback_out->sender, sizeof(fallback_out->sender), "%s",\n                 s->sms_latest_sender[0] ? s->sms_latest_sender : "收件箱");',
+                  '        { char _u[48]; snprintf(fallback_out->sender, sizeof(fallback_out->sender), "%s",\n                 s->sms_latest_sender[0] ? s->sms_latest_sender : gfx_tr("收件箱", _u, sizeof(_u))); }',
+                  "SMS fallback sender")
+        um.write_text(s, encoding="utf-8")
+
+    if shutil.which("gcc"):
+        inc_ft = ["/usr/include/freetype2"] if Path("/usr/include/freetype2").is_dir() else []
+        srcs = [str(ROOT / "native-screen" / "src" / "ui_main.c")]
+        if inc_ft:
+            srcs.append(str(ROOT / "native-screen" / "src" / "gfx.c"))
+        for src in srcs:
+            subprocess.run(
+                ["gcc", "-std=c11", "-fsyntax-only", "-Wall", "-Wextra", "-Wno-unused-parameter", "-D_GNU_SOURCE",
+                 f"-I{ROOT / 'native-screen' / 'include'}", *[f"-I{p}" for p in inc_ft], src],
+                check=True,
+            )
+    print(f"[OK] SMS content kept verbatim in every language (LuCI / mobile / LCD) + {len(extra)} extra EN phrases")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -2436,5 +2730,6 @@ if __name__ == "__main__":
     patch_mobile_console()
     patch_tproxy_table354()
     patch_native_screen()
+    patch_sms_raw_and_i18n()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
