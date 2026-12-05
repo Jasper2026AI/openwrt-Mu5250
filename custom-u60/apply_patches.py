@@ -16,6 +16,7 @@ Applies:
      shared i18n-en-extra.json phrase table keeps English mode free of Chinese text
  10. LCD polish: two-tap SMS delete, English labels that fit their boxes, editable
      latency-test targets (LuCI Tools page), English exit-IP geolocation
+ 11. Six Obsidian accent LCD themes (ids 64..69) with theme-tinted controls
 """
 import os
 import re
@@ -3372,6 +3373,299 @@ def patch_lcd_polish():
     print("[OK] LCD: SMS delete, English layout fixes, editable latency targets, English exit-IP geo")
 
 
+# ---------------------------------------------------------------------------
+# 11. Six "Obsidian accent" LCD themes (pitch-black base + dim colour glows) with
+#     controls that follow the theme colour. They live at theme index 64..69 so the
+#     existing custom-theme numbering (4 + n) on the device and in both web UIs is untouched.
+# ---------------------------------------------------------------------------
+EXT_THEMES = [
+    # name, short, card_bg, border, accent, accent2, desc
+    ("曜石 · 蓝焰", "蓝焰", (16, 20, 32), (190, 215, 255), (59, 130, 246), (56, 189, 248), "纯黑底色 · 右下暗蓝光与细蓝地平线"),
+    ("曜石 · 紫晶", "紫晶", (20, 17, 32), (225, 210, 255), (139, 92, 246), (217, 70, 239), "纯黑底色 · 左上暗紫光点缀洋红"),
+    ("曜石 · 翡翠", "翡翠", (14, 22, 24), (200, 255, 230), (16, 185, 129), (45, 212, 191), "纯黑底色 · 底部两缕翡翠极光"),
+    ("曜石 · 琥珀", "琥珀", (24, 19, 16), (255, 230, 200), (245, 158, 11), (249, 115, 22), "纯黑底色 · 左下暖橙余烬光"),
+    ("曜石 · 霓虹", "霓虹", (17, 17, 28), (220, 240, 255), (34, 211, 238), (236, 72, 153), "纯黑底色 · 青与洋红两道霓虹线"),
+    ("曜石 · 极光", "极光", (14, 20, 28), (210, 250, 240), (45, 212, 191), (129, 140, 248), "纯黑底色 · 上方淡青紫极光带"),
+]
+EXT_EN = {
+    "曜石 · 蓝焰": "Obsidian · Blue", "曜石 · 紫晶": "Obsidian · Amethyst", "曜石 · 翡翠": "Obsidian · Emerald",
+    "曜石 · 琥珀": "Obsidian · Amber", "曜石 · 霓虹": "Obsidian · Neon", "曜石 · 极光": "Obsidian · Aurora",
+    "蓝焰": "Blue", "紫晶": "Amethyst", "翡翠": "Emerald", "琥珀": "Amber", "霓虹": "Neon",
+    "纯黑底色 · 右下暗蓝光与细蓝地平线": "Pitch black · dim blue glow and a thin blue horizon",
+    "纯黑底色 · 左上暗紫光点缀洋红": "Pitch black · dim violet glow with a magenta spark",
+    "纯黑底色 · 底部两缕翡翠极光": "Pitch black · two faint emerald aurora wisps",
+    "纯黑底色 · 左下暖橙余烬光": "Pitch black · warm amber ember glow",
+    "纯黑底色 · 青与洋红两道霓虹线": "Pitch black · cyan and magenta neon streaks",
+    "纯黑底色 · 上方淡青紫极光带": "Pitch black · faint teal-violet aurora band",
+}
+
+EXT_WALLPAPER_C = r'''
+/* ---- Obsidian accent wallpapers: pitch-black base + a few dim colour glows / neon lines ---- */
+typedef struct { float x, y, r, a; int cr, cg, cb; } bk_glow_t;
+typedef struct { float y0, amp, freq, phase, slope, w, a; int cr, cg, cb; } bk_line_t;
+
+static void render_black_accent(const bk_glow_t *gl, int gn, const bk_line_t *ln, int lnn,
+                                int star_n, int sr, int sg, int sb, uint32_t seed)
+{
+    for (int y = 0; y < GFX_H; y++) {
+        float v = 4.0f + (float)y * 5.0f / (float)GFX_H;
+        for (int x = 0; x < GFX_W; x++) {
+            float r = v, g = v + 1.0f, b = v + 5.0f;
+            for (int i = 0; i < gn; i++) {
+                float dx = (float)x - gl[i].x, dy = (float)y - gl[i].y;
+                float w = expf(-(dx * dx + dy * dy) / (2.0f * gl[i].r * gl[i].r)) * gl[i].a;
+                r += (float)gl[i].cr * w; g += (float)gl[i].cg * w; b += (float)gl[i].cb * w;
+            }
+            for (int i = 0; i < lnn; i++) {
+                float cy = ln[i].y0 + ln[i].amp * sinf((float)x * ln[i].freq + ln[i].phase) + (float)x * ln[i].slope;
+                float dd = (float)y - cy;
+                float core = expf(-dd * dd / (ln[i].w * ln[i].w));
+                float halo = expf(-dd * dd / (ln[i].w * ln[i].w * 36.0f)) * 0.35f;
+                float w = (core + halo) * ln[i].a;
+                r += (float)ln[i].cr * w; g += (float)ln[i].cg * w; b += (float)ln[i].cb * w;
+            }
+            g_wp_sharp[y * GFX_W + x] = RGB(clamp255((int)r), clamp255((int)g), clamp255((int)b));
+        }
+    }
+    for (int i = 0; i < star_n; i++) {
+        uint32_t h1 = hash_u32((uint32_t)i * 41u + seed);
+        int tint = (h1 >> 8) % 3 == 0;
+        add_star(g_wp_sharp, (float)(h1 % 318), (float)((h1 >> 10) % 476), 0.65f,
+                 tint ? sr : 210, tint ? sg : 225, tint ? sb : 255, 60);
+    }
+}
+
+static void render_ext_wallpaper(int k)
+{
+    switch (k) {
+    case 0: {   /* 蓝焰 */
+        static const bk_glow_t gl[] = { { 300, 470, 120, 0.22f, 37, 99, 235 }, { 20, 40, 90, 0.10f, 56, 189, 248 } };
+        static const bk_line_t ln[] = { { 395, 10, 0.012f, 0.5f, -0.10f, 1.6f, 0.55f, 96, 165, 250 } };
+        render_black_accent(gl, 2, ln, 1, 80, 147, 197, 253, 404u);
+        break; }
+    case 1: {   /* 紫晶 */
+        static const bk_glow_t gl[] = { { 10, 60, 120, 0.22f, 139, 92, 246 }, { 310, 440, 80, 0.14f, 217, 70, 239 } };
+        render_black_accent(gl, 2, NULL, 0, 90, 196, 181, 253, 505u);
+        break; }
+    case 2: {   /* 翡翠 */
+        static const bk_glow_t gl[] = { { 160, 500, 150, 0.16f, 16, 185, 129 } };
+        static const bk_line_t ln[] = { { 420, 18, 0.018f, 1.2f, 0.0f, 2.2f, 0.32f, 52, 211, 153 },
+                                        { 440, 14, 0.022f, 2.6f, 0.0f, 1.4f, 0.22f, 45, 212, 191 } };
+        render_black_accent(gl, 1, ln, 2, 70, 167, 243, 208, 606u);
+        break; }
+    case 3: {   /* 琥珀 */
+        static const bk_glow_t gl[] = { { 0, 480, 130, 0.26f, 245, 120, 11 }, { 320, 0, 70, 0.08f, 251, 191, 36 } };
+        render_black_accent(gl, 2, NULL, 0, 60, 253, 230, 138, 707u);
+        break; }
+    case 4: {   /* 霓虹 */
+        static const bk_line_t ln[] = { { 120, 0, 0.0f, 0.0f, 0.55f, 1.3f, 0.60f, 34, 211, 238 },
+                                        { 470, 0, 0.0f, 0.0f, -0.48f, 1.3f, 0.50f, 236, 72, 153 } };
+        static const bk_glow_t gl[] = { { 320, 300, 90, 0.08f, 34, 211, 238 }, { 0, 330, 90, 0.08f, 236, 72, 153 } };
+        render_black_accent(gl, 2, ln, 2, 50, 165, 243, 252, 808u);
+        break; }
+    default: {  /* 极光 */
+        static const bk_line_t ln[] = { { 150, 26, 0.016f, 0.3f, 0.06f, 3.0f, 0.26f, 45, 212, 191 },
+                                        { 172, 22, 0.019f, 1.9f, 0.04f, 2.2f, 0.20f, 129, 140, 248 } };
+        render_black_accent(NULL, 0, ln, 2, 110, 153, 246, 228, 909u);
+        break; }
+    }
+}
+
+'''
+
+EXT_REMAP_C = r'''
+/* Obsidian accent themes: the UI's stock blue palette is re-tinted to the theme accent */
+static int       g_remap_n = 0;
+static gfx_col_t g_remap_src[10], g_remap_dst[10];
+
+static gfx_col_t col_mix(gfx_col_t a, gfx_col_t b, int t /* 0..255 toward b */)
+{
+    int r = (((a >> 16) & 0xff) * (255 - t) + ((b >> 16) & 0xff) * t) / 255;
+    int g = (((a >> 8) & 0xff) * (255 - t) + ((b >> 8) & 0xff) * t) / 255;
+    int bl = ((a & 0xff) * (255 - t) + (b & 0xff) * t) / 255;
+    return RGB(r, g, bl);
+}
+
+static void theme_remap_setup(int theme_idx)
+{
+    static int built_for = -2;
+    if (built_for == theme_idx) return;
+    built_for = theme_idx;
+    g_remap_n = 0;
+    if (theme_idx < EXT_THEME_BASE || theme_idx >= EXT_THEME_BASE + EXT_THEME_CNT) return;
+    const gfx_theme_t *th = &THEMES_EXT[theme_idx - EXT_THEME_BASE];
+    gfx_col_t a = th->accent, w = RGB(255, 255, 255), k = RGB(0, 0, 0);
+    static const gfx_col_t src[10] = {
+        RGB(59, 130, 246), RGB(37, 99, 235), RGB(29, 78, 216), RGB(76, 142, 255), RGB(96, 165, 250),
+        RGB(118, 182, 255), RGB(147, 197, 253), RGB(191, 219, 254), RGB(92, 168, 255), RGB(56, 189, 248) };
+    gfx_col_t dst[10] = {
+        a, col_mix(a, k, 38), col_mix(a, k, 70), col_mix(a, w, 30), col_mix(a, w, 70),
+        col_mix(a, w, 96), col_mix(a, w, 128), col_mix(a, w, 178), col_mix(a, w, 80), th->accent2 };
+    for (int i = 0; i < 10; i++) { g_remap_src[i] = src[i]; g_remap_dst[i] = dst[i]; }
+    g_remap_n = 10;
+}
+
+static inline gfx_col_t theme_remap(gfx_col_t c)
+{
+    for (int i = 0; i < g_remap_n; i++)
+        if (g_remap_src[i] == c) return g_remap_dst[i];
+    return c;
+}
+
+'''
+
+
+def patch_obsidian_themes():
+    import json
+    ns = ROOT / "native-screen"
+    gf = ns / "src" / "gfx.c"
+    s = gf.read_text(encoding="utf-8")
+    if "THEMES_EXT" not in s:
+        ext_rows = []
+        for i, (nm, sh, card, brd, acc, acc2, _d) in enumerate(EXT_THEMES):
+            ext_rows.append(
+                f"    {{   /* {64 + i}: {nm} */\n"
+                f"        .bg_top = RGB(4, 5, 9), .bg_bot = RGB(3, 4, 7),\n"
+                f"        .card_bg = RGB{card}, .card_alpha = 208,\n"
+                f"        .card_border = RGB{brd}, .border_alpha = 34,\n"
+                f"        .txt_main = RGB(255, 255, 255), .txt_sub = RGB(206, 216, 232), .txt_muted = RGB(158, 172, 192),\n"
+                f"        .accent = RGB{acc}, .accent2 = RGB{acc2},\n"
+                f"        .ok = RGB(52, 211, 153), .warn = RGB(245, 184, 65), .bad = RGB(248, 113, 113),\n"
+                f"        .is_light = 0, .name = \"{nm}\", .short_name = \"{sh}\"\n"
+                f"    }}")
+        s = _sub1(s, '        .is_light = 1, .name = "凝霜 · 浅色", .short_name = "凝霜"\n    }\n};\n',
+                  '        .is_light = 1, .name = "凝霜 · 浅色", .short_name = "凝霜"\n    }\n};\n\n'
+                  f'#define EXT_THEME_BASE 64\n#define EXT_THEME_CNT  {len(EXT_THEMES)}\n'
+                  'static const gfx_theme_t THEMES_EXT[EXT_THEME_CNT] = {\n' + ",\n".join(ext_rows) + "\n};\n"
+                  + EXT_REMAP_C,
+                  "THEMES[] end")
+        s = _sub1(s, "const gfx_theme_t *gfx_get_theme(int idx)\n{\n",
+                  "const gfx_theme_t *gfx_get_theme(int idx)\n{\n"
+                  "    if (idx >= EXT_THEME_BASE && idx < EXT_THEME_BASE + EXT_THEME_CNT)\n"
+                  "        return &THEMES_EXT[idx - EXT_THEME_BASE];\n", "gfx_get_theme")
+        s = _sub1(s, "int gfx_theme_count(void)\n{\n    return BUILTIN_THEME_CNT + g_custom_theme_n;\n}\n",
+                  "int gfx_theme_count(void)\n{\n    return BUILTIN_THEME_CNT + EXT_THEME_CNT + g_custom_theme_n;\n}\n\n"
+                  "/* Theme ids: 0..3 classic, 64..69 Obsidian accents, 4.. custom (LuCI Theme Studio) */\n"
+                  "int gfx_theme_valid(int idx)\n{\n"
+                  "    return (idx >= 0 && idx < BUILTIN_THEME_CNT + g_custom_theme_n) ||\n"
+                  "           (idx >= EXT_THEME_BASE && idx < EXT_THEME_BASE + EXT_THEME_CNT);\n}\n\n"
+                  "/* n-th theme in display order: classic, Obsidian accents, then custom */\n"
+                  "int gfx_theme_nth(int n)\n{\n"
+                  "    if (n < BUILTIN_THEME_CNT) return n;\n"
+                  "    if (n < BUILTIN_THEME_CNT + EXT_THEME_CNT) return EXT_THEME_BASE + n - BUILTIN_THEME_CNT;\n"
+                  "    return n - EXT_THEME_CNT;\n}\n\n"
+                  "int gfx_theme_pos(int idx)\n{\n"
+                  "    if (idx >= EXT_THEME_BASE) return BUILTIN_THEME_CNT + idx - EXT_THEME_BASE;\n"
+                  "    if (idx < BUILTIN_THEME_CNT) return idx;\n"
+                  "    return idx + EXT_THEME_CNT;\n}\n", "gfx_theme_count")
+        s = _sub1(s, "static void ensure_wallpaper(int theme_idx)\n{\n    int n = gfx_theme_count();\n"
+                     "    if (theme_idx < 0 || theme_idx >= n) theme_idx = 0;\n",
+                  EXT_WALLPAPER_C.lstrip("\n") +
+                  "static void ensure_wallpaper(int theme_idx)\n{\n    if (!gfx_theme_valid(theme_idx)) theme_idx = 0;\n",
+                  "ensure_wallpaper head")
+        s = _sub1(s, "    int blur_r = 10;\n    if (theme_idx >= BUILTIN_THEME_CNT) {",
+                  "    int blur_r = 10;\n    if (theme_idx >= EXT_THEME_BASE) {\n"
+                  "        render_ext_wallpaper(theme_idx - EXT_THEME_BASE);\n"
+                  "    } else if (theme_idx >= BUILTIN_THEME_CNT) {", "ensure_wallpaper branch")
+        s = _sub1(s, "    ensure_wallpaper(theme_idx);\n    g->active_theme = g_wp_built_theme;\n",
+                  "    ensure_wallpaper(theme_idx);\n    g->active_theme = g_wp_built_theme;\n    theme_remap_setup(g->active_theme);\n",
+                  "gfx_draw_wallpaper")
+        # every blended pixel goes through these two: re-tint the stock blues
+        s = _sub1(s, "static inline void blend_px(gfx_ctx_t *g, int x, int y, gfx_col_t col, int a)\n{\n    if (a <= 0) return;\n",
+                  "static inline gfx_col_t theme_remap(gfx_col_t c);\n"
+                  "static inline void blend_px(gfx_ctx_t *g, int x, int y, gfx_col_t col, int a)\n{\n    if (a <= 0) return;\n"
+                  "    col = theme_remap(col);\n", "blend_px")
+        s = _sub1(s, "static inline void blend_glyph_px(gfx_ctx_t *g, int x, int y, gfx_col_t col, int a)\n{\n    if (a <= 0) return;\n",
+                  "static inline void blend_glyph_px(gfx_ctx_t *g, int x, int y, gfx_col_t col, int a)\n{\n    if (a <= 0) return;\n"
+                  "    col = theme_remap(col);\n", "blend_glyph_px")
+        gf.write_text(s, encoding="utf-8")
+
+    gh = ns / "include" / "gfx.h"
+    s = gh.read_text(encoding="utf-8")
+    if "gfx_theme_valid" not in s:
+        s = _sub1(s, "int  gfx_theme_count(void);\n",
+                  "int  gfx_theme_count(void);\nint  gfx_theme_valid(int idx);\nint  gfx_theme_nth(int n);\nint  gfx_theme_pos(int idx);\n",
+                  "gfx.h theme count")
+        gh.write_text(s, encoding="utf-8")
+
+    sc = ns / "src" / "state.c"
+    s = sc.read_text(encoding="utf-8")
+    if "gfx_theme_valid" not in s:
+        s, n = re.subn(r"\n(\s+)int tc = gfx_theme_count\(\);\n\s+if \(s->theme_idx < 0 \|\| s->theme_idx >= tc\)\n",
+                       r"\n\1if (!gfx_theme_valid(s->theme_idx))\n", s)
+        assert n == 2, f"state.c theme bounds checks: {n}"
+        sc.write_text(s, encoding="utf-8")
+
+    um = ns / "src" / "ui_main.c"
+    s = um.read_text(encoding="utf-8")
+    if "gfx_theme_nth" not in s:
+        s = _sub1(s, '    if (t_cnt > 4) {\n        snprintf(buf, sizeof(buf), "含 %d 款自制", t_cnt - 4);',
+                  '    if (t_cnt > 10) {\n        snprintf(buf, sizeof(buf), "含 %d 款自制", t_cnt - 10);', "theme picker custom count")
+        s = _sub1(s, "        int on = (s->theme_idx == i);\n        const gfx_theme_t *ti = gfx_get_theme(i);\n",
+                  "        int tix = gfx_theme_nth(i);\n        int on = (s->theme_idx == tix);\n        const gfx_theme_t *ti = gfx_get_theme(tix);\n",
+                  "theme picker item")
+        s = _sub1(s, "        gfx_hit_add(g, bx, by, 136, 28, ACT_THEME_SET, i);\n",
+                  "        gfx_hit_add(g, bx, by, 136, 28, ACT_THEME_SET, tix);\n", "theme picker hit")
+        s = _sub1(s, "        s->theme_idx = (s->theme_idx + 1) % gfx_theme_count();\n",
+                  "        s->theme_idx = gfx_theme_nth((gfx_theme_pos(s->theme_idx) + 1) % gfx_theme_count());\n", "theme cycle")
+        s = _sub1(s, "    if (dump_theme >= 0 && dump_theme < gfx_theme_count())\n",
+                  "    if (gfx_theme_valid(dump_theme))\n", "dump theme")
+        um.write_text(s, encoding="utf-8")
+
+    # u60-ctl: deleting a custom theme must not shift the 64+ theme ids
+    ctl = OVERLAY / "usr" / "bin" / "u60-ctl"
+    s = ctl.read_text(encoding="utf-8")
+    if "sc.theme < 64" not in s:
+        s = _sub1(s, "} else if (sc.theme > 4 + del_idx) {", "} else if (sc.theme > 4 + del_idx && sc.theme < 64) {",
+                  "theme-delete shift")
+        ctl.write_text(s, encoding="utf-8")
+
+    # LuCI Theme Studio gallery
+    sj = OVERLAY / "www" / "luci-static" / "resources" / "view" / "u60" / "screen.js"
+    s = sj.read_text(encoding="utf-8")
+    if "idx: 64" not in s:
+        hx = lambda c: "#%02x%02x%02x" % c
+        objs = []
+        for i, (nm, sh, card, brd, acc, acc2, desc) in enumerate(EXT_THEMES):
+            objs.append(
+                "\t{\n"
+                f"\t\tbuiltin: true, idx: {64 + i},\n"
+                f"\t\tname: '{nm}', short_name: '{sh}',\n"
+                f"\t\tdesc: '{desc}',\n"
+                "\t\tis_light: false, wp_style: 'gradient',\n"
+                f"\t\tbg_top: '#040509', bg_bot: '#030407',\n"
+                f"\t\twp_col1: '#040509', wp_col2: '{hx(tuple(v // 4 for v in acc))}',\n"
+                f"\t\tcard_bg: '{hx(card)}', card_alpha: 208,\n"
+                f"\t\tcard_border: '{hx(brd)}', border_alpha: 34,\n"
+                "\t\ttxt_main: '#ffffff', txt_sub: '#ced8e8', txt_muted: '#9eacc0',\n"
+                f"\t\taccent: '{hx(acc)}', accent2: '{hx(acc2)}',\n"
+                "\t\tok: '#34d399', warn: '#f5b841', bad: '#f87171',\n"
+                "\t\tblur_radius: 10, star_pct: 40, wp_dim: 0\n"
+                "\t}")
+        s = _sub1(s, "\t\tok: '#10b981', warn: '#d97706', bad: '#dc2626',\n\t\tblur_radius: 10, star_pct: 0, wp_dim: 0\n\t}\n];\n",
+                  "\t\tok: '#10b981', warn: '#d97706', bad: '#dc2626',\n\t\tblur_radius: 10, star_pct: 0, wp_dim: 0\n\t},\n"
+                  + ",\n".join(objs) + "\n];\n", "screen.js BUILTIN_THEMES end")
+        sj.write_text(s, encoding="utf-8")
+
+    # /u60/ mobile console theme selector
+    aj = OVERLAY / "www" / "u60" / "app.js"
+    s = aj.read_text(encoding="utf-8")
+    if "[64, '" not in s:
+        s = _sub1(s, "      [3, '凝霜 · 浅色']\n    ];",
+                  "      [3, '凝霜 · 浅色'],\n" + ",\n".join(f"      [{64 + i}, '{t[0]}']" for i, t in enumerate(EXT_THEMES)) + "\n    ];",
+                  "mobile theme list")
+        s = _sub1(s, "    if (sel >= 4 && !allThemes.some(([v]) => v === sel)) {",
+                  "    if (sel >= 4 && sel < 64 && !allThemes.some(([v]) => v === sel)) {", "mobile theme fallback")
+        aj.write_text(s, encoding="utf-8")
+
+    if shutil.which("gcc"):
+        inc_ft = ["/usr/include/freetype2"] if Path("/usr/include/freetype2").is_dir() else []
+        for src in [ns / "src" / "ui_main.c", ns / "src" / "state.c"] + ([ns / "src" / "gfx.c"] if inc_ft else []):
+            subprocess.run(["gcc", "-std=c11", "-fsyntax-only", "-Wall", "-Wextra", "-Wno-unused-parameter", "-D_GNU_SOURCE",
+                            f"-I{ns / 'include'}", *[f"-I{p}" for p in inc_ft], str(src)], check=True)
+    print(f"[OK] {len(EXT_THEMES)} Obsidian accent LCD themes (ids 64..{63 + len(EXT_THEMES)}) with theme-tinted controls")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -3382,5 +3676,6 @@ if __name__ == "__main__":
     patch_native_screen()
     patch_sms_raw_and_i18n()
     patch_lcd_polish()
+    patch_obsidian_themes()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
