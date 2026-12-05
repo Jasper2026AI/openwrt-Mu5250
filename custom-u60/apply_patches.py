@@ -1029,6 +1029,8 @@ def _build_lcd_i18n_c() -> str:
         ("驱","驅"),("驳","駁"),("驻","駐"),("驾","駕"),("验","驗"),("骗","騙"),("骤","驟"),("高","高"),
         ("鲜","鮮"),("默","默"),("齐","齊"),("齿","齒"),("龄","齡"),("龙","龍"),("屏","螢"),("幕","幕"),
         ("窝","窩"),("频","頻"),("锁","鎖"),("启","啟"),("闭","閉"),("显","顯"),("电","電"),("网","網"),
+        ("条","條"),
+        ("尽","盡"),("点","點"),("后","後"),("来","來"),("谱","譜"),("册","冊"),("签","簽"),("贪","貪"),("跃","躍"),("并","並"),("则","則"),("湾","灣"),("荐","薦"),("钮","鈕"),("铃","鈴"),("桥","橋"),("麦","麥"),
     ]
     # Keep only 1-char distinct codepoint pairs sorted by source codepoint
     cp_map = {}
@@ -1040,6 +1042,7 @@ def _build_lcd_i18n_c() -> str:
     tw_words = [
         ("屏幕与外观", "螢幕與外觀"), ("系统主题", "系統主題"), ("屏幕", "螢幕"), ("小屏", "小螢幕"),
         ("锁屏", "鎖定螢幕"), ("息屏", "休眠"), ("短信", "簡訊"), ("默认", "預設"),
+        ("邻区监测", "鄰區監測"),
         ("蜂窝", "行動網路"), ("基带", "基頻"), ("邻区", "鄰近基地台"), ("小区", "基地台"),
         ("运营商", "電信業者"), ("网络", "網路"), ("硬件", "硬體"), ("信息", "資訊"),
         ("连接", "連線"), ("设置", "設定"), ("配置", "設定"), ("刷新", "重新整理"),
@@ -3062,6 +3065,16 @@ def patch_lcd_polish():
                   "                    (float)(y + 23), 5.8f, 1.8f, now_ms, RGB(147, 197, 253));\n",
                   "latency busy button spinner")
 
+        # Lockscreen stacked-notification shadows follow light/dark themes
+        s = _sub1(s, "            gfx_round_rect(g, 26, 314, 268, 76, 15, RGB(18, 24, 36), 145, RGB(255, 255, 255), 20);",
+                  "            gfx_round_rect(g, 26, 314, 268, 76, 15, th->is_light ? RGB(255, 255, 255) : RGB(18, 24, 36),\n"
+                  "                           th->is_light ? 105 : 145, RGB(255, 255, 255), th->is_light ? 150 : 20);",
+                  "cover stack shadow 3")
+        s = _sub1(s, "            gfx_round_rect(g, 18, 306, 284, 78, 16, RGB(16, 21, 32), 165, RGB(255, 255, 255), 25);",
+                  "            gfx_round_rect(g, 18, 306, 284, 78, 16, th->is_light ? RGB(255, 255, 255) : RGB(16, 21, 32),\n"
+                  "                           th->is_light ? 135 : 165, RGB(255, 255, 255), th->is_light ? 170 : 25);",
+                  "cover stack shadow 2")
+
         # SMS detail: two-tap delete button
         s = _sub1(s, "    int      sms_return_parent;\n",
                   "    int      sms_return_parent;\n    uint32_t sms_del_arm_until;\n    char     sms_del_arm_ids[96];\n",
@@ -3279,6 +3292,70 @@ def patch_lcd_polish():
     s = aj.read_text(encoding="utf-8")
     if "<th>带宽" + ZWSP + "</th>" not in s:
         s = _sub1(s, "<th>带宽</th>", "<th>带宽" + ZWSP + "</th>", "mobile carrier table bandwidth header")
+        aj.write_text(s, encoding="utf-8")
+
+    # 10g. /u60/ mobile console: edit the LCD latency-test targets (System tab)
+    api = OVERLAY / "www" / "cgi-bin" / "u60-api"
+    s = api.read_text(encoding="utf-8")
+    if "latency_get" not in s:
+        s = _sub1(s, "theme_list: 1, traffic_get: 1, speedtest_get: 1, ip_check: 1,",
+                  "theme_list: 1, traffic_get: 1, speedtest_get: 1, ip_check: 1, latency_get: 1,", "u60-api read-only list")
+        s = _sub1(s, "} else if (action == 'speedtest_get') {",
+                  "} else if (action == 'latency_get') {\n"
+                  "\trespond(200, sh_json('/usr/bin/u60-ctl latency-get'));\n"
+                  "} else if (action == 'latency_set') {\n"
+                  "\trespond(200, sh_json(`/usr/bin/u60-ctl latency-set ${sq(sprintf('%J', { sites: (type(body.sites) == 'array') ? body.sites : [] }))}`));\n"
+                  "} else if (action == 'speedtest_get') {", "u60-api speedtest_get")
+        api.write_text(s, encoding="utf-8")
+    s = aj.read_text(encoding="utf-8")
+    if "lat-save-btn" not in s:
+        s = _sub1(s, "    'speedtest_get', 'ip_check', 'voice_status',",
+                  "    'speedtest_get', 'ip_check', 'voice_status', 'latency_get',", "mobile read-only actions")
+        rows = "".join(
+            f'          <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">'
+            f'<span class="muted" style="min-width:42px;font-size:12px;">站点 {i + 1}</span>'
+            f'<input id="lat-n-{i}" class="ios-input" maxlength="24" placeholder="名称" style="width:30%;padding:7px 9px;font-size:13px;">'
+            f'<input id="lat-u-{i}" class="ios-input" placeholder="https://..." style="flex:1;min-width:0;padding:7px 9px;font-size:12px;font-family:monospace;">'
+            f'</div>\n' for i in range(6))
+        s = _sub1(s, '        <button class="btn-primary full" id="sc-save-btn">保存屏幕设置</button>\n      </section>\n',
+                  '        <button class="btn-primary full" id="sc-save-btn">保存屏幕设置</button>\n      </section>\n\n'
+                  '      <section class="card">\n'
+                  '        <h3 class="sec-title">机身小屏延迟检测站点</h3>\n'
+                  '        <div class="muted" style="margin-bottom:10px;">自定义机身屏幕「网络延迟检测」页面的 6 个测试目标，网址可只填域名（如 www.baidu.com）。</div>\n'
+                  + rows +
+                  '        <div class="grid-2" style="margin-top:4px;">\n'
+                  '          <button class="btn-soft" id="lat-reset-btn">恢复默认</button>\n'
+                  '          <button class="btn-primary" id="lat-save-btn">保存同步至小屏</button>\n'
+                  '        </div>\n'
+                  '      </section>\n',
+                  "mobile screen settings card end")
+        s = _sub1(s, "    document.querySelectorAll('.u60-lang-btn').forEach(btn => { btn.onclick = () => { if (window.U60I18N) window.U60I18N.setLang(btn.dataset.lang); }; });\n",
+                  "    document.querySelectorAll('.u60-lang-btn').forEach(btn => { btn.onclick = () => { if (window.U60I18N) window.U60I18N.setLang(btn.dataset.lang); }; });\n"
+                  "    (function initLatencySites() {\n"
+                  "      let latDefaults = [];\n"
+                  "      const fill = (sites) => (sites || []).forEach((st, i) => {\n"
+                  "        const n = document.getElementById('lat-n-' + i), u = document.getElementById('lat-u-' + i);\n"
+                  "        if (n) n.value = st.name || '';\n"
+                  "        if (u) u.value = st.url || '';\n"
+                  "      });\n"
+                  "      api('latency_get').then(r => { if (r && r.ok) { latDefaults = r.defaults || []; fill(r.sites); } }).catch(() => {});\n"
+                  "      const save = async (sites, msg) => {\n"
+                  "        try {\n"
+                  "          const r = await api('latency_set', { sites });\n"
+                  "          if (r && r.ok) { fill(r.sites); toast(msg); } else { toast('保存失败', true); }\n"
+                  "        } catch (e) {\n"
+                  "          if (!e || e.message !== 'AUTH') toast('保存失败', true);\n"
+                  "        }\n"
+                  "      };\n"
+                  "      const sv = document.getElementById('lat-save-btn');\n"
+                  "      if (sv) sv.onclick = () => save([0, 1, 2, 3, 4, 5].map(i => ({\n"
+                  "        name: ((document.getElementById('lat-n-' + i) || {}).value || '').trim(),\n"
+                  "        url: ((document.getElementById('lat-u-' + i) || {}).value || '').trim()\n"
+                  "      })), '延迟检测站点已保存并同步至机身屏幕');\n"
+                  "      const rs = document.getElementById('lat-reset-btn');\n"
+                  "      if (rs) rs.onclick = () => { fill(latDefaults); save([], '已恢复默认延迟检测站点'); };\n"
+                  "    })();\n",
+                  "mobile renderSys handlers")
         aj.write_text(s, encoding="utf-8")
 
     if shutil.which("gcc"):
