@@ -17,6 +17,7 @@ Applies:
  10. LCD polish: two-tap SMS delete, English labels that fit their boxes, editable
      latency-test targets (LuCI Tools page), English exit-IP geolocation
  11. Six Obsidian accent LCD themes (ids 64..69) with theme-tinted controls
+ 12. Lock screen styles (rings / capsules / cards / speed / minimal)
 """
 import os
 import re
@@ -3666,6 +3667,220 @@ def patch_obsidian_themes():
     print(f"[OK] {len(EXT_THEMES)} Obsidian accent LCD themes (ids 64..{63 + len(EXT_THEMES)}) with theme-tinted controls")
 
 
+# ---------------------------------------------------------------------------
+# 12. Lock screen styles: rings (stock) / capsules / info cards / live speed / minimal.
+#     Picked on the LCD (Display page) or in /u60/; stored as cstyle= in screen.conf.
+# ---------------------------------------------------------------------------
+COVER_STYLE_EN = {
+    "锁屏样式": "Lock Screen Style", "圆环": "Rings", "胶囊": "Capsules", "信息卡": "Cards",
+    "网速": "Speed", "极简": "Minimal", "蜂窝网络": "Cellular", "实时网速": "Live Speed",
+    "机身锁屏样式": "Lock screen style",
+    "本月流量": "This Month", "今日": "Today",
+}
+
+COVER_WIDGETS_C = r'''
+static void cover_capsule(gfx_ctx_t *g, int y, int pct, gfx_col_t col, const char *lbl, const char *val,
+                          const gfx_theme_t *th)
+{
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+    gfx_glass_card(g, 18, y, 284, 30, 15, 0);
+    int fw = (280 * pct + 50) / 100;
+    if (fw < 30) fw = 30;
+    gfx_round_rect(g, 20, y + 2, fw, 26, 13, col, th->is_light ? 120 : 95, col, 160);
+    gfx_round_rect(g, 30, y + 4, fw > 40 ? fw - 20 : 20, 3, 2, RGB(255, 255, 255), th->is_light ? 120 : 70, 0, 0);
+    int vw = gfx_text_width(FONT_NUM, 15, val);
+    fit_text_vc(g, FONT_UI, 13, 11, 34, y + 15, 288 - vw - 12 - 34, lbl, th->txt_main, 255, ALIGN_LEFT);
+    gfx_text_vcenter(g, FONT_NUM, 15, 288, y + 15, val, th->txt_main, 255, ALIGN_RIGHT);
+}
+
+/* Lock-screen widgets other than the stock three rings (cover_style 1..4) */
+static void draw_cover_widgets(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *th, const char *rat_s)
+{
+    char buf[128], tv[16], tu[8], band[96];
+    int cpu_pct = s->cpu_pct < 0 ? 0 : (s->cpu_pct > 100 ? 100 : s->cpu_pct);
+    int bw_pct = calc_carrier_bw_pct(s);
+    int traf_pct = traffic_used_pct(s);
+    if (traf_pct < 0) traf_pct = 0;
+    if (traf_pct > 100) traf_pct = 100;
+    int traf_warn = is_traffic_warn(s);
+    fmt_bytes_parts(s->month_bytes, tv, sizeof(tv), tu, sizeof(tu));
+    fmt_cover_band_label(s, 0, band, sizeof(band));
+
+    if (s->cover_style == 1) {                 /* liquid capsules */
+        snprintf(buf, sizeof(buf), "%d%%", cpu_pct);
+        cover_capsule(g, 178, cpu_pct, RGB(139, 92, 246), "CPU", buf, th);
+        snprintf(buf, sizeof(buf), "%d MHz", s->bw_mhz > 0 ? s->bw_mhz : 0);
+        char l2[128];
+        snprintf(l2, sizeof(l2), "%s · %s", rat_s, band);
+        cover_capsule(g, 214, bw_pct, RGB(20, 184, 166), l2, buf, th);
+        snprintf(buf, sizeof(buf), "%s %s", tv, tu);
+        cover_capsule(g, 250, traf_pct, traf_warn ? th->bad : RGB(59, 130, 246), "本月流量", buf, th);
+    } else if (s->cover_style == 2) {          /* two info cards */
+        gfx_glass_card(g, 12, 176, 144, 102, 20, 0);
+        fit_text_vc(g, FONT_UI, 11, 10, 26, 194, 118, "蜂窝网络", th->txt_muted, 240, ALIGN_LEFT);
+        gfx_text_base(g, FONT_NUM, 34, 25, 238, rat_s, th->txt_main, 255, ALIGN_LEFT);
+        gfx_status_signal(g, 112, 226, s->bars, th->ok);
+        fit_text_vc(g, FONT_UI, 11, 10, 26, 252, 118, band, th->txt_sub, 240, ALIGN_LEFT);
+        snprintf(buf, sizeof(buf), "SINR %.1f · %d dBm", s->sinr, s->rsrp);
+        fit_text_vc(g, FONT_NUM, 11, 9, 26, 268, 118, buf, th->txt_muted, 235, ALIGN_LEFT);
+
+        gfx_glass_card(g, 164, 176, 144, 102, 20, 0);
+        fit_text_vc(g, FONT_UI, 11, 10, 178, 194, 118, "本月流量", th->txt_muted, 240, ALIGN_LEFT);
+        int vw = gfx_text_base(g, FONT_NUM, 34, 177, 238, tv, traf_warn ? th->bad : th->txt_main, 255, ALIGN_LEFT);
+        gfx_text_base(g, FONT_UI, 12, 181 + vw, 238, tu, th->txt_sub, 240, ALIGN_LEFT);
+        gfx_bar(g, 178, 248, 116, 5, traf_pct < 4 ? 4 : traf_pct, traf_warn ? th->bad : th->accent2,
+                th->is_light ? RGB(15, 23, 42) : RGB(255, 255, 255), 30);
+        fmt_bytes_parts(s->today_bytes, tv, sizeof(tv), tu, sizeof(tu));
+        char tl[32];
+        snprintf(tl, sizeof(tl), "%s", gfx_tr("今日", buf, sizeof(buf)));
+        snprintf(buf, sizeof(buf), "%s %s %s", tl, tv, tu);
+        fit_text_vc(g, FONT_UI, 11, 10, 178, 268, 118, buf, th->txt_muted, 235, ALIGN_LEFT);
+    } else if (s->cover_style == 3) {          /* live speed + sparkline */
+        gfx_glass_card(g, 12, 176, 296, 102, 20, 0);
+        char sv[16], su[12];
+        int vmax = 1000;
+        for (int i = 0; i < HIST_LEN; i++) if (s->rx_hist[i] > vmax) vmax = s->rx_hist[i];
+        gfx_sparkline(g, 150, 190, 144, 74, s->rx_hist, HIST_LEN, vmax + vmax / 5, th->accent2, 70, 1);
+        fit_text_vc(g, FONT_UI, 11, 10, 26, 194, 118, "实时网速", th->txt_muted, 240, ALIGN_LEFT);
+        fmt_speed_parts(s->rx_bps, s->unit_mb_s, sv, sizeof(sv), su, sizeof(su));
+        gfx_text_base(g, FONT_UI, 13, 26, 236, "↓", th->accent2, 255, ALIGN_LEFT);
+        gfx_val_unit(g, 40, 238, sv, 30, th->txt_main, 3, su, 11, th->txt_sub, ALIGN_LEFT);
+        fmt_speed_parts(s->tx_bps, s->unit_mb_s, sv, sizeof(sv), su, sizeof(su));
+        gfx_text_base(g, FONT_UI, 12, 26, 266, "↑", th->warn, 255, ALIGN_LEFT);
+        gfx_val_unit(g, 40, 267, sv, 18, th->txt_sub, 3, su, 10, th->txt_muted, ALIGN_LEFT);
+    } else {                                   /* minimal: one info pill */
+        char seg[48];
+        snprintf(seg, sizeof(seg), "%s", gfx_tr(band, buf, sizeof(buf)));
+        snprintf(buf, sizeof(buf), "%s · %s  ·  %s %s  ·  CPU %d%%", rat_s, seg, tv, tu, cpu_pct);
+        int w = gfx_text_width(FONT_UI, 12, buf) + 32;
+        if (w > 296) w = 296;
+        gfx_glass_card(g, 160 - w / 2, 212, w, 30, 15, 0);
+        fit_text_vc(g, FONT_UI, 12, 11, 160, 227, w - 20, buf, th->txt_sub, 255, ALIGN_CENTER);
+    }
+}
+
+static void draw_cover_screen(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, int card_dx, const gfx_theme_t *th)'''
+
+
+def patch_cover_styles():
+    ns = ROOT / "native-screen"
+    sh_ = ns / "include" / "state.h"
+    s = sh_.read_text(encoding="utf-8")
+    if "cover_style" not in s:
+        s = _sub1(s, "    int  cover_enabled;\n", "    int  cover_enabled;\n    int  cover_style;   /* 0 rings, 1 capsules, 2 cards, 3 speed, 4 minimal */\n",
+                  "state.h cover_enabled")
+        sh_.write_text(s, encoding="utf-8")
+    sc = ns / "src" / "state.c"
+    s = sc.read_text(encoding="utf-8")
+    if "cstyle=" not in s:
+        s = _sub1(s, '            else if (sscanf(line, "cover=%d", &v) == 1) s->cover_enabled = (v != 0);\n',
+                  '            else if (sscanf(line, "cover=%d", &v) == 1) s->cover_enabled = (v != 0);\n'
+                  '            else if (sscanf(line, "cstyle=%d", &v) == 1) s->cover_style = (v >= 0 && v <= 4) ? v : 0;\n',
+                  "load_prefs cstyle")
+        s = _sub1(s, '            "brightness=%d\\ntimeout=%d\\nlock=%d\\ndt2w=%d\\ntheme=%d\\ncover=%d\\nunit=%d\\nbatpct=%d\\npin=%s\\n",\n'
+                     '            s->brightness, s->timeout_sec, s->lock_enabled ? 1 : 0, s->dt2w ? 1 : 0,\n'
+                     '            s->theme_idx, s->cover_enabled ? 1 : 0, s->unit_mb_s ? 1 : 0,\n'
+                     '            s->show_bat_pct ? 1 : 0, s->pin_code);',
+                  '            "brightness=%d\\ntimeout=%d\\nlock=%d\\ndt2w=%d\\ntheme=%d\\ncover=%d\\nunit=%d\\nbatpct=%d\\npin=%s\\ncstyle=%d\\n",\n'
+                  '            s->brightness, s->timeout_sec, s->lock_enabled ? 1 : 0, s->dt2w ? 1 : 0,\n'
+                  '            s->theme_idx, s->cover_enabled ? 1 : 0, s->unit_mb_s ? 1 : 0,\n'
+                  '            s->show_bat_pct ? 1 : 0, s->pin_code, s->cover_style);',
+                  "save_prefs cstyle")
+        sc.write_text(s, encoding="utf-8")
+
+    um = ns / "src" / "ui_main.c"
+    s = um.read_text(encoding="utf-8")
+    if "draw_cover_widgets" not in s:
+        s = _sub1(s, "static void draw_cover_screen(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, int card_dx, const gfx_theme_t *th)",
+                  COVER_WIDGETS_C.lstrip("\n"), "draw_cover_screen")
+        s = _sub1(s, "    if (278 + base_oy > 0) {\n        int cpu_pct = s->cpu_pct;",
+                  "    if (278 + base_oy > 0 && s->cover_style > 0) {\n        draw_cover_widgets(g, s, th, rat_s);\n"
+                  "    } else if (278 + base_oy > 0) {\n        int cpu_pct = s->cpu_pct;", "cover rings block")
+        s = _sub1(s, "    ACT_THEME_CYCLE,\n", "    ACT_THEME_CYCLE,\n    ACT_COVER_STYLE_SET,\n", "ACT enum cover style")
+        s = _sub1(s, "    case ACT_THEME_SET:\n        s->theme_idx = param;\n        state_save_prefs(s);\n        break;\n",
+                  "    case ACT_THEME_SET:\n        s->theme_idx = param;\n        state_save_prefs(s);\n        break;\n"
+                  "    case ACT_COVER_STYLE_SET:\n        if (param >= 0 && param <= 4) { s->cover_style = param; state_save_prefs(s); }\n        break;\n",
+                  "ACT_THEME_SET handler")
+        s = _sub1(s, "    y += t_card_h + 8;\n\n    /* 5. Independent Screen Language Card",
+                  "    y += t_card_h + 8;\n\n"
+                  "    /* 4b. Lock screen style */\n"
+                  "    gfx_glass_card(g, 10, y, 300, 116, 16, 0);\n"
+                  "    gfx_text_vcenter(g, FONT_UI, 13, 22, y + 22, \"锁屏样式\", th->txt_main, 255, ALIGN_LEFT);\n"
+                  "    static const char *cs_lbls[5] = { \"圆环\", \"胶囊\", \"信息卡\", \"网速\", \"极简\" };\n"
+                  "    for (int ci = 0; ci < 5; ci++) {\n"
+                  "        int cx = 20 + (ci % 3) * 96, cy = y + 40 + (ci / 3) * 34;\n"
+                  "        int con = (s->cover_style == ci);\n"
+                  "        gfx_round_rect(g, cx, cy, 88, 28, 10, con ? th->accent : RGB(255, 255, 255), con ? 230 : 22,\n"
+                  "                       RGB(255, 255, 255), con ? 55 : 28);\n"
+                  "        fit_text_vc(g, FONT_UI, 12, 10, cx + 44, cy + 14, 80, cs_lbls[ci],\n"
+                  "                    con ? RGB(255, 255, 255) : th->txt_sub, 255, ALIGN_CENTER);\n"
+                  "        gfx_hit_add(g, cx, cy, 88, 28, ACT_COVER_STYLE_SET, ci);\n"
+                  "    }\n"
+                  "    y += 124;\n\n"
+                  "    /* 5. Independent Screen Language Card",
+                  "display page lock style card")
+        um.write_text(s, encoding="utf-8")
+
+    # u60-ctl keeps cstyle= when the web UIs rewrite screen.conf; also let 64..69 themes through screen-set
+    ctl = OVERLAY / "usr" / "bin" / "u60-ctl"
+    s = ctl.read_text(encoding="utf-8")
+    if "cstyle=" not in s:
+        s = _sub1(s, "\tif (th < 0) th = 0; if (th > 15) th = 0;\n",
+                  "\tif (th < 0) th = 0; if (th > 15 && (th < 64 || th > 69)) th = 0;\n"
+                  "\tlet cs = (p.cover_style != null) ? int(p.cover_style, 10) : ((m = match(cur, /cstyle=(\\d+)/)) ? int(m[1], 10) : 0);\n"
+                  "\tif (cs < 0 || cs > 4) cs = 0;\n", "screen-set theme bound")
+        s = _sub1(s, "\tlet conf_txt = `brightness=${br}\\ntimeout=${to}\\nlock=${lk}\\ndt2w=${dt}\\ntheme=${th}\\ncover=${cv}\\nunit=${un}\\nbatpct=${bp}\\npin=${pin}\\n`;",
+                  "\tlet conf_txt = `brightness=${br}\\ntimeout=${to}\\nlock=${lk}\\ndt2w=${dt}\\ntheme=${th}\\ncover=${cv}\\nunit=${un}\\nbatpct=${bp}\\npin=${pin}\\ncstyle=${cs}\\n`;",
+                  "screen-set conf_txt")
+        s = _sub1(s, "\tif (p.theme != null)\n\t\tsystem('killall -USR1 u60-screen-ui >/dev/null 2>&1 || true');",
+                  "\tif (p.theme != null || p.cover_style != null)\n\t\tsystem('killall -USR1 u60-screen-ui >/dev/null 2>&1 || true');",
+                  "screen-set redraw")
+        s = _sub1(s, "\t\tshow_bat_pct: !!bp,\n\t\tpin\n\t}));", "\t\tshow_bat_pct: !!bp,\n\t\tpin,\n\t\tcover_style: cs\n\t}));",
+                  "screen-set result")
+        s = _sub1(s, "\t\t\tpin: (m = match(cur, /pin=(\\d{4})/)) ? m[1] : '0000'\n\t\t};",
+                  "\t\t\tpin: (m = match(cur, /pin=(\\d{4})/)) ? m[1] : '0000',\n"
+                  "\t\t\tcover_style: (m = match(cur, /cstyle=(\\d+)/)) ? int(m[1], 10) : 0\n\t\t};", "load_sconf")
+        s = _sub1(s, "batpct=${sc.show_bat_pct}\\npin=${sc.pin}\\n`;",
+                  "batpct=${sc.show_bat_pct}\\npin=${sc.pin}\\ncstyle=${sc.cover_style}\\n`;", "save_sconf")
+        ctl.write_text(s, encoding="utf-8")
+
+    md = OVERLAY / "usr" / "sbin" / "u60-modemd"
+    s = md.read_text(encoding="utf-8")
+    if "scr_cs" not in s:
+        s = _sub1(s, "\tlet scr_pin = (m = match(sconf, /pin=(\\d{4})/)) ? m[1] : '0000';\n",
+                  "\tlet scr_pin = (m = match(sconf, /pin=(\\d{4})/)) ? m[1] : '0000';\n"
+                  "\tlet scr_cs = (m = match(sconf, /cstyle=(\\d+)/)) ? int(m[1]) : 0;\n", "modemd screen conf")
+        s = _sub1(s, "\t\t\t\tshow_bat_pct: scr_bp,\n\t\t\t\tpin: scr_pin\n",
+                  "\t\t\t\tshow_bat_pct: scr_bp,\n\t\t\t\tpin: scr_pin,\n\t\t\t\tcover_style: scr_cs\n", "modemd screen object")
+        md.write_text(s, encoding="utf-8")
+
+    # /u60/: selector next to the theme
+    aj = OVERLAY / "www" / "u60" / "app.js"
+    s = aj.read_text(encoding="utf-8")
+    if "sc-cstyle" not in s:
+        s = _sub1(s, "            ${buildThemeOptionsHtml(curTheme)}\n          </select>\n        </div>\n",
+                  "            ${buildThemeOptionsHtml(curTheme)}\n          </select>\n        </div>\n"
+                  "        <div class=\"row-between\" style=\"margin-bottom:12px;\">\n"
+                  "          <span>机身锁屏样式</span>\n"
+                  "          <select id=\"sc-cstyle\" class=\"ios-select\" style=\"width:168px;padding:6px 10px;\">\n"
+                  "            ${[['0', '圆环'], ['1', '胶囊'], ['2', '信息卡'], ['3', '网速'], ['4', '极简']].map(([v, l]) =>\n"
+                  "              `<option value=\"${v}\" ${String(scr.cover_style || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}\n"
+                  "          </select>\n"
+                  "        </div>\n", "mobile theme row")
+        s = _sub1(s, "        theme: Number(document.getElementById('sc-theme').value),\n",
+                  "        theme: Number(document.getElementById('sc-theme').value),\n"
+                  "        cover_style: Number((document.getElementById('sc-cstyle') || {}).value || 0),\n", "mobile save payload")
+        aj.write_text(s, encoding="utf-8")
+
+    if shutil.which("gcc"):
+        inc_ft = ["/usr/include/freetype2"] if Path("/usr/include/freetype2").is_dir() else []
+        for src in [ns / "src" / "ui_main.c", ns / "src" / "state.c"]:
+            subprocess.run(["gcc", "-std=c11", "-fsyntax-only", "-Wall", "-Wextra", "-Wno-unused-parameter", "-D_GNU_SOURCE",
+                            f"-I{ns / 'include'}", *[f"-I{p}" for p in inc_ft], str(src)], check=True)
+    print("[OK] Lock screen styles: rings / capsules / cards / speed / minimal")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -3677,5 +3892,6 @@ if __name__ == "__main__":
     patch_sms_raw_and_i18n()
     patch_lcd_polish()
     patch_obsidian_themes()
+    patch_cover_styles()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
