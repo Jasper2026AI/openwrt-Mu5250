@@ -3026,5 +3026,9 @@
 [
 "通过高通 QMI UIM 逻辑通道直连外插实体卡槽,内置 LPAC 2.3.0 与 OpenSSL 3 证书链校验(仅针对可插拔实体写卡,不触碰主板焊接贴片卡)。",
 "Talks to the external physical card slot over a Qualcomm QMI UIM logical channel, with built-in LPAC 2.3.0 and OpenSSL 3 certificate-chain checks (removable writable cards only; the soldered on-board chip is never touched)."
+],
+[
+"支持 curl · 钉钉 · 飞书 · 自建接口",
+"Supports curl · DingTalk · Feishu · custom endpoints"
 ]
 ]
