@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install host build deps and fonts
         run: |
@@ -40,7 +40,7 @@ jobs:
           cat build/lcd-preview/report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload LCD screenshots
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: lcd-preview
           path: build/lcd-preview
@@ -57,7 +57,7 @@ jobs:
           df -h
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install OpenWrt build dependencies
         run: |
@@ -97,7 +97,7 @@ jobs:
       # Download + compiler caches: a warm run skips re-downloading sources and
       # re-compiling unchanged toolchain/packages (the first run after a cache miss is as slow as before)
       - name: Restore OpenWrt download cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             build/work/openwrt/dl
@@ -107,7 +107,7 @@ jobs:
             owrt-dl-
 
       - name: Restore ccache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: .ccache
           key: owrt-ccache-${{ github.run_id }}
@@ -135,7 +135,7 @@ jobs:
           ls -lh dist/
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: u60pro-openwrt-25.12.6-custom-dist
           path: dist/*
