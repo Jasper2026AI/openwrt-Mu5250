@@ -15,6 +15,9 @@ for sub in list(range(1, 23)) + [80, 81, 82]:
     for sc in (0, 380, 760):
         PAGES.append((sub + 10, sc))
 PAGES += [(-1, 0, str(cs)) for cs in range(1, 5)]   # lock screen styles
+# Chinese that is allowed to stay on an English screen (language names, the bilingual title)
+EN_KEEP = {"简体中文", "繁體中文", "语言 / Language"}
+CJK = re.compile(r"[\u3400-\u9fff]")
 # chart axis labels that scroll out of view on purpose
 INTENTIONAL_CLIP = re.compile(r"^(\d+/\d+|\d+(\.\d+)?[KMG]?)$")
 
@@ -26,7 +29,7 @@ def parse(path):
         if k == "T":
             a, txt = ln[2:].rstrip("\n").split("|", 1)
             v = list(map(int, a.split()))
-            T.append((v[0], v[1], v[2], v[3], txt))
+            T.append((v[0], v[1], v[2], v[3], txt, v[5] if len(v) > 5 else 0))
         elif k == "R":
             R.append(tuple(map(int, ln[2:].split())))
         elif k == "C":
@@ -65,7 +68,9 @@ for pg in PAGES:
     # status bar / page header stay fixed while content scrolls underneath them
     T = [t for t in T if t[3] > 52 and t[1] < 480 and (sc == 0 or t[1] > 86)]
     issues = []
-    for x0, y0, x1, y1, txt in T:
+    for x0, y0, x1, y1, txt, raw in T:
+        if LABEL == "en" and not raw and CJK.search(txt) and txt not in EN_KEEP:
+            issues.append(f"chinese      [{txt}]")
         if (x0 < 1 or x1 > 319) and not INTENTIONAL_CLIP.match(txt):
             issues.append(f"off-screen   [{txt}] x={x0}..{x1}")
         cy = (y0 + y1) // 2

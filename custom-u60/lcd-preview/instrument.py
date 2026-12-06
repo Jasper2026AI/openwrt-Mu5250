@@ -15,7 +15,7 @@ old="""    int tw = gfx_text_width(font, size_px, utf8);
     else if (align == ALIGN_RIGHT) cx -= tw;
 """
 assert old in g
-g=g.replace(old, old+"""    if (g_tlog) fprintf(g_tlog, "T %d %d %d %d %d|%s\\n", cx, baseline - size_px*78/100, cx + tw, baseline + size_px*22/100, size_px, utf8);
+g=g.replace(old, old+"""    if (g_tlog) fprintf(g_tlog, "T %d %d %d %d %d %d|%s\\n", cx, baseline - size_px*78/100, cx + tw, baseline + size_px*22/100, size_px, g_lcd_raw, utf8);
 """)
 old="""    if (w <= 0 || h <= 0) return;
     int ox = x + g->ox, oy = y + g->oy;
