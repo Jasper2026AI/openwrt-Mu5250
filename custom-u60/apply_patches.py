@@ -1032,6 +1032,7 @@ def _build_lcd_i18n_c() -> str:
         ("鲜","鮮"),("默","默"),("齐","齊"),("齿","齒"),("龄","齡"),("龙","龍"),("屏","螢"),("幕","幕"),
         ("窝","窩"),("频","頻"),("锁","鎖"),("启","啟"),("闭","閉"),("显","顯"),("电","電"),("网","網"),
         ("条","條"),
+        ("辑","輯"),("邮","郵"),("绑","綁"),("筛","篩"),("鉴","鑑"),("缀","綴"),("缕","縷"),("恒","恆"),("样","樣"),("胜","勝"),
         ("尽","盡"),("点","點"),("后","後"),("来","來"),("谱","譜"),("册","冊"),("签","簽"),("贪","貪"),("跃","躍"),("并","並"),("则","則"),("湾","灣"),("荐","薦"),("钮","鈕"),("铃","鈴"),("桥","橋"),("麦","麥"),
     ]
     # Keep only 1-char distinct codepoint pairs sorted by source codepoint
@@ -3521,6 +3522,7 @@ static void theme_remap_setup(int theme_idx)
 
 static inline gfx_col_t theme_remap(gfx_col_t c)
 {
+    if (!g_remap_n || (c & 0xff) < 216) return c;   /* every stock blue has B >= 216 */
     for (int i = 0; i < g_remap_n; i++)
         if (g_remap_src[i] == c) return g_remap_dst[i];
     return c;
@@ -3735,7 +3737,8 @@ static void draw_cover_widgets(gfx_ctx_t *g, const u60_state_t *s, const gfx_the
         gfx_text_base(g, FONT_NUM, 34, 25, 238, rat_s, th->txt_main, 255, ALIGN_LEFT);
         gfx_status_signal(g, 112, 226, s->bars, th->ok);
         fit_text_vc(g, FONT_UI, 11, 10, 26, 252, 118, band, th->txt_sub, 240, ALIGN_LEFT);
-        snprintf(buf, sizeof(buf), "SINR %.1f · %d dBm", s->sinr, s->rsrp);
+        if (s->rsrp < 0) snprintf(buf, sizeof(buf), "SINR %.1f · %d dBm", s->sinr, s->rsrp);
+        else snprintf(buf, sizeof(buf), "SINR -- · -- dBm");
         fit_text_vc(g, FONT_NUM, 11, 9, 26, 268, 118, buf, th->txt_muted, 235, ALIGN_LEFT);
 
         gfx_glass_card(g, 164, 176, 144, 102, 20, 0);
