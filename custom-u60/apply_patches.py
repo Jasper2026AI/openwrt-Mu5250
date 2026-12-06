@@ -2768,6 +2768,9 @@ LCD_EN_OVERRIDES = {
     "充至或回落至 80% 后自动切入 USB 旁路直供,兼顾续航与寿命": "Charges or drains to 80%, then runs straight from USB to balance runtime and battery life",
     "充至或回落至 80% 后转旁路直供,兼顾续航与寿命": "Holds at 80% and runs from USB to extend battery life",
     "旁路直供(80% 久充保护)": "Bypass (80% long-charge protection)",
+    # battery page one-line descriptions (276 px at 11 px)
+    "启用硬件级旁路直供，立即停止电池充电并由 USB 供电": "Stops charging now and runs straight from USB",
+    "启用硬件级旁路直供,立即停止电池充电并由 USB 供电": "Stops charging now and runs straight from USB",
 }
 
 
@@ -3145,6 +3148,18 @@ def patch_lcd_polish():
                   "    }\n"
                   "    case ACT_SMS_TOGGLE_READ: {\n",
                   "ACT_SMS_DELETE handler")
+        um.write_text(s, encoding="utf-8")
+
+    # 10c'. battery page: the per-mode description lines (charging policy / reverse power)
+    # must stay inside their 300 px card in every mode and language
+    s = um.read_text(encoding="utf-8")
+    if "fit_text_vc(g, FONT_UI, 11, 10, 22, y + 76, 276, cp_desc" not in s:
+        s = _sub1(s, "    gfx_text_vcenter(g, FONT_UI, 11, 22, y + 76, cp_desc, th->txt_muted, 235, ALIGN_LEFT);",
+                  "    fit_text_vc(g, FONT_UI, 11, 10, 22, y + 76, 276, cp_desc, th->txt_muted, 235, ALIGN_LEFT);",
+                  "charging policy desc")
+        s = _sub1(s, "    gfx_text_vcenter(g, FONT_UI, 11, 22, y + 76, rc_desc, th->txt_muted, 235, ALIGN_LEFT);",
+                  "    fit_text_vc(g, FONT_UI, 11, 10, 22, y + 76, 276, rc_desc, th->txt_muted, 235, ALIGN_LEFT);",
+                  "reverse power desc")
         um.write_text(s, encoding="utf-8")
 
     # 10d. u60-ctl: editable latency targets + English exit-IP geolocation

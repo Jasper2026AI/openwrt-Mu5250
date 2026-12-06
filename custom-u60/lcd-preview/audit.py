@@ -14,7 +14,10 @@ PAGES = [(p, 0) for p in (0, 1, 2, 3, -1, -2, -5)]
 for sub in list(range(1, 23)) + [80, 81, 82]:
     for sc in (0, 380, 760):
         PAGES.append((sub + 10, sc))
-PAGES += [(-1, 0, str(cs)) for cs in range(1, 5)]   # lock screen styles
+PAGES += [(-1, 0, {"U60_COVER_STYLE": str(cs)}) for cs in range(1, 5)]   # lock screen styles
+# charging policy / reverse power modes: battery page, home, lock screen, shade
+for k, v in (("U60_X_CPOL", "1"), ("U60_X_CPOL", "2"), ("U60_X_RCM", "1"), ("U60_X_RCM", "2")):
+    PAGES += [(p, 0, {k: v}) for p in (0, -1, -2, 16)] + [(16, 380, {k: v})]
 # Chinese that is allowed to stay on an English screen (language names, the bilingual title)
 EN_KEEP = {"简体中文", "繁體中文", "语言 / Language"}
 CJK = re.compile(r"[\u3400-\u9fff]")
@@ -44,12 +47,13 @@ def ov(a, b, m=1):
 seen, report, shots = set(), {}, []
 for pg in PAGES:
     p, sc = pg[0], pg[1]
-    cstyle = pg[2] if len(pg) > 2 else None
-    name = f"p{p}_s{sc}" + (f"_cs{cstyle}" if cstyle else "")
+    xenv = pg[2] if len(pg) > 2 else {}
+    tag = "".join("_" + k.replace("U60_", "").replace("X_", "").replace("COVER_STYLE", "cs").lower() + v
+                  for k, v in xenv.items())
+    name = f"p{p}_s{sc}" + tag
     bmp, log = f"{OUT}/{name}.bmp", f"{OUT}/{name}.log"
     env = dict(os.environ, U60_TLOG=log, **EXTRA)
-    if cstyle:
-        env["U60_COVER_STYLE"] = cstyle
+    env.update(xenv)
     subprocess.run([B, "--demo", "--dump-bmp", bmp, "--page", str(p), "--scroll", str(sc)],
                    env=env, timeout=60, capture_output=True)
     if not os.path.exists(bmp):
