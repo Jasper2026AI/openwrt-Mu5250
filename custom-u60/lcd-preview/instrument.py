@@ -73,6 +73,8 @@ open(d+'/src/ui_main.c','w',encoding='utf-8').write(u)
 u=open(d+'/src/ui_main.c',encoding='utf-8').read()
 old="    if (getenv(\"U60_X_IP\")) {"
 u=u.replace(old,"""    if (getenv("U60_COVER_STYLE")) st.cover_style = atoi(getenv("U60_COVER_STYLE"));
+    if (getenv("U60_X_CPOL")) { st.chg_policy = atoi(getenv("U60_X_CPOL")); st.chg_suspend = (st.chg_policy == 2); if (st.chg_policy) { st.charging = 0; snprintf(st.power_mode, sizeof(st.power_mode), "direct"); } }
+    if (getenv("U60_X_RCM")) st.rev_chg_mode = atoi(getenv("U60_X_RCM"));
     if (getenv("U60_X_BUSY")) {
         uint32_t far = mono_ms() + 600000;
         st.ipchk_loading = 1; st.ipchk_pend_until = far; st.dv4_done = st.dv6_done = st.pv4_done = st.pv6_done = 0; st.oc_running = 1;
