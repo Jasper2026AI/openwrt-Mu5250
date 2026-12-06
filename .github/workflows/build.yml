@@ -99,8 +99,9 @@ jobs:
       - name: Restore OpenWrt download cache
         uses: actions/cache@v5
         with:
+          # kept outside build/work/openwrt: that directory must not exist before the git clone
           path: |
-            build/work/openwrt/dl
+            build/cache/owrt-dl
             build/cache/dl
           key: owrt-dl-${{ hashFiles('configs/u60-b31-stage5.config', 'scripts/build-from-source.sh') }}
           restore-keys: |
@@ -114,11 +115,14 @@ jobs:
           restore-keys: |
             owrt-ccache-
 
-      - name: Enable ccache for the OpenWrt build
+      - name: Enable ccache and the cached download folder
         run: |
           sed -i '/^CONFIG_CCACHE\(_DIR\)\?=/d; /^# CONFIG_CCACHE is not set/d' configs/u60-b31-stage5.config
           echo 'CONFIG_CCACHE=y' >> configs/u60-b31-stage5.config
           echo "CONFIG_CCACHE_DIR=\"$GITHUB_WORKSPACE/.ccache\"" >> configs/u60-b31-stage5.config
+          sed -i '/^CONFIG_DOWNLOAD_FOLDER=/d' configs/u60-b31-stage5.config
+          mkdir -p build/cache/owrt-dl
+          echo "CONFIG_DOWNLOAD_FOLDER=\"$GITHUB_WORKSPACE/build/cache/owrt-dl\"" >> configs/u60-b31-stage5.config
           mkdir -p .ccache
           echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
           echo "CCACHE_MAXSIZE=3G" >> "$GITHUB_ENV"
