@@ -18,6 +18,7 @@ Applies:
      latency-test targets (LuCI Tools page), English exit-IP geolocation
  11. Six Obsidian accent LCD themes (ids 64..69) with theme-tinted controls
  12. Lock screen styles (rings / capsules / cards / speed / minimal)
+ 13. LuCI eSIM page header card readable on dark themes
 """
 import os
 import re
@@ -3931,6 +3932,22 @@ def patch_cover_styles():
     print("[OK] Lock screen styles: rings / capsules / cards / speed / minimal")
 
 
+def patch_euicc_hero():
+    """13. LuCI eSIM page: the header card fell back to a white background on themes
+    without --surface-color, leaving light text on white (unreadable in dark mode)."""
+    ej = OVERLAY / "www" / "luci-static" / "resources" / "view" / "u60" / "euicc.js"
+    if not ej.exists():
+        return
+    s = ej.read_text(encoding="utf-8")
+    old = "background-color:var(--surface-color, #ffffff); background-image:linear-gradient(135deg, rgba(37,99,235,0.10), rgba(16,185,129,0.07));"
+    if old in s:
+        s = _sub1(s, old,
+                  "background-color:rgba(148,163,184,0.06); background-image:linear-gradient(135deg, rgba(37,99,235,0.14), rgba(16,185,129,0.08));",
+                  "eSIM hero background")
+        ej.write_text(s, encoding="utf-8")
+    print("[OK] eSIM page header card readable on dark themes")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -3943,5 +3960,6 @@ if __name__ == "__main__":
     patch_lcd_polish()
     patch_obsidian_themes()
     patch_cover_styles()
+    patch_euicc_hero()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
