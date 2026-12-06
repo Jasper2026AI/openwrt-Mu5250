@@ -1221,7 +1221,7 @@
 ],
 [
 "外插 eSIM 写卡管理",
-"External eSIM Card Manager"
+"External eSIM Card Writer"
 ],
 [
 "外插 eSIM 写卡",
@@ -2794,5 +2794,237 @@
 [
 "今日",
 "Today"
+],
+[
+"18W 快充输出",
+"18W fast-charge output"
+],
+[
+"反向供电",
+"Reverse power"
+],
+[
+"正在充电",
+"Charging"
+],
+[
+"电池供电",
+"On battery"
+],
+[
+"100% 标准满充",
+"100% Full Charge"
+],
+[
+"100% 满充",
+"100% Full"
+],
+[
+"80% 保护",
+"80% Protect"
+],
+[
+"80% 充电保护",
+"80% Charge Protection"
+],
+[
+"充电保护策略",
+"Charging Policy"
+],
+[
+"充至 100% 满电并维持直供保电（已关闭原厂 16 小时自动降电）",
+"Charges to 100% and holds on USB power (stock 16-hour drop to 80% disabled)"
+],
+[
+"充至 100% 满电并维持直供（关闭 16h 自动降电）",
+"Charge to 100% and hold (16h auto drop off)"
+],
+[
+"充至或回落至 80% 后自动切入 USB 旁路直供，兼顾续航与寿命",
+"Charges or drains to 80%, then runs straight from USB to balance runtime and battery life"
+],
+[
+"充至或回落至 80% 后转旁路直供，兼顾续航与寿命",
+"Holds at 80% and runs from USB to extend battery life"
+],
+[
+"全局代理",
+"Global Proxy"
+],
+[
+"全局直连",
+"Global Direct"
+],
+[
+"规则分流",
+"Rule-based"
+],
+[
+"切换充电策略失败",
+"Failed to switch charging policy"
+],
+[
+"反向供电已开",
+"Reverse power on"
+],
+[
+"启用硬件级旁路直供，立即停止电池充电并由 USB 供电",
+"Hardware bypass: stops charging now and runs from USB power"
+],
+[
+"启用硬件级零电流旁路直供，立即停止电池充放电并由 USB 直接供电",
+"Hardware 0 mA bypass: the battery neither charges nor drains, the router runs straight from USB"
+],
+[
+"外插实体写卡槽状态（卡槽 1）",
+"External card slot status (Slot 1)"
+],
+[
+"已充满 (USB 直供)",
+"Full (USB power)"
+],
+[
+"已充满直供",
+"Full · USB power"
+],
+[
+"已充满（USB 直供保电）",
+"Full (held on USB power)"
+],
+[
+"已切换至 100% 标准满充",
+"Switched to 100% full charge"
+],
+[
+"已启用 80% 充电保护",
+"80% charge protection enabled"
+],
+[
+"已开启硬件旁路直供（停止电池充电）",
+"Hardware bypass on (charging stopped)"
+],
+[
+"旁路直供",
+"Bypass"
+],
+[
+"旁路直供 (0mA 停充)",
+"Bypass (0 mA, not charging)"
+],
+[
+"旁路直供 (80% 保护)",
+"Bypass (80% protect)"
+],
+[
+"旁路直供 (80%)",
+"Bypass (80%)"
+],
+[
+"旁路直供 (USB 直供)",
+"Bypass (USB power)"
+],
+[
+"旁路直供已开",
+"Bypass on"
+],
+[
+"旁路直供（80% 久充保护）",
+"Bypass (80% long-charge protection)"
+],
+[
+"旁路直供（USB 零电流直供电）",
+"Bypass (0 mA from USB)"
+],
+[
+"旁路直供（充电保护）",
+"Bypass (charge protection)"
+],
+[
+"无线中继（wlan0）",
+"Wi-Fi Repeater (wlan0)"
+],
+[
+"满电直供",
+"Full · USB power"
+],
+[
+"状态栏显示电量百分比",
+"Show battery % in status bar"
+],
+[
+"确认码（选填）",
+"Confirmation code (optional)"
+],
+[
+"芯片剩余存储空间",
+"Free chip storage"
+],
+[
+"eSIM 激活码",
+"eSIM activation code"
+],
+[
+"通过高通 QMI UIM 逻辑通道直连外插实体卡槽，内置 LPAC 2.3.0 与 OpenSSL 3 证书链校验（仅针对可插拔实体写卡，不触碰主板焊接贴片卡）。",
+"Talks to the external physical card slot over a Qualcomm QMI UIM logical channel, with built-in LPAC 2.3.0 and OpenSSL 3 certificate-chain checks (removable writable cards only; the soldered on-board chip is never touched)."
+],
+[
+"充至 100% 满电并维持直供保电(已关闭原厂 16 小时自动降电)",
+"Charges to 100% and holds on USB power (stock 16-hour drop to 80% disabled)"
+],
+[
+"充至 100% 满电并维持直供(关闭 16h 自动降电)",
+"Charge to 100% and hold (16h auto drop off)"
+],
+[
+"充至或回落至 80% 后自动切入 USB 旁路直供,兼顾续航与寿命",
+"Charges or drains to 80%, then runs straight from USB to balance runtime and battery life"
+],
+[
+"充至或回落至 80% 后转旁路直供,兼顾续航与寿命",
+"Holds at 80% and runs from USB to extend battery life"
+],
+[
+"启用硬件级旁路直供,立即停止电池充电并由 USB 供电",
+"Hardware bypass: stops charging now and runs from USB power"
+],
+[
+"启用硬件级零电流旁路直供,立即停止电池充放电并由 USB 直接供电",
+"Hardware 0 mA bypass: the battery neither charges nor drains, the router runs straight from USB"
+],
+[
+"外插实体写卡槽状态(卡槽 1)",
+"External card slot status (Slot 1)"
+],
+[
+"已充满(USB 直供保电)",
+"Full (held on USB power)"
+],
+[
+"已开启硬件旁路直供(停止电池充电)",
+"Hardware bypass on (charging stopped)"
+],
+[
+"旁路直供(80% 久充保护)",
+"Bypass (80% long-charge protection)"
+],
+[
+"旁路直供(USB 零电流直供电)",
+"Bypass (0 mA from USB)"
+],
+[
+"旁路直供(充电保护)",
+"Bypass (charge protection)"
+],
+[
+"无线中继(wlan0)",
+"Wi-Fi Repeater (wlan0)"
+],
+[
+"确认码(选填)",
+"Confirmation code (optional)"
+],
+[
+"通过高通 QMI UIM 逻辑通道直连外插实体卡槽,内置 LPAC 2.3.0 与 OpenSSL 3 证书链校验(仅针对可插拔实体写卡,不触碰主板焊接贴片卡)。",
+"Talks to the external physical card slot over a Qualcomm QMI UIM logical channel, with built-in LPAC 2.3.0 and OpenSSL 3 certificate-chain checks (removable writable cards only; the soldered on-board chip is never touched)."
 ]
 ]

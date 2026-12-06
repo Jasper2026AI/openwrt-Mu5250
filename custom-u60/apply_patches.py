@@ -2749,6 +2749,25 @@ LCD_EN_OVERRIDES = {
     "再次点击确认删除": "Tap again to delete",
     "短信已删除": "SMS deleted",
     "分析同频/邻频干扰及信道占空比 (约 3 秒)": "Checking interference & airtime (~3 s)",
+    # extra-table entries with "%" are not merged into the LCD table, so list them here
+    "100% 标准满充": "100% Full Charge",
+    "100% 满充": "100% Full",
+    "80% 保护": "80% Protect",
+    "80% 充电保护": "80% Charge Protection",
+    "充至 100% 满电并维持直供保电（已关闭原厂 16 小时自动降电）": "Charges to 100% and holds on USB power (stock 16-hour drop to 80% disabled)",
+    "充至 100% 满电并维持直供（关闭 16h 自动降电）": "Charge to 100% and hold (16h auto drop off)",
+    "充至或回落至 80% 后自动切入 USB 旁路直供，兼顾续航与寿命": "Charges or drains to 80%, then runs straight from USB to balance runtime and battery life",
+    "充至或回落至 80% 后转旁路直供，兼顾续航与寿命": "Holds at 80% and runs from USB to extend battery life",
+    "已切换至 100% 标准满充": "Switched to 100% full charge",
+    "已启用 80% 充电保护": "80% charge protection enabled",
+    "旁路直供 (80% 保护)": "Bypass (80% protect)",
+    "旁路直供 (80%)": "Bypass (80%)",
+    "旁路直供（80% 久充保护）": "Bypass (80% long-charge protection)",
+    "充至 100% 满电并维持直供保电(已关闭原厂 16 小时自动降电)": "Charges to 100% and holds on USB power (stock 16-hour drop to 80% disabled)",
+    "充至 100% 满电并维持直供(关闭 16h 自动降电)": "Charge to 100% and hold (16h auto drop off)",
+    "充至或回落至 80% 后自动切入 USB 旁路直供,兼顾续航与寿命": "Charges or drains to 80%, then runs straight from USB to balance runtime and battery life",
+    "充至或回落至 80% 后转旁路直供,兼顾续航与寿命": "Holds at 80% and runs from USB to extend battery life",
+    "旁路直供(80% 久充保护)": "Bypass (80% long-charge protection)",
 }
 
 
