@@ -3230,12 +3230,18 @@ def patch_lcd_polish():
         s = _sub1(s, "return view.extend({\n",
                   "function u60LatencyCard() {\n"
                   "\tvar rows = [ 0, 1, 2, 3, 4, 5 ].map(function(i) {\n"
-                  "\t\treturn E('div', { 'style': 'display:flex;gap:8px;align-items:center;' }, [\n"
-                  "\t\t\tE('span', { 'style': 'flex:0 0 52px;font-size:12.5px;font-weight:700;' }, [ '站点 ' + (i + 1) ]),\n"
-                  "\t\t\tE('input', { 'id': 'u60-lat-name-' + i, 'type': 'text', 'class': 'ut-input', 'maxlength': '24',\n"
-                  "\t\t\t\t'style': 'flex:0 0 140px;width:140px !important;height:34px !important;font-size:12.5px !important;', 'placeholder': '名称' }),\n"
+                  "\t\treturn E('div', {\n"
+                  "\t\t\t'style': 'padding:12px 14px;border-radius:12px;background:var(--ut-card-sub);border:1px solid var(--ut-border);display:flex;flex-direction:column;gap:8px;min-width:0;'\n"
+                  "\t\t}, [\n"
+                  "\t\t\tE('div', { 'style': 'display:flex;justify-content:space-between;align-items:center;gap:10px;' }, [\n"
+                  "\t\t\t\tE('span', { 'style': 'font-size:13px;font-weight:700;white-space:nowrap;' }, [ '站点 ' + (i + 1) ]),\n"
+                  "\t\t\t\tE('div', { 'style': 'width:150px;' }, [\n"
+                  "\t\t\t\t\tE('input', { 'id': 'u60-lat-name-' + i, 'type': 'text', 'class': 'ut-input', 'maxlength': '24',\n"
+                  "\t\t\t\t\t\t'style': 'height:32px !important;font-size:12.5px !important;', 'placeholder': '名称' })\n"
+                  "\t\t\t\t])\n"
+                  "\t\t\t]),\n"
                   "\t\t\tE('input', { 'id': 'u60-lat-url-' + i, 'type': 'text', 'class': 'ut-input ut-mono',\n"
-                  "\t\t\t\t'style': 'flex:1 1 0;width:auto !important;min-width:0;height:34px !important;font-size:12px !important;', 'placeholder': 'https://...' })\n"
+                  "\t\t\t\t'style': 'height:36px !important;font-size:12px !important;', 'placeholder': 'https://...' })\n"
                   "\t\t]);\n"
                   "\t});\n"
                   "\tvar fill = function(sites) {\n"
@@ -3252,12 +3258,12 @@ def patch_lcd_polish():
                   "\t\tdefaults = j.defaults || [];\n"
                   "\t\tfill(j.sites);\n"
                   "\t});\n"
-                  "\treturn E('div', { 'class': 'ut-card', 'style': 'display:flex;flex-direction:column;gap:16px;' }, [\n"
+                  "\treturn E('div', { 'class': 'ut-card', 'style': 'display:flex;flex-direction:column;gap:16px;grid-column:1 / -1;' }, [\n"
                   "\t\tE('div', {}, [\n"
                   "\t\t\tE('h3', { 'class': 'ut-card-title' }, [ '机身小屏延迟检测站点' ]),\n"
                   "\t\t\tE('p', { 'class': 'ut-card-desc' }, [ '自定义机身屏幕「网络延迟检测」页面的 6 个测试目标，网址可只填域名（如 www.baidu.com）。' ])\n"
                   "\t\t]),\n"
-                  "\t\tE('div', { 'style': 'display:flex;flex-direction:column;gap:8px;' }, rows),\n"
+                  "\t\tE('div', { 'style': 'display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:10px;' }, rows),\n"
                   "\t\tE('div', { 'style': 'display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;' }, [\n"
                   "\t\t\tE('button', { 'type': 'button', 'class': 'ut-btn', 'click': function() {\n"
                   "\t\t\t\tfill(defaults);\n"
@@ -3284,6 +3290,13 @@ def patch_lcd_polish():
                   "}\n\n"
                   "return view.extend({\n",
                   "tools.js view.extend")
+        # device pane: IMEI and speedtest cards share one height, latency card spans the full width below
+        s = _sub1(s, "\t\t\tE('div', { 'class': 'ut-two-col' }, [\n\t\t\t\t// Card A: IMEI",
+                  "\t\t\tE('div', { 'class': 'ut-two-col', 'style': 'align-items:stretch;' }, [\n\t\t\t\t// Card A: IMEI",
+                  "tools.js device two-col")
+        s = _sub1(s, "E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;' }, [",
+                  "E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:auto;' }, [",
+                  "tools.js IMEI buttons")
         s = _sub1(s, "\t\t\t\t\t\t}, [ '保存同步至小屏' ])\n\t\t\t\t\t])\n\t\t\t\t])\n\t\t\t])\n\t\t]);\n\t\tbody.appendChild(paneDevice);",
                   "\t\t\t\t\t\t}, [ '保存同步至小屏' ])\n\t\t\t\t\t])\n\t\t\t\t]),\n\t\t\t\tu60LatencyCard()\n\t\t\t])\n\t\t]);\n\t\tbody.appendChild(paneDevice);",
                   "tools.js device pane end")
