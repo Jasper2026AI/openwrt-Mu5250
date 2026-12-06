@@ -14,6 +14,7 @@ PAGES = [(p, 0) for p in (0, 1, 2, 3, -1, -2, -5)]
 for sub in list(range(1, 23)) + [80, 81, 82]:
     for sc in (0, 380, 760):
         PAGES.append((sub + 10, sc))
+PAGES += [(-1, 0, str(cs)) for cs in range(1, 5)]   # lock screen styles
 # chart axis labels that scroll out of view on purpose
 INTENTIONAL_CLIP = re.compile(r"^(\d+/\d+|\d+(\.\d+)?[KMG]?)$")
 
@@ -38,10 +39,14 @@ def ov(a, b, m=1):
 
 
 seen, report, shots = set(), {}, []
-for p, sc in PAGES:
-    name = f"p{p}_s{sc}"
+for pg in PAGES:
+    p, sc = pg[0], pg[1]
+    cstyle = pg[2] if len(pg) > 2 else None
+    name = f"p{p}_s{sc}" + (f"_cs{cstyle}" if cstyle else "")
     bmp, log = f"{OUT}/{name}.bmp", f"{OUT}/{name}.log"
     env = dict(os.environ, U60_TLOG=log, **EXTRA)
+    if cstyle:
+        env["U60_COVER_STYLE"] = cstyle
     subprocess.run([B, "--demo", "--dump-bmp", bmp, "--page", str(p), "--scroll", str(sc)],
                    env=env, timeout=60, capture_output=True)
     if not os.path.exists(bmp):

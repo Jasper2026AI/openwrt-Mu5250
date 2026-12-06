@@ -72,7 +72,8 @@ u=u.replace(old,old+"""    for (int i = 0; i < st.sms_n; i++) snprintf(st.sms[i]
 open(d+'/src/ui_main.c','w',encoding='utf-8').write(u)
 u=open(d+'/src/ui_main.c',encoding='utf-8').read()
 old="    if (getenv(\"U60_X_IP\")) {"
-u=u.replace(old,"""    if (getenv("U60_X_BUSY")) {
+u=u.replace(old,"""    if (getenv("U60_COVER_STYLE")) st.cover_style = atoi(getenv("U60_COVER_STYLE"));
+    if (getenv("U60_X_BUSY")) {
         uint32_t far = mono_ms() + 600000;
         st.ipchk_loading = 1; st.ipchk_pend_until = far; st.dv4_done = st.dv6_done = st.pv4_done = st.pv6_done = 0; st.oc_running = 1;
         st.chprobe_scanning = 1; st.chprobe_pend_until = far; st.chprobe_n = 0;
