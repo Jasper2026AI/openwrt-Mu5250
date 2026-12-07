@@ -3944,12 +3944,16 @@ def patch_euicc_hero():
     if not ej.exists():
         return
     s = ej.read_text(encoding="utf-8")
-    old = "background-color:var(--surface-color, #ffffff); background-image:linear-gradient(135deg, rgba(37,99,235,0.10), rgba(16,185,129,0.07));"
-    if old in s:
-        s = _sub1(s, old,
-                  "background-color:rgba(148,163,184,0.06); background-image:linear-gradient(135deg, rgba(37,99,235,0.14), rgba(16,185,129,0.08));",
-                  "eSIM hero background")
-        ej.write_text(s, encoding="utf-8")
+    for old in (
+        "background-color:var(--eu-hero-bg); background-image:linear-gradient(135deg, rgba(37,99,235,0.10), rgba(16,185,129,0.07));",
+        "background-color:var(--surface-color, #ffffff); background-image:linear-gradient(135deg, rgba(37,99,235,0.10), rgba(16,185,129,0.07));",
+    ):
+        if old in s:
+            s = _sub1(s, old,
+                      "background-color:rgba(148,163,184,0.06); background-image:linear-gradient(135deg, rgba(37,99,235,0.14), rgba(16,185,129,0.08));",
+                      "eSIM hero background")
+            ej.write_text(s, encoding="utf-8")
+            break
     print("[OK] eSIM page header card readable on dark themes")
 
 
