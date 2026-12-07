@@ -145,6 +145,11 @@ jobs:
           path: dist/*
           retention-days: 30
 
+      - name: Write OTA manifest (version.json) and release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 custom-u60/ota/make_manifest.py dist "${{ github.run_number }}"
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -152,4 +157,5 @@ jobs:
           TAG="build-${{ github.run_number }}"
           gh release create "$TAG" dist/* \
             --title "U60 Pro OpenWrt 25.12.6 Custom ($TAG)" \
-            --notes "Synced with upstream + Liquid Glass Theme (default) + zh-TW/EN i18n + 2-level OpenClash LCD UI + Pre-bundled OpenClash/Mihomo + TPROXY table 354 fix."
+            --notes-file release-notes.md \
+            --latest

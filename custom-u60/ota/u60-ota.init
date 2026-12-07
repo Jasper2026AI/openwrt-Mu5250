@@ -1,0 +1,14 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Daily update check (5 min after boot, then every 24 h). Only checks and notifies;
+# installing always needs a tap on the screen or a click in the web UI.
+
+START=99
+USE_PROCD=1
+
+start_service() {
+	procd_open_instance
+	procd_set_param command /bin/sh -c 'sleep 300; while :; do /usr/bin/u60-ctl ota-check auto >/dev/null 2>&1; sleep 86400; done'
+	procd_set_param respawn 3600 5 0
+	procd_close_instance
+}
