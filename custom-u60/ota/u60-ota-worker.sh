@@ -15,7 +15,7 @@ WORK=/data/openwrt-custom/.ota
 LOG="$WORK/install.log"
 
 job() {   # job <stage> <pct> [error code] [detail]
-	_d="$(printf '%s' "${4:-}" | tr -d '"\\' | tr -c '[:print:]' ' ' | cut -c1-160)"
+	_d="$(printf '%s' "${4:-}" | tr -d '"\\' | tr -c ' -~' ' ' | cut -c1-160)"
 	printf '{"stage":"%s","pct":%d,"build":%d,"error":"%s","detail":"%s","ts":%d}\n' \
 		"$1" "$2" "$BUILD" "${3:-}" "$_d" "$(date +%s)" > "$JOB.tmp" && mv -f "$JOB.tmp" "$JOB"
 }
@@ -35,9 +35,21 @@ mkdir -p "$WORK" || fail no_space
 rm -f "$WORK/pkg.tar.gz" "$WORK/u60-install.sh" "$LOG"
 
 # Free space on /data: the package plus what the installer itself needs for an upgrade (180 MB)
-AVAIL_KB="$(df -k /data 2>/dev/null | awk 'NR==2 {print $4}')"
+AVAIL_KB="$(df -Pk /data 2>/dev/null | awk 'NR==2 {print $4}')"
 case "$AVAIL_KB" in ''|*[!0-9]*) AVAIL_KB=0 ;; esac
-[ "$AVAIL_KB" -ge $(( SIZE / 1024 + 194560 )) ] || fail no_space "$((AVAIL_KB / 1024)) MB free"
+NEED_KB=$(( SIZE / 1024 + 194560 ))
+if [ "$AVAIL_KB" -lt "$NEED_KB" ] && [ -d /data/openwrt-custom/versions ]; then
+	_cur="$(readlink /data/openwrt-custom/current 2>/dev/null || :)"
+	for _v in /data/openwrt-custom/versions/*; do
+		[ -e "$_v" ] || continue
+		[ "$_v" = "$_cur" ] && continue
+		[ / -ef "$_v" ] 2>/dev/null && continue
+		rm -rf "$_v" 2>/dev/null || :
+	done
+	AVAIL_KB="$(df -Pk /data 2>/dev/null | awk 'NR==2 {print $4}')"
+	case "$AVAIL_KB" in ''|*[!0-9]*) AVAIL_KB=0 ;; esac
+fi
+[ "$AVAIL_KB" -ge "$NEED_KB" ] || fail no_space "$((AVAIL_KB / 1024)) MB free"
 
 # download <url> <out> : direct first, then the same mirrors the installer uses
 fetch() {
