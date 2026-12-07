@@ -3030,5 +3030,261 @@
 [
 "支持 curl · 钉钉 · 飞书 · 自建接口",
 "Supports curl · DingTalk · Feishu · custom endpoints"
+],
+[
+"系统更新",
+"System Update"
+],
+[
+"在线更新",
+"Online Update"
+],
+[
+"未知版本",
+"Unknown build"
+],
+[
+"升级中…",
+"Updating…"
+],
+[
+"升级中",
+"Updating"
+],
+[
+"检查中…",
+"Checking…"
+],
+[
+"检查中",
+"Checking"
+],
+[
+"有新版本",
+"Update available"
+],
+[
+"检查失败",
+"Check failed"
+],
+[
+"已是最新版本",
+"Up to date"
+],
+[
+"已是最新",
+"Up to date"
+],
+[
+"未检查",
+"Not checked"
+],
+[
+"尚未检查更新",
+"Not checked yet"
+],
+[
+"尚未检查",
+"Not checked yet"
+],
+[
+"正在检查最新版本…",
+"Checking for a new build…"
+],
+[
+"正在检查 GitHub 上的最新版本…",
+"Checking GitHub for a new build…"
+],
+[
+"发现新版本",
+"Available:"
+],
+[
+"新版本",
+"New"
+],
+[
+"无法连接 GitHub，请检查网络后重试",
+"Can't reach GitHub. Check the network and retry"
+],
+[
+"刚刚检查",
+"checked just now"
+],
+[
+" 分钟前检查",
+" min ago"
+],
+[
+" 小时前检查",
+" h ago"
+],
+[
+" 天前检查",
+" d ago"
+],
+[
+"每天自动检查一次，有新版本时推送通知",
+"Checks daily and notifies you of new builds"
+],
+[
+"每天自动检查一次，有新版本时通过消息推送通知",
+"Checks daily and notifies you through your push channels"
+],
+[
+"每天自动检查一次，有新版本时推送通知；升级会保留设置、密码与已装插件。",
+"Checks daily and notifies you of new builds. Updating keeps your settings, password and add-ons."
+],
+[
+"更新内容",
+"What's new"
+],
+[
+"正在下载",
+"Downloading"
+],
+[
+"正在准备…",
+"Preparing…"
+],
+[
+"正在校验文件",
+"Verifying"
+],
+[
+"正在安装，请勿断电",
+"Installing, keep power on"
+],
+[
+"安装完成，正在重启",
+"Installed, restarting"
+],
+[
+"正在安装，约需 1–2 分钟，请勿断电",
+"Installing (1–2 min), keep the power on"
+],
+[
+"安装完成，设备正在重启，约 1 分钟后刷新本页",
+"Installed. The device is restarting; refresh this page in about a minute"
+],
+[
+"下载失败，请检查网络后重试",
+"Download failed. Check the network and retry"
+],
+[
+"文件校验失败，请重试",
+"Verification failed. Please retry"
+],
+[
+"文件校验失败（下载不完整），请重试",
+"Verification failed (incomplete download). Please retry"
+],
+[
+"存储空间不足",
+"Not enough storage"
+],
+[
+"/data 剩余空间不足",
+"Not enough free space on /data"
+],
+[
+"安装失败，系统未改动",
+"Install failed; nothing was changed"
+],
+[
+"升级进程意外中断，请重试",
+"Update interrupted. Please retry"
+],
+[
+"已有升级任务在进行中",
+"An update is already running"
+],
+[
+"更新信息无效，请重新检查",
+"Invalid update info. Check again"
+],
+[
+"升级失败：",
+"Update failed: "
+],
+[
+"未知错误",
+"unknown error"
+],
+[
+"检查更新",
+"Check now"
+],
+[
+"再次点击开始升级",
+"Tap again to update"
+],
+[
+"立即升级",
+"Update now"
+],
+[
+"升级会保留设置、密码与已装插件",
+"Keeps settings, password and add-ons"
+],
+[
+"启动失败时自动回到原厂系统",
+"Falls back to stock firmware if boot fails"
+],
+[
+"开始下载新版本",
+"Downloading the new build"
+],
+[
+"从 GitHub Releases 检查并安装新版本固件。",
+"Check for and install new firmware builds from GitHub Releases."
+],
+[
+"当前版本",
+"Current build"
+],
+[
+"编译日期",
+"Build date"
+],
+[
+"提交版本",
+"Commit"
+],
+[
+"最新版本",
+"Latest build"
+],
+[
+"更新源",
+"Source"
+],
+[
+"升级进度",
+"Update progress"
+],
+[
+"升级进行中",
+"In progress"
+],
+[
+"升级失败",
+"Failed"
+],
+[
+"确定升级到",
+"Update to"
+],
+[
+"？\n\n下载并校验后会自动安装并重启（约 3–5 分钟），设置、密码与已装插件会保留。升级期间请勿断电。",
+"?\n\nIt downloads, verifies, installs and restarts (about 3–5 min). Settings, password and add-ons are kept. Keep the power on."
+],
+[
+"升级会保留网络、Wi-Fi、密码与已装插件等设置；新系统启动失败时会自动回到原厂系统。也可以在机身屏幕「设置 → 系统更新」中操作。",
+"Updating keeps network, Wi-Fi, password, add-ons and other settings; if the new system fails to boot, the device falls back to the stock firmware. You can also update from the screen (Settings > System Update)."
+],
+[
+"电量低于 30%，请先接通电源",
+"Battery below 30%. Plug in first"
 ]
 ]

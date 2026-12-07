@@ -19,6 +19,7 @@ Applies:
  11. Six Obsidian accent LCD themes (ids 64..69) with theme-tinted controls
  12. Lock screen styles (rings / capsules / cards / speed / minimal)
  13. LuCI eSIM page header card readable on dark themes
+ 14. Online update (OTA): check GitHub Releases, notify, install from the LCD / LuCI / mobile UI
 """
 import os
 import re
@@ -266,6 +267,7 @@ def install_u60_i18n():
 
     # 3d. Compile native LuCI .lmo catalogs (zh-cn & zh-tw) for menu + Overview + 15_u60 + flash.js
     zh_cn_map = {
+        "Online Update": "在线更新",
         "Cellular & Modem": "蜂窝与基带",
         "Cellular Overview": "蜂窝状态总览",
         "Neighbor Cells": "邻区信号监测",
@@ -303,6 +305,7 @@ def install_u60_i18n():
         "Running on stock signed kernel (%s) with /data/openwrt-custom rootfs (boot mode: %s). Web sysupgrade is disabled to protect Snapdragon X75 modem & signed boot partitions. Use u60-bootctl status / stock in terminal to update or switch OS.": "本设备采用原厂签名内核 (%s) 与 /data/openwrt-custom 独立根文件系统架构运行（当前启动模式：%s）。为保护高通 SDX75 基带与签名引导分区，Web 端通用 sysupgrade 固件刷写已禁用。如需更新系统归档或切换至原厂系统，请通过终端执行 u60-bootctl status / stock。",
     }
     zh_tw_map = {
+        "Online Update": "線上更新",
         "Cellular & Modem": "行動網路與基頻",
         "Cellular Overview": "行動網路總覽",
         "Neighbor Cells": "鄰近基地台監測",
@@ -1034,7 +1037,7 @@ def _build_lcd_i18n_c() -> str:
         ("窝","窩"),("频","頻"),("锁","鎖"),("启","啟"),("闭","閉"),("显","顯"),("电","電"),("网","網"),
         ("条","條"),
         ("辑","輯"),("邮","郵"),("绑","綁"),("筛","篩"),("鉴","鑑"),("缀","綴"),("缕","縷"),("恒","恆"),("样","樣"),("胜","勝"),
-        ("尽","盡"),("点","點"),("后","後"),("来","來"),("谱","譜"),("册","冊"),("签","簽"),("贪","貪"),("跃","躍"),("并","並"),("则","則"),("湾","灣"),("荐","薦"),("钮","鈕"),("铃","鈴"),("桥","橋"),("麦","麥"),
+        ("尽","盡"),("点","點"),("后","後"),("来","來"),("谱","譜"),("册","冊"),("签","簽"),("贪","貪"),("跃","躍"),("并","並"),("则","則"),("湾","灣"),("荐","薦"),("钮","鈕"),("铃","鈴"),("桥","橋"),("麦","麥"),("刚","剛"),
     ]
     # Keep only 1-char distinct codepoint pairs sorted by source codepoint
     cp_map = {}
@@ -1777,7 +1780,7 @@ def _build_lcd_i18n_c() -> str:
     en_pairs = _lcd_en_overrides(en_pairs)
     _have = {a for a, _ in en_pairs}
     for a, b in load_en_extra():
-        if a not in _have and "%" not in a and "\\" not in a:
+        if a not in _have and "%" not in a and "\\" not in a and "\n" not in a:
             en_pairs.append((a, b))
             _have.add(a)
     _cq = lambda t: t.replace("\\", "\\\\").replace('"', '\\"')
@@ -2772,6 +2775,8 @@ LCD_EN_OVERRIDES = {
     # battery page one-line descriptions (276 px at 11 px)
     "启用硬件级旁路直供，立即停止电池充电并由 USB 供电": "Stops charging now and runs straight from USB",
     "启用硬件级旁路直供,立即停止电池充电并由 USB 供电": "Stops charging now and runs straight from USB",
+    # online update
+    "电量低于 30%，请先接通电源": "Battery below 30%, plug in first",
 }
 
 
@@ -3948,6 +3953,571 @@ def patch_euicc_hero():
     print("[OK] eSIM page header card readable on dark themes")
 
 
+# ---------------------------------------------------------------------------
+# 14. Online update (OTA): version stamp, u60-ctl ota-check / ota-status / ota-start,
+#     a detached download -> verify -> install worker, a daily check that only notifies,
+#     and three front ends (LCD Settings > System Update, LuCI System > Online Update, /u60/).
+#     Release side: custom-u60/ota/make_manifest.py writes version.json in CI.
+# ---------------------------------------------------------------------------
+OTA_DIR = ROOT / "custom-u60" / "ota"
+
+OTA_STATE_H = r'''
+    /* online update (custom-u60 OTA) */
+    int       ota_cur;              /* running build number, 0 = unknown */
+    char      ota_cur_date[16];
+    int       ota_latest;           /* newest release seen by the last check */
+    char      ota_latest_date[16];
+    char      ota_size_mb[12];
+    int       ota_has_update;
+    int       ota_check_ok;
+    int       ota_checking;
+    long      ota_checked_at;
+    int       ota_notes_n;
+    char      ota_notes[6][144];
+    char      ota_stage[12];        /* idle starting download verify install reboot error */
+    int       ota_pct;
+    int       ota_job_build;
+    long      ota_job_ts;
+    char      ota_err[24];
+    char      ota_detail[96];
+'''
+
+OTA_STATE_POLL = r'''    /* online update: running build (once), last check result and the worker's progress */
+    {
+        static int ob_loaded = 0;
+        if (!ob_loaded) {
+            char bb[512] = "";
+            const char *p;
+            ob_loaded = 1;
+            read_file_buf("/etc/u60-build", bb, sizeof(bb));
+            p = strstr(bb, "BUILD=");
+            s->ota_cur = p ? atoi(p + 6) : 0;
+            p = strstr(bb, "DATE=");
+            if (p) sscanf(p + 5, "%15s", s->ota_cur_date);
+            changed = 1;
+        }
+        static time_t oc_sec = -1, oj_sec = -1;
+        static long oc_nsec = -1, oj_nsec = -1;
+        struct stat ost;
+        time_t sec = 0; long nsec = 0;
+        if (stat("/tmp/u60-ota.json", &ost) == 0) { sec = ost.st_mtim.tv_sec; nsec = ost.st_mtim.tv_nsec; }
+        if (sec != oc_sec || nsec != oc_nsec) {
+            char ob[4096] = "", tmp[16] = "";
+            oc_sec = sec; oc_nsec = nsec;
+            if (sec) read_file_buf("/tmp/u60-ota.json", ob, sizeof(ob));
+            s->ota_latest = ob[0] ? (int)json_get_int(ob, "latest", 0) : 0;
+            s->ota_checked_at = ob[0] ? json_get_int(ob, "checked_at", 0) : 0;
+            s->ota_check_ok = !(ob[0] && json_get(ob, "ok", tmp, sizeof(tmp)) && !strcmp(tmp, "false"));
+            s->ota_latest_date[0] = s->ota_size_mb[0] = 0;
+            s->ota_notes_n = 0;
+            if (ob[0]) {
+                json_get(ob, "latest_date", s->ota_latest_date, sizeof(s->ota_latest_date));
+                json_get(ob, "size_mb", s->ota_size_mb, sizeof(s->ota_size_mb));
+                for (int i = 0; i < 6; i++) {
+                    char k[8];
+                    snprintf(k, sizeof(k), "n%d", i);
+                    if (json_get(ob, k, s->ota_notes[s->ota_notes_n], sizeof(s->ota_notes[0])) && s->ota_notes[s->ota_notes_n][0])
+                        s->ota_notes_n++;
+                }
+            }
+            changed = 1;
+        }
+        sec = 0; nsec = 0;
+        if (stat("/tmp/u60-ota-job.json", &ost) == 0) { sec = ost.st_mtim.tv_sec; nsec = ost.st_mtim.tv_nsec; }
+        if (sec != oj_sec || nsec != oj_nsec) {
+            char jb[1024] = "";
+            oj_sec = sec; oj_nsec = nsec;
+            if (sec) read_file_buf("/tmp/u60-ota-job.json", jb, sizeof(jb));
+            snprintf(s->ota_stage, sizeof(s->ota_stage), "idle");
+            s->ota_err[0] = s->ota_detail[0] = 0;
+            s->ota_pct = 0; s->ota_job_build = 0; s->ota_job_ts = 0;
+            if (jb[0]) {
+                json_get(jb, "stage", s->ota_stage, sizeof(s->ota_stage));
+                json_get(jb, "error", s->ota_err, sizeof(s->ota_err));
+                json_get(jb, "detail", s->ota_detail, sizeof(s->ota_detail));
+                s->ota_pct = (int)json_get_int(jb, "pct", 0);
+                s->ota_job_build = (int)json_get_int(jb, "build", 0);
+                s->ota_job_ts = json_get_int(jb, "ts", 0);
+            }
+            changed = 1;
+        }
+        {
+            int ck = (stat("/tmp/u60-ota-checking", &ost) == 0) && (time(NULL) - ost.st_mtim.tv_sec < 120);
+            if (ck != s->ota_checking) { s->ota_checking = ck; changed = 1; }
+        }
+        s->ota_has_update = s->ota_latest > s->ota_cur;
+    }
+
+'''
+
+OTA_STATE_ACTS = r'''void state_act_ota_check(u60_state_t *s)
+{
+    if (!s || s->ota_checking) return;
+    s->ota_checking = 1;
+    run_bg("/usr/bin/u60-ctl ota-check >/dev/null 2>&1");
+}
+
+void state_act_ota_start(u60_state_t *s)
+{
+    if (!s) return;
+    snprintf(s->ota_stage, sizeof(s->ota_stage), "starting");
+    s->ota_pct = 0;
+    s->ota_err[0] = 0;
+    s->ota_job_ts = (long)time(NULL);
+    run_bg("/usr/bin/u60-ctl ota-start >/dev/null 2>&1");
+}
+
+'''
+
+OTA_UI_HELPERS = r'''/* ---- online update ---------------------------------------------------- */
+static int ota_job_running(const u60_state_t *s)
+{
+    long age = (long)time(NULL) - s->ota_job_ts;
+    if (!strcmp(s->ota_stage, "starting")) return age < 60;
+    if (!strcmp(s->ota_stage, "download") || !strcmp(s->ota_stage, "verify")) return age < 180;
+    if (!strcmp(s->ota_stage, "install")) return age < 1200;
+    return !strcmp(s->ota_stage, "reboot");
+}
+
+static int ota_job_failed(const u60_state_t *s)
+{
+    return !strcmp(s->ota_stage, "error") ||
+           (strcmp(s->ota_stage, "idle") && strcmp(s->ota_stage, "reboot") && !ota_job_running(s));
+}
+
+static const char *ota_err_text(const char *code)
+{
+    if (!strcmp(code, "download_failed")) return "下载失败，请检查网络后重试";
+    if (!strcmp(code, "sha_mismatch"))    return "文件校验失败，请重试";
+    if (!strcmp(code, "no_space"))        return "存储空间不足";
+    if (!strcmp(code, "install_failed"))  return "安装失败，系统未改动";
+    if (!strcmp(code, "low_battery"))     return "电量低于 30%，请先接通电源";
+    return "升级进程意外中断，请重试";
+}
+
+static int draw_sub_update(gfx_ctx_t *g, const u60_state_t *s, const ui_nav_t *nv,
+                           uint32_t now_ms, const gfx_theme_t *th)
+{
+    char buf[160];
+    int busy = ota_job_running(s);
+    int failed = ota_job_failed(s);
+    int y = 70;
+
+    /* version card */
+    gfx_glass_card(g, 10, y, 300, 112, 16, s->ota_has_update);
+    gfx_icon_badge(g, 20, y + 12, 30, RGB(37, 99, 235), ICON_UPDATE);
+    if (s->ota_cur > 0) snprintf(buf, sizeof(buf), "build-%d", s->ota_cur);
+    else snprintf(buf, sizeof(buf), "%s", "未知版本");
+    gfx_lang_raw(s->ota_cur > 0);
+    gfx_text_vcenter(g, FONT_UI, 17, 60, y + 20, buf, th->txt_main, 255, ALIGN_LEFT);
+    gfx_lang_raw(0);
+    {
+        const char *tag; gfx_col_t tc;
+        if (busy)                                   { tag = "升级中";   tc = th->warn; }
+        else if (s->ota_checking)                   { tag = "检查中";   tc = th->warn; }
+        else if (s->ota_has_update)                 { tag = "有新版本"; tc = th->accent2; }
+        else if (s->ota_checked_at && !s->ota_check_ok) { tag = "检查失败"; tc = th->bad; }
+        else if (s->ota_checked_at)                 { tag = "已是最新"; tc = th->ok; }
+        else                                        { tag = "未检查";   tc = th->txt_muted; }
+        fit_text_vc(g, FONT_UI, 12, 10, 298, y + 20, 92, tag, tc, 250, ALIGN_RIGHT);
+    }
+    {
+        char up[48], tr_up[64];
+        snprintf(up, sizeof(up), "已运行 %ldh %ldm", s->uptime_sec / 3600, (s->uptime_sec % 3600) / 60);
+        snprintf(buf, sizeof(buf), "%s · %s", s->ota_cur_date[0] ? s->ota_cur_date : "—", gfx_tr_auto(up, tr_up, sizeof(tr_up)));
+        gfx_lang_raw(1);
+        fit_text_vc(g, FONT_UI, 12, 10, 60, y + 41, 238, buf, th->txt_muted, 240, ALIGN_LEFT);
+        gfx_lang_raw(0);
+    }
+    gfx_fill_rect(g, 22, y + 58, 276, 1, th->txt_muted, 40);
+    if (s->ota_checking) {
+        fit_text_vc(g, FONT_UI, 12, 10, 22, y + 76, 276, "正在检查最新版本…", th->txt_sub, 245, ALIGN_LEFT);
+    } else if (s->ota_has_update) {
+        char lbl[48], tr_lbl[96];
+        snprintf(lbl, sizeof(lbl), "%s", "发现新版本");
+        snprintf(buf, sizeof(buf), "%s build-%d · %s · %s MB", gfx_tr_auto(lbl, tr_lbl, sizeof(tr_lbl)),
+                 s->ota_latest, s->ota_latest_date[0] ? s->ota_latest_date : "—", s->ota_size_mb[0] ? s->ota_size_mb : "?");
+        gfx_lang_raw(1);
+        fit_text_vc(g, FONT_UI, 12, 10, 22, y + 76, 276, buf, th->accent2, 250, ALIGN_LEFT);
+        gfx_lang_raw(0);
+    } else if (s->ota_checked_at && !s->ota_check_ok) {
+        fit_text_vc(g, FONT_UI, 12, 10, 22, y + 76, 276, "无法连接 GitHub，请检查网络后重试", th->bad, 245, ALIGN_LEFT);
+    } else if (s->ota_checked_at) {
+        long d = (long)time(NULL) - s->ota_checked_at;
+        char ago[64], tr_a[64], tr_l[96];
+        /* number and unit are translated apart so "25 分钟" never hits a "5 分钟" phrase */
+        if (d < 60) snprintf(ago, sizeof(ago), "%s", gfx_tr_auto("刚刚检查", tr_a, sizeof(tr_a)));
+        else if (d < 3600) snprintf(ago, sizeof(ago), "%ld%s", d / 60, gfx_tr_auto(" 分钟前检查", tr_a, sizeof(tr_a)));
+        else if (d < 86400) snprintf(ago, sizeof(ago), "%ld%s", d / 3600, gfx_tr_auto(" 小时前检查", tr_a, sizeof(tr_a)));
+        else snprintf(ago, sizeof(ago), "%ld%s", d / 86400, gfx_tr_auto(" 天前检查", tr_a, sizeof(tr_a)));
+        snprintf(buf, sizeof(buf), "%s · %s", gfx_tr_auto("已是最新版本", tr_l, sizeof(tr_l)), ago);
+        gfx_lang_raw(1);
+        fit_text_vc(g, FONT_UI, 12, 10, 22, y + 76, 276, buf, th->ok, 245, ALIGN_LEFT);
+        gfx_lang_raw(0);
+    } else {
+        fit_text_vc(g, FONT_UI, 12, 10, 22, y + 76, 276, "尚未检查更新", th->txt_sub, 245, ALIGN_LEFT);
+    }
+    fit_text_vc(g, FONT_UI, 11, 10, 22, y + 96, 276, "每天自动检查一次，有新版本时推送通知", th->txt_muted, 225, ALIGN_LEFT);
+    y += 118;
+
+    /* release notes (commit subjects, shown as written) */
+    if (s->ota_has_update && s->ota_notes_n > 0) {
+        int h = 36 + s->ota_notes_n * 20;
+        gfx_glass_card(g, 10, y, 300, h, 16, 0);
+        gfx_text_vcenter(g, FONT_UI, 13, 22, y + 18, "更新内容", th->txt_main, 255, ALIGN_LEFT);
+        gfx_lang_raw(1);
+        for (int i = 0; i < s->ota_notes_n; i++) {
+            gfx_disc(g, 25.5f, (float)(y + 39 + i * 20), 1.8f, th->accent2, 230);
+            fit_text_vc(g, FONT_UI, 11, 10, 32, y + 39 + i * 20, 266, s->ota_notes[i], th->txt_sub, 240, ALIGN_LEFT);
+        }
+        gfx_lang_raw(0);
+        y += h + 6;
+    }
+
+    /* progress / result */
+    if (busy || failed) {
+        char lbl[96], tr_l[160];
+        int pct = 100;
+        gfx_col_t col = th->accent2;
+        if (!strcmp(s->ota_stage, "download")) {
+            pct = s->ota_pct < 0 ? 0 : (s->ota_pct > 100 ? 100 : s->ota_pct);
+            snprintf(lbl, sizeof(lbl), "%s", "正在下载");
+            snprintf(buf, sizeof(buf), "%s %d%%", gfx_tr_auto(lbl, tr_l, sizeof(tr_l)), pct);
+        } else if (!strcmp(s->ota_stage, "starting")) { pct = 0; snprintf(buf, sizeof(buf), "%s", gfx_tr_auto("正在准备…", tr_l, sizeof(tr_l))); }
+        else if (!strcmp(s->ota_stage, "verify"))  snprintf(buf, sizeof(buf), "%s", gfx_tr_auto("正在校验文件", tr_l, sizeof(tr_l)));
+        else if (!strcmp(s->ota_stage, "install")) snprintf(buf, sizeof(buf), "%s", gfx_tr_auto("正在安装，请勿断电", tr_l, sizeof(tr_l)));
+        else if (!strcmp(s->ota_stage, "reboot"))  snprintf(buf, sizeof(buf), "%s", gfx_tr_auto("安装完成，正在重启", tr_l, sizeof(tr_l)));
+        else { col = th->bad; snprintf(buf, sizeof(buf), "%s", gfx_tr_auto(ota_err_text(s->ota_err), tr_l, sizeof(tr_l))); }
+        gfx_glass_card(g, 10, y, 300, failed ? 46 : 58, 14, 0);
+        gfx_lang_raw(1);
+        fit_text_vc(g, FONT_UI, 13, 11, 22, y + 22, 276, buf, failed ? th->bad : th->txt_main, 252, ALIGN_LEFT);
+        gfx_lang_raw(0);
+        if (!failed) gfx_bar(g, 22, y + 40, 276, 6, pct, col, RGB(255, 255, 255), 30);
+        y += (failed ? 46 : 58) + 6;
+    }
+
+    /* actions */
+    {
+        int armed = ms_before(now_ms, nv->ota_arm_until);
+        int can = s->ota_has_update && !busy && !s->ota_checking;
+        gfx_round_rect(g, 10, y, 146, 44, 14, RGB(255, 255, 255), (busy || s->ota_checking) ? 14 : 26,
+                       RGB(255, 255, 255), 40);
+        fit_text_vc(g, FONT_UI, 14, 11, 83, y + 22, 130, s->ota_checking ? "检查中…" : "检查更新",
+                    (busy || s->ota_checking) ? th->txt_muted : th->txt_main, 255, ALIGN_CENTER);
+        gfx_hit_add(g, 10, y, 146, 44, ACT_OTA_CHECK, 0);
+        gfx_round_rect(g, 164, y, 146, 44, 14,
+                       armed ? RGB(234, 88, 12) : th->accent, can ? (armed ? 235 : 215) : 40,
+                       RGB(255, 255, 255), can ? 60 : 30);
+        fit_text_vc(g, FONT_UI, 14, 10, 237, y + 22, 132,
+                    busy ? "升级中…" : (armed ? "再次点击开始升级" : "立即升级"),
+                    can ? RGB(255, 255, 255) : th->txt_muted, 255, ALIGN_CENTER);
+        gfx_hit_add(g, 164, y, 146, 44, ACT_OTA_START, 0);
+        y += 52;
+    }
+    fit_text_vc(g, FONT_UI, 11, 10, 160, y + 6, 290, "升级会保留设置、密码与已装插件", th->txt_muted, 220, ALIGN_CENTER);
+    fit_text_vc(g, FONT_UI, 11, 10, 160, y + 24, 290, "启动失败时自动回到原厂系统", th->txt_muted, 220, ALIGN_CENTER);
+    return y + 40;
+}
+
+'''
+
+OTA_UI_ACTIONS = r'''    case ACT_OTA_CHECK:
+        if (s->ota_checking || ota_job_running(s)) break;
+        state_act_ota_check(s);
+        break;
+    case ACT_OTA_START:
+        if (ota_job_running(s)) break;
+        if (!s->ota_has_update) { show_toast(nv, "已是最新版本", now_ms); break; }
+        if (!s->plugged && s->bat_pct < 30) { show_toast(nv, "电量低于 30%，请先接通电源", now_ms); break; }
+        if (!ms_before(now_ms, nv->ota_arm_until)) {
+            nv->ota_arm_until = ms_deadline(now_ms, 3000);
+            show_toast(nv, "再次点击开始升级", now_ms);
+            break;
+        }
+        nv->ota_arm_until = 0;
+        state_act_ota_start(s);
+        show_toast(nv, "开始下载新版本", now_ms);
+        break;
+'''
+
+
+def patch_ota():
+    import stat as _stat
+    run_num = os.environ.get("GITHUB_RUN_NUMBER", "")
+    sha = os.environ.get("GITHUB_SHA", "")
+    repo = os.environ.get("GITHUB_REPOSITORY", "") or "Jasper2026AI/openwrt-Mu5250"
+    build = int(run_num) if run_num.isdigit() else 0
+    date = __import__("datetime").datetime.now(
+        __import__("datetime").timezone(__import__("datetime").timedelta(hours=8))).strftime("%Y-%m-%d")
+
+    # 14a. files: version stamp, worker, daily-check service, LuCI page + menu
+    (OVERLAY / "etc").mkdir(parents=True, exist_ok=True)
+    (OVERLAY / "etc" / "u60-build").write_text(
+        f"BUILD={build}\nCOMMIT={sha[:7]}\nDATE={date}\nREPO={repo}\n", encoding="utf-8")
+    for src, dst, mode in (
+        ("u60-ota-worker.sh", "usr/libexec/u60-ota-worker.sh", 0o755),
+        ("u60-ota.init", "etc/init.d/u60-ota", 0o755),
+        ("update.js", "www/luci-static/resources/view/u60/update.js", 0o644),
+        ("luci-app-u60-ota.json", "usr/share/luci/menu.d/luci-app-u60-ota.json", 0o644),
+    ):
+        d = OVERLAY / dst
+        d.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(OTA_DIR / src, d)
+        d.chmod(mode)
+    link = OVERLAY / "etc" / "rc.d" / "S99u60-ota"
+    link.parent.mkdir(parents=True, exist_ok=True)
+    if link.is_symlink() or link.exists():
+        link.unlink()
+    link.symlink_to("../init.d/u60-ota")
+
+    # 14b. u60-ctl: ota-check / ota-status / ota-start
+    ctl = OVERLAY / "usr" / "bin" / "u60-ctl"
+    s = ctl.read_text(encoding="utf-8")
+    if "ota-check" not in s:
+        s = _sub1(s, "} else if (cmd == 'wifi-chan-probe') {\n",
+                  (OTA_DIR / "u60-ctl-ota.uc").read_text(encoding="utf-8"), "u60-ctl wifi-chan-probe")
+        ctl.write_text(s, encoding="utf-8")
+
+    # 14c. u60-bark: one-off notification to every enabled channel
+    bark = OVERLAY / "usr" / "sbin" / "u60-bark"
+    s = bark.read_text(encoding="utf-8")
+    if "push-note" not in s:
+        s = _sub1(s, "} else if (cmd == 'push-call') {\n",
+                  "} else if (cmd == 'push-note') {\n"
+                  "\tlet cfg = load_cfg();\n"
+                  "\tlet chs = active_channel_list(cfg);\n"
+                  "\tif (!cfg.enabled || length(chs) == 0) {\n"
+                  "\t\tprint('{\"ok\":false,\"skipped\":true}\\n');\n"
+                  "\t\texit(0);\n"
+                  "\t}\n"
+                  "\tlet title = sanitize_utf8(trim('' + (ARGV[1] || 'U60 Pro')));\n"
+                  "\tlet body = sanitize_utf8(trim('' + (ARGV[2] || '')));\n"
+                  "\tlet now_s = trim(sh(\"date '+%Y-%m-%d %H:%M:%S'\"));\n"
+                  "\tlet res = send_all_pushes(cfg, title, now_s, body, '', { sender: 'U60 Pro', msg_time: now_s });\n"
+                  "\tpush_hist_entry({ push_time: now_s, channel: res.channel || channel_display_label(chs), sender: 'U60 Pro',\n"
+                  "\t\tsms_time: now_s, code: '', preview: utf8_trunc(title, 120), ok: res.ok, http_code: res.http_code, detail: res.message });\n"
+                  "\tprint(sprintf('%J\\n', res));\n"
+                  "} else if (cmd == 'push-call') {\n", "u60-bark push-call")
+        bark.write_text(s, encoding="utf-8")
+
+    # 14d. u60-api (mobile console)
+    api = OVERLAY / "www" / "cgi-bin" / "u60-api"
+    s = api.read_text(encoding="utf-8")
+    if "ota_status" not in s:
+        s = _sub1(s, "theme_list: 1, traffic_get: 1, speedtest_get: 1, ip_check: 1, latency_get: 1,",
+                  "theme_list: 1, traffic_get: 1, speedtest_get: 1, ip_check: 1, latency_get: 1, ota_status: 1,",
+                  "u60-api read-only list (ota)")
+        s = _sub1(s, "} else if (action == 'latency_get') {",
+                  "} else if (action == 'ota_status') {\n"
+                  "\trespond(200, sh_json('/usr/bin/u60-ctl ota-status'));\n"
+                  "} else if (action == 'ota_check') {\n"
+                  "\trespond(200, sh_json('/usr/bin/u60-ctl ota-check bg'));\n"
+                  "} else if (action == 'ota_start') {\n"
+                  "\trespond(200, sh_json('/usr/bin/u60-ctl ota-start'));\n"
+                  "} else if (action == 'latency_get') {", "u60-api latency_get (ota)")
+        api.write_text(s, encoding="utf-8")
+
+    # 14e. /u60/ mobile console: System tab card
+    aj = OVERLAY / "www" / "u60" / "app.js"
+    s = aj.read_text(encoding="utf-8")
+    if "ota-card" not in s:
+        s = _sub1(s, "    'speedtest_get', 'ip_check', 'voice_status', 'latency_get',",
+                  "    'speedtest_get', 'ip_check', 'voice_status', 'latency_get', 'ota_status',", "mobile read-only actions (ota)")
+        s = _sub1(s, "    document.getElementById('main-view').innerHTML = `\n"
+                     "      <section class=\"card\">\n"
+                     "        <div class=\"row-between\" style=\"margin-bottom:8px;\">\n"
+                     "          <h3 class=\"sec-title\" style=\"margin:0;\">充电保护策略</h3>",
+                  "    document.getElementById('main-view').innerHTML = `\n"
+                  "      <section class=\"card\" id=\"ota-card\">\n"
+                  "        <div class=\"row-between\" style=\"margin-bottom:8px;\">\n"
+                  "          <h3 class=\"sec-title\" style=\"margin:0;\">系统更新</h3>\n"
+                  "          <span class=\"badge b-blue\" id=\"ota-badge\">…</span>\n"
+                  "        </div>\n"
+                  "        <div style=\"font-size:20px;font-weight:700;margin-bottom:2px;\" id=\"ota-cur\" translate=\"no\">—</div>\n"
+                  "        <div class=\"muted\" id=\"ota-line\" style=\"margin-bottom:8px;\"></div>\n"
+                  "        <ul id=\"ota-notes\" translate=\"no\" style=\"display:none;margin:0 0 10px;padding-left:18px;font-size:12px;line-height:1.55;\"></ul>\n"
+                  "        <div id=\"ota-prog\" style=\"display:none;margin-bottom:10px;\">\n"
+                  "          <div class=\"muted\" id=\"ota-prog-txt\" style=\"margin-bottom:6px;\"></div>\n"
+                  "          <div style=\"height:6px;border-radius:99px;background:rgba(148,163,184,.22);overflow:hidden;\"><i id=\"ota-bar\" style=\"display:block;height:100%;width:0;background:linear-gradient(90deg,#2563eb,#22d3ee);transition:width .4s;\"></i></div>\n"
+                  "        </div>\n"
+                  "        <div class=\"grid-2\">\n"
+                  "          <button class=\"btn-soft\" id=\"ota-check-btn\">检查更新</button>\n"
+                  "          <button class=\"btn-primary\" id=\"ota-up-btn\" disabled>立即升级</button>\n"
+                  "        </div>\n"
+                  "        <div class=\"muted\" style=\"margin-top:8px;font-size:11px;\">每天自动检查一次，有新版本时推送通知；升级会保留设置、密码与已装插件。</div>\n"
+                  "      </section>\n\n"
+                  "      <section class=\"card\">\n"
+                  "        <div class=\"row-between\" style=\"margin-bottom:8px;\">\n"
+                  "          <h3 class=\"sec-title\" style=\"margin:0;\">充电保护策略</h3>", "mobile sys first card (ota)")
+        s = _sub1(s, "    (function initLatencySites() {\n",
+                  "    (function initOta() {\n"
+                  "      const ERR = { network: '无法连接 GitHub，请检查网络后重试', busy: '已有升级任务在进行中', no_update: '已是最新版本',\n"
+                  "        low_battery: '电量低于 30%，请先接通电源', no_space: '存储空间不足', download_failed: '下载失败，请检查网络后重试',\n"
+                  "        sha_mismatch: '文件校验失败，请重试', install_failed: '安装失败，系统未改动', stalled: '升级进程意外中断，请重试' };\n"
+                  "      const RUN = ['starting', 'download', 'verify', 'install', 'reboot'];\n"
+                  "      const $ = (id) => document.getElementById(id);\n"
+                  "      const T = (v) => (window.U60I18N ? window.U60I18N.tr(String(v)) : String(v));\n"
+                  "      let last = null, timer = null;\n"
+                  "      const draw = (c) => {\n"
+                  "        if (!$('ota-card') || !c || c.cur === undefined) return;\n"
+                  "        last = c;\n"
+                  "        const j = c.job || {}, busy = RUN.includes(j.stage), hasNew = !!c.has_update;\n"
+                  "        $('ota-cur').textContent = c.cur ? ('build-' + c.cur + (c.cur_date ? ' · ' + c.cur_date : '')) : T('未知版本');\n"
+                  "        const b = $('ota-badge');\n"
+                  "        const [bt, bc] = c.checking ? ['检查中…', 'b-amber'] : busy ? ['升级中', 'b-amber'] : hasNew ? ['有新版本', 'b-blue'] :\n"
+                  "          (c.checked_at && c.ok === false) ? ['检查失败', 'b-red'] : c.checked_at ? ['已是最新', 'b-green'] : ['尚未检查', 'b-amber'];\n"
+                  "        b.textContent = T(bt); b.className = 'badge ' + bc;\n"
+                  "        $('ota-line').textContent = T(c.checking ? '正在检查最新版本…' : (c.checked_at && c.ok === false) ? ERR.network :\n"
+                  "          hasNew ? ('发现新版本 build-' + c.latest + ' · ' + (c.latest_date || '') + ' · ' + (c.size_mb || '?') + ' MB') :\n"
+                  "          c.checked_at ? '已是最新版本' : '尚未检查更新');\n"
+                  "        const ul = $('ota-notes');\n"
+                  "        const notes = hasNew && Array.isArray(c.notes) ? c.notes : [];\n"
+                  "        ul.style.display = notes.length ? '' : 'none';\n"
+                  "        ul.innerHTML = '';\n"
+                  "        notes.forEach(n => { const li = document.createElement('li'); li.textContent = n; ul.appendChild(li); });\n"
+                  "        const pg = $('ota-prog'), shown = busy || j.stage === 'error';\n"
+                  "        pg.style.display = shown ? '' : 'none';\n"
+                  "        if (shown) {\n"
+                  "          const pct = j.stage === 'download' ? Math.max(0, Math.min(100, j.pct || 0)) : (j.stage === 'starting' ? 0 : 100);\n"
+                  "          $('ota-bar').style.width = (j.stage === 'error' ? 0 : pct) + '%';\n"
+                  "          $('ota-prog-txt').textContent = T(j.stage === 'download' ? ('正在下载 ' + pct + '%') : j.stage === 'starting' ? '正在准备…' :\n"
+                  "            j.stage === 'verify' ? '正在校验文件' : j.stage === 'install' ? '正在安装，约需 1–2 分钟，请勿断电' :\n"
+                  "            j.stage === 'reboot' ? '安装完成，设备正在重启，约 1 分钟后刷新本页' : (ERR[j.error] || ERR.stalled));\n"
+                  "        }\n"
+                  "        $('ota-check-btn').disabled = !!(c.checking || busy);\n"
+                  "        const up = $('ota-up-btn');\n"
+                  "        up.disabled = !hasNew || busy || !!c.checking;\n"
+                  "        up.textContent = T(busy ? '升级中…' : '立即升级');\n"
+                  "        clearTimeout(timer);\n"
+                  "        timer = setTimeout(poll, (c.checking || busy) ? 1500 : 30000);\n"
+                  "      };\n"
+                  "      const poll = () => { if ($('ota-card')) api('ota_status').then(draw).catch(() => { timer = setTimeout(poll, 4000); }); };\n"
+                  "      $('ota-check-btn').onclick = () => {\n"
+                  "        $('ota-check-btn').disabled = true;\n"
+                  "        api('ota_check').then(draw).catch(() => {});\n"
+                  "      };\n"
+                  "      $('ota-up-btn').onclick = async () => {\n"
+                  "        const c = last || {};\n"
+                  "        if (!c.power_ok) { toast(ERR.low_battery, true); return; }\n"
+                  "        if (!confirm(T('确定升级到 build-' + c.latest + '？\\n\\n下载并校验后会自动安装并重启（约 3–5 分钟），设置、密码与已装插件会保留。升级期间请勿断电。'))) return;\n"
+                  "        $('ota-up-btn').disabled = true;\n"
+                  "        try {\n"
+                  "          const r = await api('ota_start');\n"
+                  "          if (r && r.ok === false) toast(ERR[r.error] || ERR.stalled, true);\n"
+                  "          draw(r);\n"
+                  "        } catch (e) { if (!e || e.message !== 'AUTH') toast(ERR.stalled, true); }\n"
+                  "      };\n"
+                  "      poll();\n"
+                  "    })();\n"
+                  "    (function initLatencySites() {\n", "mobile renderSys handlers (ota)")
+        aj.write_text(s, encoding="utf-8")
+
+    # 14f. LCD: icon, state, Settings card, System Update page
+    ns = ROOT / "native-screen"
+    gh = ns / "include" / "gfx.h"
+    s = gh.read_text(encoding="utf-8")
+    if "ICON_UPDATE" not in s:
+        s = _sub1(s, "    ICON_REPEATER    = 13,\n", "    ICON_REPEATER    = 13,\n    ICON_UPDATE      = 14,\n", "gfx.h icon enum")
+        gh.write_text(s, encoding="utf-8")
+    gf = ns / "src" / "gfx.c"
+    s = gf.read_text(encoding="utf-8")
+    if "case ICON_UPDATE" not in s:
+        s = _sub1(s, "    case ICON_REPEATER:\n",
+                  "    case ICON_UPDATE:\n"
+                  "        /* download arrow into a tray */\n"
+                  "        gfx_line_aa(g, cx, cy - 6.2f, cx, cy + 2.4f, 1.8f, w, 252);\n"
+                  "        gfx_line_aa(g, cx - 3.8f, cy - 1.2f, cx, cy + 2.8f, 1.8f, w, 252);\n"
+                  "        gfx_line_aa(g, cx + 3.8f, cy - 1.2f, cx, cy + 2.8f, 1.8f, w, 252);\n"
+                  "        gfx_line_aa(g, cx - 6.2f, cy + 2.6f, cx - 6.2f, cy + 6.2f, 1.8f, w, 252);\n"
+                  "        gfx_line_aa(g, cx - 6.2f, cy + 6.2f, cx + 6.2f, cy + 6.2f, 1.8f, w, 252);\n"
+                  "        gfx_line_aa(g, cx + 6.2f, cy + 6.2f, cx + 6.2f, cy + 2.6f, 1.8f, w, 252);\n"
+                  "        break;\n"
+                  "    case ICON_REPEATER:\n", "gfx.c icon case")
+        gf.write_text(s, encoding="utf-8")
+
+    sh_ = ns / "include" / "state.h"
+    s = sh_.read_text(encoding="utf-8")
+    if "ota_cur" not in s:
+        s = _sub1(s, "    char      lat_names[LATENCY_ITEM_CNT][96];  /* custom names (empty = default) */\n",
+                  "    char      lat_names[LATENCY_ITEM_CNT][96];  /* custom names (empty = default) */\n" + OTA_STATE_H.lstrip("\n"),
+                  "state.h ota fields")
+        s = _sub1(s, "void state_act_sms_delete(u60_state_t *s, const char *ids_csv);\n",
+                  "void state_act_sms_delete(u60_state_t *s, const char *ids_csv);\n"
+                  "void state_act_ota_check(u60_state_t *s);\n"
+                  "void state_act_ota_start(u60_state_t *s);\n", "state.h ota prototypes")
+        sh_.write_text(s, encoding="utf-8")
+
+    sc = ns / "src" / "state.c"
+    s = sc.read_text(encoding="utf-8")
+    if "state_act_ota_check" not in s:
+        s = _sub1(s, "    /* Fast inode/mtime-gated progressive IP check sync (<33ms per-slot update) */\n",
+                  OTA_STATE_POLL + "    /* Fast inode/mtime-gated progressive IP check sync (<33ms per-slot update) */\n",
+                  "state_poll ota")
+        s = _sub1(s, "void state_act_sms_delete(u60_state_t *s, const char *ids_csv)\n{",
+                  OTA_STATE_ACTS + "void state_act_sms_delete(u60_state_t *s, const char *ids_csv)\n{", "state ota actions")
+        sc.write_text(s, encoding="utf-8")
+
+    um = ns / "src" / "ui_main.c"
+    s = um.read_text(encoding="utf-8")
+    if "draw_sub_update" not in s:
+        s = _sub1(s, "    SUB_LATENCY    = 22,\n", "    SUB_LATENCY    = 22,\n    SUB_UPDATE     = 23,\n", "SUB enum")
+        s = _sub1(s, "    ACT_SMS_DELETE,\n", "    ACT_SMS_DELETE,\n    ACT_OTA_CHECK,\n    ACT_OTA_START,\n", "ACT enum (ota)")
+        s = _sub1(s, "    char     sms_del_arm_ids[96];\n", "    char     sms_del_arm_ids[96];\n    uint32_t ota_arm_until;\n",
+                  "ui_nav_t ota arm")
+        s = _sub1(s, "static int draw_sub_settings(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *th)\n{",
+                  OTA_UI_HELPERS + "static int draw_sub_settings(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *th)\n{",
+                  "draw_sub_settings head")
+        # Settings: the uptime card becomes System Update (uptime stays as its subtitle)
+        s = _sub1(s, "    gfx_glass_card(g, 164, 320, 146, 48, 14, 0);\n"
+                     "    gfx_icon_badge(g, 174, 330, 28, RGB(37, 99, 235), ICON_CLOCK);\n"
+                     "    gfx_text_vcenter(g, FONT_UI, 14, 210, 335, \"运行时长\", th->txt_main, 255, ALIGN_LEFT);\n"
+                     "    snprintf(buf, sizeof(buf), \"已运行 %ldh %ldm\", s->uptime_sec / 3600, (s->uptime_sec % 3600) / 60);\n"
+                     "    gfx_text_vcenter(g, FONT_UI, 12, 210, 353, buf, th->txt_muted, 255, ALIGN_LEFT);\n",
+                  "    gfx_glass_card(g, 164, 320, 146, 48, 14, s->ota_has_update);\n"
+                  "    gfx_icon_badge(g, 174, 330, 28, RGB(37, 99, 235), ICON_UPDATE);\n"
+                  "    if (s->ota_has_update || ota_job_running(s))\n"
+                  "        gfx_disc(g, 199.0f, 332.0f, 4.0f, RGB(239, 68, 68), 255);\n"
+                  "    fit_text_vc(g, FONT_UI, 14, 12, 210, 335, 92, \"系统更新\", th->txt_main, 255, ALIGN_LEFT);\n"
+                  "    if (ota_job_running(s)) {\n"
+                  "        fit_text_vc(g, FONT_UI, 12, 10, 210, 353, 92, \"升级中…\", th->warn, 255, ALIGN_LEFT);\n"
+                  "    } else if (s->ota_has_update) {\n"
+                  "        char nb[32], tb[48];\n"
+                  "        snprintf(nb, sizeof(nb), \"%s\", \"新版本\");\n"
+                  "        snprintf(buf, sizeof(buf), \"%s build-%d\", gfx_tr_auto(nb, tb, sizeof(tb)), s->ota_latest);\n"
+                  "        gfx_lang_raw(1);\n"
+                  "        fit_text_vc(g, FONT_UI, 12, 10, 210, 353, 92, buf, th->accent2, 255, ALIGN_LEFT);\n"
+                  "        gfx_lang_raw(0);\n"
+                  "    } else {\n"
+                  "        snprintf(buf, sizeof(buf), \"已运行 %ldh %ldm\", s->uptime_sec / 3600, (s->uptime_sec % 3600) / 60);\n"
+                  "        fit_text_vc(g, FONT_UI, 12, 10, 210, 353, 92, buf, th->txt_muted, 255, ALIGN_LEFT);\n"
+                  "    }\n"
+                  "    gfx_hit_add(g, 164, 320, 146, 48, ACT_OPEN_SUB, SUB_UPDATE);\n",
+                  "settings uptime card")
+        s = _sub1(s, "    case SUB_SETTINGS:  title = \"设置\"; break;\n",
+                  "    case SUB_SETTINGS:  title = \"设置\"; break;\n    case SUB_UPDATE:    title = \"系统更新\"; break;\n",
+                  "sub title (ota)")
+        s = _sub1(s, "    case SUB_SETTINGS:   end_y = draw_sub_settings(g, s, th); break;\n",
+                  "    case SUB_SETTINGS:   end_y = draw_sub_settings(g, s, th); break;\n"
+                  "    case SUB_UPDATE:     end_y = draw_sub_update(g, s, nv, now_ms, th); break;\n", "sub draw (ota)")
+        s = _sub1(s, "        if (param == SUB_LATENCY && !(s->lat_loading && ms_before(now_ms, s->lat_pend_until)))\n",
+                  "        if (param == SUB_UPDATE) {\n"
+                  "            nv->ota_arm_until = 0;\n"
+                  "            if (!s->ota_checking && !ota_job_running(s) && (long)time(NULL) - s->ota_checked_at > 600)\n"
+                  "                state_act_ota_check(s);\n"
+                  "        }\n"
+                  "        if (param == SUB_LATENCY && !(s->lat_loading && ms_before(now_ms, s->lat_pend_until)))\n",
+                  "open sub (ota)")
+        s = _sub1(s, "    case ACT_SMS_DELETE: {\n", OTA_UI_ACTIONS + "    case ACT_SMS_DELETE: {\n", "actions (ota)")
+        um.write_text(s, encoding="utf-8")
+
+    if shutil.which("gcc"):
+        inc_ft = ["/usr/include/freetype2"] if Path("/usr/include/freetype2").is_dir() else []
+        for src in [ns / "src" / "ui_main.c", ns / "src" / "state.c"]:
+            subprocess.run(["gcc", "-std=c11", "-fsyntax-only", "-Wall", "-Wextra", "-Wno-unused-parameter", "-D_GNU_SOURCE",
+                            f"-I{ns / 'include'}", *[f"-I{p}" for p in inc_ft], str(src)], check=True)
+    print(f"[OK] Online update: build {build or 'local'} from {repo}, LCD / LuCI / mobile front ends")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -3961,5 +4531,6 @@ if __name__ == "__main__":
     patch_obsidian_themes()
     patch_cover_styles()
     patch_euicc_hero()
+    patch_ota()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")

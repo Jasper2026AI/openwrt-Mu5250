@@ -1,0 +1,13 @@
+{
+	"admin/system/u60update": {
+		"title": "Online Update",
+		"order": 45,
+		"action": {
+			"type": "view",
+			"path": "u60/update"
+		},
+		"depends": {
+			"acl": [ "luci-app-u60" ]
+		}
+	}
+}

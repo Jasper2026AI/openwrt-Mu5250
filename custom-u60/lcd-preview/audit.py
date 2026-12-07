@@ -11,13 +11,16 @@ EXTRA = json.loads(sys.argv[4]) if len(sys.argv) > 4 else {}
 os.makedirs(OUT, exist_ok=True)
 
 PAGES = [(p, 0) for p in (0, 1, 2, 3, -1, -2, -5)]
-for sub in list(range(1, 23)) + [80, 81, 82]:
+for sub in list(range(1, 24)) + [80, 81, 82]:
     for sc in (0, 380, 760):
         PAGES.append((sub + 10, sc))
 PAGES += [(-1, 0, {"U60_COVER_STYLE": str(cs)}) for cs in range(1, 5)]   # lock screen styles
 # charging policy / reverse power modes: battery page, home, lock screen, shade
 for k, v in (("U60_X_CPOL", "1"), ("U60_X_CPOL", "2"), ("U60_X_RCM", "1"), ("U60_X_RCM", "2")):
     PAGES += [(p, 0, {k: v}) for p in (0, -1, -2, 16)] + [(16, 380, {k: v})]
+# online update states: Settings card + System Update page
+for v in ("1", "2", "3", "4"):
+    PAGES += [(26, 0, {"U60_X_OTA": v}), (33, 0, {"U60_X_OTA": v}), (33, 380, {"U60_X_OTA": v})]
 # Chinese that is allowed to stay on an English screen (language names, the bilingual title)
 EN_KEEP = {"简体中文", "繁體中文", "语言 / Language"}
 CJK = re.compile(r"[\u3400-\u9fff]")

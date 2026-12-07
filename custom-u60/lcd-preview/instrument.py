@@ -75,6 +75,25 @@ old="    if (getenv(\"U60_X_IP\")) {"
 u=u.replace(old,"""    if (getenv("U60_COVER_STYLE")) st.cover_style = atoi(getenv("U60_COVER_STYLE"));
     if (getenv("U60_X_CPOL")) { st.chg_policy = atoi(getenv("U60_X_CPOL")); st.chg_suspend = (st.chg_policy == 2); if (st.chg_policy) { st.charging = 0; snprintf(st.power_mode, sizeof(st.power_mode), "direct"); } }
     if (getenv("U60_X_RCM")) st.rev_chg_mode = atoi(getenv("U60_X_RCM"));
+    st.ota_cur = 22; snprintf(st.ota_cur_date, sizeof(st.ota_cur_date), "2026-12-07");
+    st.ota_checked_at = (long)time(NULL) - 1500; st.ota_check_ok = 1; snprintf(st.ota_stage, sizeof(st.ota_stage), "idle");
+    if (getenv("U60_X_OTA")) {   /* 1 = update available, 2 = downloading, 3 = failed, 4 = check failed */
+        int k = atoi(getenv("U60_X_OTA"));
+        if (k == 4) st.ota_check_ok = 0;
+        else {
+            st.ota_latest = 24; st.ota_has_update = 1; snprintf(st.ota_latest_date, sizeof(st.ota_latest_date), "2026-12-09");
+            snprintf(st.ota_size_mb, sizeof(st.ota_size_mb), "56.5");
+            const char *nt[4] = { "LCD: keep battery-page mode descriptions inside the card in English",
+                                  "Sync upstream Jack-bin183/openwrt-Mu5250@cef2598 (shared Wi-Fi status cache, no wlan.ko log spam)",
+                                  "LuCI eSIM: header card no longer falls back to white on dark themes",
+                                  "Online update: check, notify and install new builds from the screen or web UI" };
+            for (int i = 0; i < 4; i++) snprintf(st.ota_notes[i], sizeof(st.ota_notes[i]), "%s", nt[i]);
+            st.ota_notes_n = 4;
+            st.ota_job_ts = (long)time(NULL);
+            if (k == 2) { snprintf(st.ota_stage, sizeof(st.ota_stage), "download"); st.ota_pct = 45; }
+            if (k == 3) { snprintf(st.ota_stage, sizeof(st.ota_stage), "error"); snprintf(st.ota_err, sizeof(st.ota_err), "download_failed"); }
+        }
+    }
     if (getenv("U60_X_BUSY")) {
         uint32_t far = mono_ms() + 600000;
         st.ipchk_loading = 1; st.ipchk_pend_until = far; st.dv4_done = st.dv6_done = st.pv4_done = st.pv6_done = 0; st.oc_running = 1;
