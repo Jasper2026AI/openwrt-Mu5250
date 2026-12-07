@@ -3286,5 +3286,185 @@
 [
 "电量低于 30%，请先接通电源",
 "Battery below 30%. Plug in first"
+],
+[
+"双栈",
+"Dual"
+],
+[
+"Ethernet 二层承载",
+"Ethernet L2 Bearer"
+],
+[
+"Ethernet (二层以太网)",
+"Ethernet (L2)"
+],
+[
+"Ethernet (5G 二层以太网承载)",
+"Ethernet (5G L2 Bearer)"
+],
+[
+"PDP 承载协议栈",
+"PDP Bearer Protocol"
+],
+[
+"修改 APN 或 PDP 承载协议栈后，蜂窝数据会话将自动重拨生效；支持 IPv4/IPv6 双栈、单栈以及 3GPP 5G SA 二层 Ethernet PDU 会话承载 (rmnet_eth0)。",
+"Changing APN or PDP bearer redials cellular data automatically; supports IPv4/IPv6 dual-stack, single-stack, and 3GPP 5G SA L2 Ethernet PDU bearer (rmnet_eth0)."
+],
+[
+"等待基带回报选网模式",
+"Waiting for modem selection mode"
+],
+[
+"当前基带已恢复为自动选网模式。",
+"Modem restored to automatic network selection."
+],
+[
+"基带未接受制式设置",
+"Modem rejected RAT setting"
+],
+[
+"网络制式设置失败：",
+"Failed to set network mode: "
+],
+[
+"PCC 主载波",
+"PCC Primary"
+],
+[
+" (激活)",
+" (Active)"
+],
+[
+" (待命)",
+" (Dormant)"
+],
+[
+"正在初始化采集器…",
+"Initializing capture…"
+],
+[
+"正在初始化采集器",
+"Initializing capture"
+],
+[
+"协议模块加载失败：",
+"Protocol module load failed: "
+],
+[
+"未知原因",
+"Unknown cause"
+],
+[
+"主机接收时间（单调毫秒）",
+"Host Rx Time (mono ms)"
+],
+[
+"PDU 会话 ID",
+"PDU Session ID"
+],
+[
+"已关联上游 AP · 但上游未提供可用默认路由（维持蜂窝网络）",
+"Associated with upstream AP · no usable default route (keeping cellular)"
+],
+[
+"中继配置未生效",
+"Repeater config did not apply"
+],
+[
+"正在操作基带…",
+"Updating modem…"
+],
+[
+"读取基带中…",
+"Reading modem…"
+],
+[
+"无法读取基带 IMS 状态",
+"Failed to read modem IMS status"
+],
+[
+"重新注册 IMS",
+"Re-register IMS"
+],
+[
+"开启 IMS 注册",
+"Enable IMS Reg"
+],
+[
+"已触发基带 IMS 重新注册",
+"Triggered modem IMS re-registration"
+],
+[
+"已开启基带 IMS 注册开关",
+"Enabled modem IMS registration"
+],
+[
+"无法确认",
+"Unconfirmed"
+],
+[
+"受限注册",
+"Limited reg"
+],
+[
+"注册中",
+"Registering"
+],
+[
+"已注册",
+"Registered"
+],
+[
+"语音服务已关闭",
+"Voice service off"
+],
+[
+"等待基带回报",
+"Waiting for modem"
+],
+[
+"IMS 检测中",
+"Checking IMS"
+],
+[
+"5G VoNR / VoLTE 语音通道",
+"5G VoNR / VoLTE Voice Channel"
+],
+[
+"IMS 语音注册状态与控制",
+"IMS Voice Registration & Control"
+],
+[
+"基带注册开关：",
+"Modem IMS switch: "
+],
+[
+"运营商注册状态：",
+"Carrier registration: "
+],
+[
+"读取中…",
+"Reading…"
+],
+[
+"当切卡、漫游或运营商 IMS 会话失步导致语音无法拨打时，可点击右侧按钮触发基带重新向运营商 IMS 核心网发起注册。",
+"If voice calls fail after SIM switch, roaming, or IMS desync, click the button on the right to re-register with the carrier IMS core."
+],
+[
+"已设为数据中心优先（抑制语音回落 4G）",
+"Set to data-centric (prevents 4G voice fallback)"
+],
+[
+"已恢复标准语音优先选网策略",
+"Restored standard voice-centric selection"
+],
+[
+"未能保存语音偏好设置",
+"Failed to save voice preference"
+],
+[
+"优先维持 5G SA 数据驻留（抑制基带为语音回落 4G）",
+"Prefer 5G SA data camping (prevent 4G voice fallback)"
 ]
 ]
