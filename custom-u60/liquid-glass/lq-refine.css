@@ -1,0 +1,73 @@
+
+/* ==== Liquid Glass refinement (custom-u60/liquid-glass/lq-refine.css, appended at build time) ====
+   Same look as the LCD theme 70 and /u60/: a near-black ground with three soft glows,
+   clearer glass with a brighter specular top edge, tinted-glass primary buttons. */
+html[data-darkmode="true"] {
+	--bg: #08090a;
+	--glass: rgba(255, 255, 255, .055);
+	--glass-pop: rgba(20, 22, 28, .88);
+	--s3: rgba(255, 255, 255, .06); --s4: rgba(255, 255, 255, .1);
+	--edge: rgba(255, 255, 255, .13);
+	--hl: rgba(255, 255, 255, .3);
+	--well: rgba(0, 0, 0, .32);
+	--blur: blur(28px) saturate(170%);
+	--wash-a: color-mix(in srgb, var(--accent) 46%, transparent);
+	--wash-b: rgba(168, 85, 247, .34);
+	--wash-c: rgba(16, 185, 129, .24);
+	--wash-d: rgba(37, 99, 235, .16);
+}
+:root {
+	--wash-a: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+/* glows: accent top-left, violet right, green bottom (as in the design reference) */
+body.lq::before {
+	background:
+		radial-gradient(36vmax 30vmax at 26% 14%, var(--wash-a), transparent 70%),
+		radial-gradient(30vmax 34vmax at 94% 46%, var(--wash-b), transparent 70%),
+		radial-gradient(40vmax 26vmax at 50% 102%, var(--wash-c), transparent 70%),
+		radial-gradient(26vmax 22vmax at 72% 2%, var(--wash-d), transparent 70%) !important;
+	filter: blur(14px);
+}
+
+/* clearer glass, brighter top edge */
+html[data-darkmode="true"] .lq-rail, html[data-darkmode="true"] .lq-topbar,
+html[data-darkmode="true"] .lq fieldset.cbi-section, html[data-darkmode="true"] .lq div.cbi-section,
+html[data-darkmode="true"] .lq .cbi-page-actions {
+	box-shadow: 0 14px 40px rgba(0, 0, 0, .42), inset 0 1px 0 var(--hl), inset 0 -1px 0 rgba(255, 255, 255, .04) !important;
+}
+html[data-darkmode="true"] .lq fieldset.cbi-section > legend { border-bottom-color: rgba(255, 255, 255, .07); }
+
+/* tinted-glass primary buttons instead of a solid fill */
+html[data-darkmode="true"] .lq #maincontent .cbi-button-apply,
+html[data-darkmode="true"] .lq #maincontent .cbi-input-apply,
+html[data-darkmode="true"] .lq #maincontent .cbi-page-actions input.cbi-button-apply,
+html[data-darkmode="true"] .lq #maincontent .cbi-button-positive {
+	background: color-mix(in srgb, var(--accent) 28%, transparent) !important;
+	background-image: none !important;
+	border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent) !important;
+	color: #fff !important;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), 0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent) !important;
+	text-shadow: none !important;
+}
+html[data-darkmode="true"] .lq #maincontent .cbi-button-apply:hover,
+html[data-darkmode="true"] .lq #maincontent .cbi-input-apply:hover,
+html[data-darkmode="true"] .lq #maincontent .cbi-button-positive:hover {
+	background: color-mix(in srgb, var(--accent) 38%, transparent) !important;
+}
+.lq .cbi-button, .lq #maincontent :where(input[type="submit"], input[type="button"], input[type="reset"], button:not([class*="lq-"])), .lq .btn {
+	border-radius: 999px;
+}
+html[data-darkmode="true"] .lq .cbi-button:not(.cbi-button-apply):not(.cbi-button-positive):not(.cbi-button-remove):not(.cbi-button-negative) {
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+
+/* tables and inputs sit on the glass a little lighter */
+html[data-darkmode="true"] .lq table.cbi-section-table { background: rgba(255, 255, 255, .025); border-color: rgba(255, 255, 255, .08); }
+html[data-darkmode="true"] .lq table.cbi-section-table th { background: rgba(255, 255, 255, .045); }
+html[data-darkmode="true"] .lq #maincontent input:not([type="checkbox"]):not([type="radio"]),
+html[data-darkmode="true"] .lq #maincontent select,
+html[data-darkmode="true"] .lq #maincontent textarea {
+	background-color: rgba(0, 0, 0, .3);
+	border-color: rgba(255, 255, 255, .12);
+}
