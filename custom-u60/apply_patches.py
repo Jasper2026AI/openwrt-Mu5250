@@ -2778,6 +2778,11 @@ LCD_EN_OVERRIDES = {
     "启用硬件级旁路直供,立即停止电池充电并由 USB 供电": "Stops charging now and runs straight from USB",
     # online update
     "电量低于 30%，请先接通电源": "Battery below 30%, plug in first",
+    # phrases that a shorter, earlier-starting pair used to split ("3 条" / " 在线" / "网络")
+    " 条未读留言": " unread VM",
+    " 在线终端 ": " Clients ",
+    "反向供电：18W 快充模式": "OTG: 18W fast charge",
+    "网络设置": "Network",
 }
 
 

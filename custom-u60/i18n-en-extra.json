@@ -3502,5 +3502,29 @@
 [
 "未能确认 eUICC 管理服务的回复，请刷新列表并查看任务状态。",
 "No reply from the eUICC service. Refresh the list and check the task status."
+],
+[
+"当前供电状态",
+"Current power state"
+],
+[
+"反向供电模式",
+"Reverse power mode"
+],
+[
+"保存屏幕设置失败",
+"Failed to save screen settings"
+],
+[
+"启动失败",
+"Failed to start"
+],
+[
+"恢复默认失败",
+"Failed to restore defaults"
+],
+[
+"解除锁定失败",
+"Failed to unlock"
 ]
 ]
