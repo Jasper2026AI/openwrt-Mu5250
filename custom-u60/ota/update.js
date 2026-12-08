@@ -160,7 +160,7 @@ return view.extend({
 			cards.push(E('div', { 'class': 'u60-ota-card' }, [
 				E('div', { 'class': 'u60-ota-row' }, [
 					E('p', { 'class': 'u60-ota-sub', 'style': 'flex:1;min-width:240px;' },
-						'升级会保留网络、Wi-Fi、密码与已装插件等设置；新系统启动失败时会自动回到原厂系统。也可以在机身屏幕「设置 → 系统更新」中操作。'),
+						'升级会保留网络、Wi-Fi、密码与已装插件等设置；新系统启动失败时会先自动切回上一版，仍失败才回到原厂系统。也可以在机身屏幕「设置 → 系统更新」中操作。'),
 					E('div', { 'class': 'u60-ota-btns' }, [ btnCheck, btnUp ])
 				])
 			]));
