@@ -20,7 +20,7 @@ Applies:
  12. Lock screen styles (rings / capsules / cards / speed / minimal)
  13. LuCI eSIM page header card readable on dark themes
  14. Online update (OTA): check GitHub Releases, notify, install from the LCD / LuCI / mobile UI
- 15. Liquid Glass look: LCD theme 70 (specular glass cards), /u60/ glass layer
+ 15. Liquid Glass look: LCD theme 70 (specular glass cards), /u60/ glass layer, LuCI theme refinement
 """
 import os
 import re
@@ -4539,7 +4539,8 @@ def patch_ota():
 
 # ---------------------------------------------------------------------------
 # 15. Liquid Glass look: LCD theme 70 gets a specular top edge on every glass card;
-#     the /u60/ mobile console gets the glass layer (custom-u60/liquid-glass/u60-liquid.css).
+#     the /u60/ mobile console gets the glass layer (custom-u60/liquid-glass/u60-liquid.css);
+#     the LuCI Liquid theme gets lq-refine.css (appended to u60-compat.css, which loads last).
 # ---------------------------------------------------------------------------
 GLASS_HL_C = r'''
     /* Liquid Glass theme: a thin specular edge along the top of the pane */
@@ -4580,7 +4581,13 @@ def patch_liquid_glass():
     if "Liquid Glass layer" not in s:
         s = s.rstrip("\n") + "\n" + (ROOT / "custom-u60" / "liquid-glass" / "u60-liquid.css").read_text(encoding="utf-8")
         css.write_text(s, encoding="utf-8")
-    print(f"[OK] Liquid Glass: LCD theme {GLASS_THEME_ID} specular edge, /u60/ glass layer")
+    # LuCI Liquid theme: same glows / clearer glass / tinted primary buttons (loaded last via u60-compat.css)
+    compat = OVERLAY / "www" / "luci-static" / "liquid" / "u60-compat.css"
+    s = compat.read_text(encoding="utf-8")
+    if "Liquid Glass refinement" not in s:
+        s = s.rstrip("\n") + "\n" + (ROOT / "custom-u60" / "liquid-glass" / "lq-refine.css").read_text(encoding="utf-8")
+        compat.write_text(s, encoding="utf-8")
+    print(f"[OK] Liquid Glass: LCD theme {GLASS_THEME_ID} specular edge, /u60/ glass layer, LuCI refinement")
 
 
 if __name__ == "__main__":
