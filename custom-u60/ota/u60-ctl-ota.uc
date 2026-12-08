@@ -74,7 +74,12 @@
 		if (type(c) != 'object') c = { latest: 0, notes: [] };
 		if (got) {
 			let notes = [];
-			for (let n in (type(got.notes) == 'array' ? got.notes : []))
+			// screen language picks the list: Chinese (0 / 1) or English (2); either falls back to the other
+			let zh_ui = trim(fs.readfile('/etc/u60-screen-lang') || '') != '2';
+			let src = (zh_ui && type(got.notes_zh) == 'array' && length(got.notes_zh)) ? got.notes_zh
+				: ((type(got.notes) == 'array' && length(got.notes)) ? got.notes
+				: (type(got.notes_zh) == 'array' ? got.notes_zh : []));
+			for (let n in src)
 				if (length(notes) < 12) push(notes, substr(replace('' + n, /[\x01-\x1f]/g, ' '), 0, 140));
 			c = {
 				ok: true, checked_at: time(), error: '',
