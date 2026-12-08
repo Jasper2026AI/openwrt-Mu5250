@@ -75,6 +75,7 @@ old="    if (getenv(\"U60_X_IP\")) {"
 u=u.replace(old,"""    if (getenv("U60_COVER_STYLE")) st.cover_style = atoi(getenv("U60_COVER_STYLE"));
     if (getenv("U60_X_CPOL")) { st.chg_policy = atoi(getenv("U60_X_CPOL")); st.chg_suspend = (st.chg_policy == 2); if (st.chg_policy) { st.charging = 0; snprintf(st.power_mode, sizeof(st.power_mode), "direct"); } }
     if (getenv("U60_X_RCM")) st.rev_chg_mode = atoi(getenv("U60_X_RCM"));
+    if (getenv("U60_X_HST")) { st.hst_mode = 1; st.registered = 1; st.airplane_mode = 0; }
     st.ota_cur = 22; snprintf(st.ota_cur_date, sizeof(st.ota_cur_date), "2026-12-07");
     st.ota_checked_at = (long)time(NULL) - 1500; st.ota_check_ok = 1; snprintf(st.ota_stage, sizeof(st.ota_stage), "idle");
     if (getenv("U60_X_OTA")) {   /* 1 = update available, 2 = downloading, 3 = failed, 4 = check failed */

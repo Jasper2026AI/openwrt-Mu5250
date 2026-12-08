@@ -21,6 +21,7 @@ Applies:
  13. LuCI eSIM page header card readable on dark themes
  14. Online update (OTA): check GitHub Releases, notify, install from the LCD / LuCI / mobile UI
  15. Liquid Glass look: LCD theme 70 (specular glass cards), /u60/ glass layer, LuCI theme refinement
+ 16. Small fixes for upstream text the translators cannot reach (e.g. /u60/ HSR badge)
 """
 import os
 import re
@@ -2783,6 +2784,7 @@ LCD_EN_OVERRIDES = {
     " 在线终端 ": " Clients ",
     "反向供电：18W 快充模式": "OTG: 18W fast charge",
     "网络设置": "Network",
+    "高铁模式": "HSR",                       # 52 px home-page badge
 }
 
 
@@ -4594,6 +4596,20 @@ def patch_liquid_glass():
         compat.write_text(s, encoding="utf-8")
     print(f"[OK] Liquid Glass: LCD theme {GLASS_THEME_ID} specular edge, /u60/ glass layer, LuCI refinement")
 
+# ---------------------------------------------------------------------------
+# 16. Small fixes for upstream text that our translators cannot reach on their own.
+#     Every edit is skipped when upstream changes the line.
+# ---------------------------------------------------------------------------
+def patch_upstream_i18n_fixes():
+    aj = OVERLAY / "www" / "u60" / "app.js"
+    s = aj.read_text(encoding="utf-8")
+    old = "      if (hstEl.textContent !== hstTxt) hstEl.textContent = hstTxt;\n"
+    if old in s:   # c6f8bdb: high-speed-rail badge text is set from a variable, so translate it here
+        s = s.replace(old, "      const hstShow = window.U60I18N ? window.U60I18N.tr(hstTxt) : hstTxt;\n"
+                           "      if (hstEl.textContent !== hstShow) hstEl.textContent = hstShow;\n", 1)
+        aj.write_text(s, encoding="utf-8")
+    print("[OK] upstream i18n fixes")
+
 
 if __name__ == "__main__":
     patch_config()
@@ -4610,5 +4626,6 @@ if __name__ == "__main__":
     patch_euicc_hero()
     patch_ota()
     patch_liquid_glass()
+    patch_upstream_i18n_fixes()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")

@@ -18,6 +18,8 @@ PAGES += [(-1, 0, {"U60_COVER_STYLE": str(cs)}) for cs in range(1, 5)]   # lock 
 # charging policy / reverse power modes: battery page, home, lock screen, shade
 for k, v in (("U60_X_CPOL", "1"), ("U60_X_CPOL", "2"), ("U60_X_RCM", "1"), ("U60_X_RCM", "2")):
     PAGES += [(p, 0, {k: v}) for p in (0, -1, -2, 16)] + [(16, 380, {k: v})]
+# high-speed rail mode: status bar, home badge, network line
+PAGES += [(p, 0, {"U60_X_HST": "1"}) for p in (0, 1, 2)]
 # online update states: Settings card + System Update page
 for v in ("1", "2", "3", "4"):
     PAGES += [(26, 0, {"U60_X_OTA": v}), (33, 0, {"U60_X_OTA": v}), (33, 380, {"U60_X_OTA": v})]
