@@ -3526,5 +3526,41 @@
 [
 "解除锁定失败",
 "Failed to unlock"
+],
+[
+"高铁模式",
+"High-speed rail mode"
+],
+[
+"高铁模式工作中",
+"High-speed rail mode active"
+],
+[
+"高铁抗多普勒模式",
+"High-speed rail anti-Doppler mode"
+],
+[
+"高铁",
+"HSR"
+],
+[
+"射频已关闭",
+"Radio off"
+],
+[
+"工作中（基带自动触发 · ",
+"Active (modem-triggered · "
+],
+[
+"工作中(基带自动触发 · ",
+"Active (modem-triggered · "
+],
+[
+"待命（SDX75 基带自动检测触发）",
+"Standby (the SDX75 modem turns it on automatically)"
+],
+[
+"待命(SDX75 基带自动检测触发)",
+"Standby (the SDX75 modem turns it on automatically)"
 ]
 ]
