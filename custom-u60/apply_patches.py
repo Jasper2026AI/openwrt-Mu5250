@@ -16,10 +16,11 @@ Applies:
      shared i18n-en-extra.json phrase table keeps English mode free of Chinese text
  10. LCD polish: two-tap SMS delete, English labels that fit their boxes, editable
      latency-test targets (LuCI Tools page), English exit-IP geolocation
- 11. Six Obsidian accent LCD themes (ids 64..69) with theme-tinted controls
+ 11. Obsidian accent LCD themes (ids 64..69) + Liquid Glass (70) with theme-tinted controls
  12. Lock screen styles (rings / capsules / cards / speed / minimal)
  13. LuCI eSIM page header card readable on dark themes
  14. Online update (OTA): check GitHub Releases, notify, install from the LCD / LuCI / mobile UI
+ 15. Liquid Glass look: LCD theme 70 (specular glass cards), /u60/ glass layer
 """
 import os
 import re
@@ -3441,7 +3442,11 @@ EXT_THEMES = [
     ("曜石 · 琥珀", "琥珀", (24, 19, 16), (255, 230, 200), (245, 158, 11), (249, 115, 22), "纯黑底色 · 左下暖橙余烬光"),
     ("曜石 · 霓虹", "霓虹", (17, 17, 28), (220, 240, 255), (34, 211, 238), (236, 72, 153), "纯黑底色 · 青与洋红两道霓虹线"),
     ("曜石 · 极光", "极光", (14, 20, 28), (210, 250, 240), (45, 212, 191), (129, 140, 248), "纯黑底色 · 上方淡青紫极光带"),
+    ("液态玻璃", "玻璃", (14, 18, 28), (235, 242, 255), (2, 132, 199), (56, 189, 248), "近黑底色 · 三团柔光透过玻璃卡片"),
 ]
+# per-theme card / border alpha (default 208 / 34): the glass theme lets the glow through
+EXT_ALPHA = {6: (150, 50)}
+GLASS_THEME_ID = 70
 EXT_EN = {
     "曜石 · 蓝焰": "Obsidian · Blue", "曜石 · 紫晶": "Obsidian · Amethyst", "曜石 · 翡翠": "Obsidian · Emerald",
     "曜石 · 琥珀": "Obsidian · Amber", "曜石 · 霓虹": "Obsidian · Neon", "曜石 · 极光": "Obsidian · Aurora",
@@ -3452,6 +3457,8 @@ EXT_EN = {
     "纯黑底色 · 左下暖橙余烬光": "Pitch black · warm amber ember glow",
     "纯黑底色 · 青与洋红两道霓虹线": "Pitch black · cyan and magenta neon streaks",
     "纯黑底色 · 上方淡青紫极光带": "Pitch black · faint teal-violet aurora band",
+    "液态玻璃": "Liquid Glass", "玻璃": "Glass",
+    "近黑底色 · 三团柔光透过玻璃卡片": "Near black · three soft glows through glass cards",
 }
 
 EXT_WALLPAPER_C = r'''
@@ -3518,10 +3525,16 @@ static void render_ext_wallpaper(int k)
         static const bk_glow_t gl[] = { { 320, 300, 90, 0.08f, 34, 211, 238 }, { 0, 330, 90, 0.08f, 236, 72, 153 } };
         render_black_accent(gl, 2, ln, 2, 50, 165, 243, 252, 808u);
         break; }
-    default: {  /* 极光 */
+    case 5: {  /* 极光 */
         static const bk_line_t ln[] = { { 150, 26, 0.016f, 0.3f, 0.06f, 3.0f, 0.26f, 45, 212, 191 },
                                         { 172, 22, 0.019f, 1.9f, 0.04f, 2.2f, 0.20f, 129, 140, 248 } };
         render_black_accent(NULL, 0, ln, 2, 110, 153, 246, 228, 909u);
+        break; }
+    default: {  /* 液态玻璃: near-black with three soft glows for the glass cards to refract */
+        static const bk_glow_t gl[] = { { 20, 150, 95, 0.62f, 56, 189, 248 },
+                                        { 330, 300, 90, 0.50f, 168, 85, 247 },
+                                        { 170, 520, 95, 0.40f, 16, 185, 129 } };
+        render_black_accent(gl, 3, NULL, 0, 0, 0, 0, 0, 1010u);
         break; }
     }
 }
@@ -3579,11 +3592,12 @@ def patch_obsidian_themes():
     if "THEMES_EXT" not in s:
         ext_rows = []
         for i, (nm, sh, card, brd, acc, acc2, _d) in enumerate(EXT_THEMES):
+            ca, ba = EXT_ALPHA.get(i, (208, 34))
             ext_rows.append(
                 f"    {{   /* {64 + i}: {nm} */\n"
                 f"        .bg_top = RGB(4, 5, 9), .bg_bot = RGB(3, 4, 7),\n"
-                f"        .card_bg = RGB{card}, .card_alpha = 208,\n"
-                f"        .card_border = RGB{brd}, .border_alpha = 34,\n"
+                f"        .card_bg = RGB{card}, .card_alpha = {ca},\n"
+                f"        .card_border = RGB{brd}, .border_alpha = {ba},\n"
                 f"        .txt_main = RGB(255, 255, 255), .txt_sub = RGB(206, 216, 232), .txt_muted = RGB(158, 172, 192),\n"
                 f"        .accent = RGB{acc}, .accent2 = RGB{acc2},\n"
                 f"        .ok = RGB(52, 211, 153), .warn = RGB(245, 184, 65), .bad = RGB(248, 113, 113),\n"
@@ -3601,7 +3615,7 @@ def patch_obsidian_themes():
                   "        return &THEMES_EXT[idx - EXT_THEME_BASE];\n", "gfx_get_theme")
         s = _sub1(s, "int gfx_theme_count(void)\n{\n    return BUILTIN_THEME_CNT + g_custom_theme_n;\n}\n",
                   "int gfx_theme_count(void)\n{\n    return BUILTIN_THEME_CNT + EXT_THEME_CNT + g_custom_theme_n;\n}\n\n"
-                  "/* Theme ids: 0..3 classic, 64..69 Obsidian accents, 4.. custom (LuCI Theme Studio) */\n"
+                  "/* Theme ids: 0..3 classic, 64.. Obsidian accents + Liquid Glass, 4.. custom (LuCI Theme Studio) */\n"
                   "int gfx_theme_valid(int idx)\n{\n"
                   "    return (idx >= 0 && idx < BUILTIN_THEME_CNT + g_custom_theme_n) ||\n"
                   "           (idx >= EXT_THEME_BASE && idx < EXT_THEME_BASE + EXT_THEME_CNT);\n}\n\n"
@@ -3655,8 +3669,9 @@ def patch_obsidian_themes():
     um = ns / "src" / "ui_main.c"
     s = um.read_text(encoding="utf-8")
     if "gfx_theme_nth" not in s:
+        nb = 4 + len(EXT_THEMES)
         s = _sub1(s, '    if (t_cnt > 4) {\n        snprintf(buf, sizeof(buf), "含 %d 款自制", t_cnt - 4);',
-                  '    if (t_cnt > 10) {\n        snprintf(buf, sizeof(buf), "含 %d 款自制", t_cnt - 10);', "theme picker custom count")
+                  f'    if (t_cnt > {nb}) {{\n        snprintf(buf, sizeof(buf), "含 %d 款自制", t_cnt - {nb});', "theme picker custom count")
         s = _sub1(s, "        int on = (s->theme_idx == i);\n        const gfx_theme_t *ti = gfx_get_theme(i);\n",
                   "        int tix = gfx_theme_nth(i);\n        int on = (s->theme_idx == tix);\n        const gfx_theme_t *ti = gfx_get_theme(tix);\n",
                   "theme picker item")
@@ -3683,6 +3698,7 @@ def patch_obsidian_themes():
         hx = lambda c: "#%02x%02x%02x" % c
         objs = []
         for i, (nm, sh, card, brd, acc, acc2, desc) in enumerate(EXT_THEMES):
+            ca, ba = EXT_ALPHA.get(i, (208, 34))
             objs.append(
                 "\t{\n"
                 f"\t\tbuiltin: true, idx: {64 + i},\n"
@@ -3691,8 +3707,8 @@ def patch_obsidian_themes():
                 "\t\tis_light: false, wp_style: 'gradient',\n"
                 f"\t\tbg_top: '#040509', bg_bot: '#030407',\n"
                 f"\t\twp_col1: '#040509', wp_col2: '{hx(tuple(v // 4 for v in acc))}',\n"
-                f"\t\tcard_bg: '{hx(card)}', card_alpha: 208,\n"
-                f"\t\tcard_border: '{hx(brd)}', border_alpha: 34,\n"
+                f"\t\tcard_bg: '{hx(card)}', card_alpha: {ca},\n"
+                f"\t\tcard_border: '{hx(brd)}', border_alpha: {ba},\n"
                 "\t\ttxt_main: '#ffffff', txt_sub: '#ced8e8', txt_muted: '#9eacc0',\n"
                 f"\t\taccent: '{hx(acc)}', accent2: '{hx(acc2)}',\n"
                 "\t\tok: '#34d399', warn: '#f5b841', bad: '#f87171',\n"
@@ -3883,7 +3899,7 @@ def patch_cover_styles():
     s = ctl.read_text(encoding="utf-8")
     if "cstyle=" not in s:
         s = _sub1(s, "\tif (th < 0) th = 0; if (th > 15) th = 0;\n",
-                  "\tif (th < 0) th = 0; if (th > 15 && (th < 64 || th > 69)) th = 0;\n"
+                  f"\tif (th < 0) th = 0; if (th > 15 && (th < 64 || th > {63 + len(EXT_THEMES)})) th = 0;\n"
                   "\tlet cs = (p.cover_style != null) ? int(p.cover_style, 10) : ((m = match(cur, /cstyle=(\\d+)/)) ? int(m[1], 10) : 0);\n"
                   "\tif (cs < 0 || cs > 4) cs = 0;\n", "screen-set theme bound")
         s = _sub1(s, "\tlet conf_txt = `brightness=${br}\\ntimeout=${to}\\nlock=${lk}\\ndt2w=${dt}\\ntheme=${th}\\ncover=${cv}\\nunit=${un}\\nbatpct=${bp}\\npin=${pin}\\n`;",
@@ -4219,7 +4235,7 @@ static int draw_sub_update(gfx_ctx_t *g, const u60_state_t *s, const ui_nav_t *n
         y += 52;
     }
     fit_text_vc(g, FONT_UI, 11, 10, 160, y + 6, 290, "升级会保留设置、密码与已装插件", th->txt_muted, 220, ALIGN_CENTER);
-    fit_text_vc(g, FONT_UI, 11, 10, 160, y + 24, 290, "启动失败时自动回到原厂系统", th->txt_muted, 220, ALIGN_CENTER);
+    fit_text_vc(g, FONT_UI, 11, 10, 160, y + 24, 290, "启动失败时先回到上一版", th->txt_muted, 220, ALIGN_CENTER);
     return y + 40;
 }
 
@@ -4521,6 +4537,51 @@ def patch_ota():
                             f"-I{ns / 'include'}", *[f"-I{p}" for p in inc_ft], str(src)], check=True)
     print(f"[OK] Online update: build {build or 'local'} from {repo}, LCD / LuCI / mobile front ends")
 
+# ---------------------------------------------------------------------------
+# 15. Liquid Glass look: LCD theme 70 gets a specular top edge on every glass card;
+#     the /u60/ mobile console gets the glass layer (custom-u60/liquid-glass/u60-liquid.css).
+# ---------------------------------------------------------------------------
+GLASS_HL_C = r'''
+    /* Liquid Glass theme: a thin specular edge along the top of the pane */
+    if (g->active_theme == GLASS_THEME_ID && h >= 12 && w >= 24) {
+        int hy = oy + 1;
+        if (hy >= g->clip_y0 && hy < g->clip_y1) {
+            int hx0 = ox + rad / 2 + 1, hx1 = ox + w - rad / 2 - 1;
+            int fade = (hx1 - hx0) / 5;
+            if (fade < 6) fade = 6;
+            for (int px = hx0; px < hx1; px++) {
+                if (px < g->clip_x0 || px >= g->clip_x1) continue;
+                int e = (px - hx0 < hx1 - 1 - px) ? (px - hx0) : (hx1 - 1 - px);
+                int a = active_blue ? 120 : 92;
+                if (e < fade) a = a * e / fade;
+                blend_px(g, px, hy, RGB(255, 255, 255), a);
+            }
+        }
+    }
+}
+
+void gfx_card(gfx_ctx_t *g, int x, int y, int w, int h, int rad, const gfx_theme_t *th)
+'''
+
+
+def patch_liquid_glass():
+    ns = ROOT / "native-screen"
+    gf = ns / "src" / "gfx.c"
+    s = gf.read_text(encoding="utf-8")
+    if "GLASS_THEME_ID" not in s:
+        s = _sub1(s, "#define EXT_THEME_BASE 64\n", f"#define EXT_THEME_BASE 64\n#define GLASS_THEME_ID {GLASS_THEME_ID}\n",
+                  "glass theme id")
+        s = _sub1(s, "}\n\nvoid gfx_card(gfx_ctx_t *g, int x, int y, int w, int h, int rad, const gfx_theme_t *th)\n",
+                  GLASS_HL_C.lstrip("\n"), "glass card highlight")
+        gf.write_text(s, encoding="utf-8")
+
+    css = OVERLAY / "www" / "u60" / "app.css"
+    s = css.read_text(encoding="utf-8")
+    if "Liquid Glass layer" not in s:
+        s = s.rstrip("\n") + "\n" + (ROOT / "custom-u60" / "liquid-glass" / "u60-liquid.css").read_text(encoding="utf-8")
+        css.write_text(s, encoding="utf-8")
+    print(f"[OK] Liquid Glass: LCD theme {GLASS_THEME_ID} specular edge, /u60/ glass layer")
+
 
 if __name__ == "__main__":
     patch_config()
@@ -4536,5 +4597,6 @@ if __name__ == "__main__":
     patch_cover_styles()
     patch_euicc_hero()
     patch_ota()
+    patch_liquid_glass()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
