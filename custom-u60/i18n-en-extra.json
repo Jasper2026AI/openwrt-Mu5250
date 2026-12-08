@@ -3478,5 +3478,29 @@
 [
 "近黑底色 · 三团柔光透过玻璃卡片",
 "Near black · three soft glows through glass cards"
+],
+[
+"保存屏幕设置失败：",
+"Failed to save screen settings: "
+],
+[
+"切换屏幕主题失败：",
+"Failed to switch the screen theme: "
+],
+[
+"执行异常",
+"command failed"
+],
+[
+"切换完成，正在重新读取 eUICC Profile…",
+"Switched. Reloading eUICC profiles…"
+],
+[
+"已重新读取 eUICC Profile。",
+"eUICC profiles reloaded."
+],
+[
+"未能确认 eUICC 管理服务的回复，请刷新列表并查看任务状态。",
+"No reply from the eUICC service. Refresh the list and check the task status."
 ]
 ]
