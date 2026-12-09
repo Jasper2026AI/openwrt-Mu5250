@@ -133,20 +133,16 @@ function cur_slot() {
 	return (s == 'external' || s == 'internal') ? s : 'none';
 }
 
-// EF_ICCID is readable without the PIN; BCD with swapped nibbles, F padding
+// EF_ICCID is readable without the PIN: swapped nibbles, F filler at the end only.
+// China Mobile ICCIDs carry hex letters inside (e.g. ...320F9...), so decode like u60-modemd does.
 function read_iccid(slot) {
 	if (slot == 'none') return '';
 	let raw = sh(`/usr/sbin/u60-nas-ctl uim-read-ef ${slot} iccid`);
 	if (!match(raw, /^([0-9a-fA-F]{2}){9,12}$/)) return '';
 	let out = '';
-	for (let i = 0; i < length(raw); i += 2) {
-		let b = hex(substr(raw, i, 2));
-		let lo = b & 0x0f, hi = (b >> 4) & 0x0f;
-		if (lo > 9) break;
-		out += lo;
-		if (hi > 9) break;
-		out += hi;
-	}
+	for (let i = 0; i < length(raw) && i < 20; i += 2)
+		out += uc(substr(raw, i + 1, 1) + substr(raw, i, 1));
+	out = replace(out, /F+$/, '');
 	return length(out) >= 15 ? out : '';
 }
 
