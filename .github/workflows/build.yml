@@ -153,7 +153,7 @@ jobs:
           echo "CONFIG_DOWNLOAD_FOLDER=\"$GITHUB_WORKSPACE/build/cache/owrt-dl\"" >> configs/u60-b31-stage5.config
           mkdir -p .ccache
           echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
-          echo "CCACHE_MAXSIZE=3G" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=6G" >> "$GITHUB_ENV"   # 3G filled up in build #33 and evicted its own entries
           echo "CCACHE_COMPRESS=1" >> "$GITHUB_ENV"
           # the cross compiler is rebuilt (or restored) with a new mtime on every run: compare what it
           # is, not when it was written, or every target compile misses (was 22% hits)
