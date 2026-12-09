@@ -1,6 +1,6 @@
 {
 	"admin/modem/lost": {
-		"title": "Lost Device Alerts",
+		"title": "Lost Device & SIM Lock",
 		"order": 8,
 		"action": {
 			"type": "view",

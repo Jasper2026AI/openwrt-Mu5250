@@ -1,0 +1,545 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: GPL-3.0-or-later
+// u60-simlock: SIM card lock for the ZTE U60 Pro.
+//   A. SIM PIN: enable / disable / change / verify / PUK unblock through qmicli (QMI UIM).
+//      A saved PIN (per card, not kept in plain text) unlocks the card after boot or a card
+//      swap; it is never tried when only one attempt is left, and never twice after a failure.
+//   B. SIM binding: only trusted cards (ICCID list) may be used in the external slot. An
+//      unknown card cuts internet for every client (forwarding is dropped, OpenClash paused;
+//      the device itself stays online to report), turns lost mode on and sends an SMS to the
+//      trusted numbers of the lost-device alerts.
+// The screen reads /tmp/u60-simlock-screen; web UIs go through u60-ctl simlock ...
+//
+// Usage: u60-simlock status | tick | pin <enable|disable|change|verify|unblock|forget> ...
+//        | bind on|off | trust [web|lcd] | untrust <iccid> | lcd-verify <pin> <save> | lcd-unblock <puk> <new> <save>
+
+import * as fs from 'fs';
+
+const CFG_FILE  = '/data/openwrt-custom/state/simlock.json';
+const ST_FILE   = '/data/openwrt-custom/state/simlock-state.json';
+const KEY_FILE  = '/data/openwrt-custom/state/.simlock-key';
+const LOST_CFG  = '/data/openwrt-custom/state/lost.json';
+const SCR_CONF  = '/data/openwrt-custom/state/screen.conf';
+const STATE_JSON = '/tmp/u60-state.json';
+const SCREEN    = '/tmp/u60-simlock-screen';
+const LOCK      = '/tmp/u60-simlock.lock';
+const SELF      = '/usr/sbin/u60-simlock';
+const QMICLI    = '/usr/bin/qmicli';
+const NFT_TABLE = 'u60_simlock';
+
+function sh(cmd) {
+	let p = fs.popen(cmd + ' 3>&- 2>&1', 'r');
+	if (!p) return '';
+	let out = p.read('all') || '';
+	p.close();
+	return trim(out);
+}
+
+function sq(v) {
+	return "'" + replace('' + v, /'/g, "'\\''") + "'";
+}
+
+function jread(path, fallback) {
+	let raw = fs.readfile(path);
+	if (!raw) return fallback;
+	try {
+		let v = json(raw);
+		return (type(v) == type(fallback)) ? v : fallback;
+	} catch (e) {
+		return fallback;
+	}
+}
+
+function jwrite(path, obj) {
+	fs.mkdir('/data/openwrt-custom/state');
+	fs.writefile(path + '.tmp', sprintf('%J\n', obj));
+	fs.rename(path + '.tmp', path);
+}
+
+function en() {
+	return trim(fs.readfile('/etc/u60-screen-lang') || '') == '2';
+}
+
+function L(zh, e) {
+	return en() ? e : zh;
+}
+
+function tail6(ic) {
+	return substr('' + ic, -6);
+}
+
+const CFG_DEFAULT = { bind: false, trusted: [], pins: {} };
+const ST_DEFAULT  = { foreign: '', alerted: '', blocked: false, oc_paused: false, lost_by_us: false,
+                      auto_fail: {}, last_auto: 0 };
+
+function load_cfg() {
+	let c = { ...CFG_DEFAULT, ...jread(CFG_FILE, {}) };
+	if (type(c.trusted) != 'array') c.trusted = [];
+	if (type(c.pins) != 'object') c.pins = {};
+	return c;
+}
+
+function load_st() {
+	let s = { ...ST_DEFAULT, ...jread(ST_FILE, {}) };
+	if (type(s.auto_fail) != 'object') s.auto_fail = {};
+	return s;
+}
+
+// background jobs close fd 3: it holds the flock of this run (see the end of the file)
+
+// ---------------------------------------------------------------- card
+function qmi(arg) {
+	let to = (fs.access('/usr/bin/timeout') || fs.access('/bin/timeout')) ? 'timeout 25 ' : '';
+	return sh(`${to}${QMICLI} -d qrtr://3 ${arg}`);
+}
+
+// qmicli --uim-get-card-status -> the active (Primary GW) application of the active slot
+function card_status() {
+	let out = qmi('--uim-get-card-status');
+	if (index(out, 'Successfully got card status') < 0) return null;
+	let m = match(out, /Primary GW:[ \t]+slot '([0-9]+)', application '([0-9]+)'/);
+	let r = { slot_no: m ? int(m[1]) : 0, app_no: m ? int(m[2]) : 0, card: 'absent', app_state: '',
+	          pin1: 'unknown', retries: 0, puk_retries: 0 };
+	let slot = 0, app = 0;
+	for (let ln in split(out, '\n')) {
+		let x;
+		if ((x = match(ln, /^Slot \[([0-9]+)\]:/))) { slot = int(x[1]); app = 0; continue; }
+		if ((x = match(ln, /^[ \t]+Application \[([0-9]+)\]:/))) { app = int(x[1]); continue; }
+		let mine_slot = r.slot_no ? (slot == r.slot_no) : (slot == 1);
+		if (!mine_slot) continue;
+		if (app == 0 && (x = match(ln, /Card state: '([^':]+)/))) { r.card = x[1]; continue; }
+		let mine_app = r.app_no ? (app == r.app_no) : (app == 1);
+		if (!mine_app) continue;
+		if ((x = match(ln, /Application state: '([^']+)'/))) r.app_state = x[1];
+		else if ((x = match(ln, /PIN1 state: '([^']+)'/))) r.pin1 = x[1];
+		else if ((x = match(ln, /PIN1 retries: '([0-9]+)'/))) r.retries = int(x[1]);
+		else if ((x = match(ln, /PUK1 retries: '([0-9]+)'/))) r.puk_retries = int(x[1]);
+	}
+	if (r.card != 'present') r.pin1 = 'unknown';
+	return r;
+}
+
+function need_of(cs) {
+	if (!cs || cs.card != 'present') return 0;
+	if (cs.pin1 == 'enabled-not-verified') return 1;
+	if (cs.pin1 == 'blocked') return 2;
+	if (cs.pin1 == 'permanently-blocked') return 3;
+	return 0;
+}
+
+function cur_slot() {
+	let s = sh('/usr/sbin/u60-sim current 2>/dev/null');
+	return (s == 'external' || s == 'internal') ? s : 'none';
+}
+
+// EF_ICCID is readable without the PIN; BCD with swapped nibbles, F padding
+function read_iccid(slot) {
+	if (slot == 'none') return '';
+	let raw = sh(`/usr/sbin/u60-nas-ctl uim-read-ef ${slot} iccid 2>/dev/null`);
+	if (!match(raw, /^([0-9a-fA-F]{2}){9,12}$/)) return '';
+	let out = '';
+	for (let i = 0; i < length(raw); i += 2) {
+		let b = hex(substr(raw, i, 2));
+		let lo = b & 0x0f, hi = (b >> 4) & 0x0f;
+		if (lo > 9) break;
+		out += lo;
+		if (hi > 9) break;
+		out += hi;
+	}
+	return length(out) >= 15 ? out : '';
+}
+
+// ---------------------------------------------------------------- saved PINs (obfuscated with a per-device key)
+function dev_key() {
+	let k = trim(fs.readfile(KEY_FILE) || '');
+	if (!match(k, /^[0-9a-f]{32}$/)) {
+		k = sh("head -c 16 /dev/urandom | hexdump -v -e '16/1 \"%02x\"'");
+		if (!match(k, /^[0-9a-f]{32}$/)) k = sh("cat /proc/sys/kernel/random/uuid | tr -d '-'");
+		fs.mkdir('/data/openwrt-custom/state');
+		fs.writefile(KEY_FILE, k + '\n');
+		fs.chmod(KEY_FILE, 0600);
+	}
+	return k;
+}
+
+function pad_for(id) {
+	return sh(`printf '%s' ${sq(dev_key() + ':' + id)} | sha256sum | cut -c1-32`);
+}
+
+function xor_hex(str, pad) {
+	let out = '';
+	for (let i = 0; i < length(str); i++)
+		out += sprintf('%02x', ord(str, i) ^ hex(substr(pad, (i * 2) % 32, 2)));
+	return out;
+}
+
+function unxor(enc, pad) {
+	let out = '';
+	for (let i = 0; i < length(enc); i += 2)
+		out += chr(hex(substr(enc, i, 2)) ^ hex(substr(pad, i % 32, 2)));
+	return out;
+}
+
+// key: ICCID when it can be read, otherwise the slot name
+function pin_key(slot, iccid) {
+	return iccid ? iccid : ('slot:' + slot);
+}
+
+function save_pin(cfg, key, pin) {
+	cfg.pins[key] = { enc: xor_hex(pin, pad_for(key)), saved: time() };
+}
+
+function saved_pin(cfg, key) {
+	let p = cfg.pins[key];
+	if (type(p) != 'object' || !p.enc) return '';
+	let v = unxor(p.enc, pad_for(key));
+	return match(v, /^[0-9]{4,8}$/) ? v : '';
+}
+
+// ---------------------------------------------------------------- PIN operations
+function valid_pin(p) {
+	return match('' + p, /^[0-9]{4,8}$/) != null;
+}
+
+function op_result(out, ok_text) {
+	if (index(out, ok_text) >= 0) return 'ok';
+	if (match(out, /[Ii]ncorrect.?[Pp]in|incorrect-pin/)) return 'wrong';
+	if (match(out, /[Pp]in.?[Pp]erm|perm.*block/)) return 'perm_blocked';
+	if (match(out, /[Pp]in.?[Bb]locked|pin-blocked/)) return 'blocked';
+	if (match(out, /couldn't|error/)) return 'error';
+	return 'error';
+}
+
+function slot_arg(cs) {
+	return `session-type=card-slot-${cs.slot_no || 1}`;
+}
+
+function after_unlock() {
+	// let the data path pick the card up again
+	system("(sleep 3; touch /tmp/.u60-force-slow; [ -f /data/openwrt-custom/state/mobile-data.disabled ] || " +
+	       "[ -f /data/openwrt-custom/state/airplane-mode.enabled ] || /etc/init.d/u60-5g restart) </dev/null >/dev/null 2>&1 3>&- &");
+}
+
+// op: enable|disable|change|verify|unblock ; a = PIN or PUK, b = new PIN ; returns { ok, error, card }
+function pin_op(cfg, op, a, b, save, confirm) {
+	let cs = card_status();
+	if (!cs || cs.card != 'present') return { ok: false, error: 'no_card' };
+	let need = need_of(cs);
+	if (op == 'unblock') {
+		if (need != 2) return { ok: false, error: 'not_blocked' };
+		if (!match('' + a, /^[0-9]{8}$/) || !valid_pin(b)) return { ok: false, error: 'bad_input' };
+		if (cs.puk_retries <= 1 && !confirm) return { ok: false, error: 'last_try', retries: cs.puk_retries };
+	} else {
+		if (need >= 2) return { ok: false, error: 'blocked' };
+		if (!valid_pin(a) || (op == 'change' && !valid_pin(b))) return { ok: false, error: 'bad_input' };
+		if (op == 'enable' && cs.pin1 != 'disabled') return { ok: false, error: 'already_enabled' };
+		if ((op == 'disable' || op == 'change') && cs.pin1 == 'disabled') return { ok: false, error: 'not_enabled' };
+		if (op == 'verify' && need != 1) return { ok: false, error: 'not_needed' };
+		if (cs.retries <= 1 && !confirm) return { ok: false, error: 'last_try', retries: cs.retries };
+	}
+	let out, res;
+	if (op == 'enable' || op == 'disable') {
+		out = qmi(`--uim-set-pin-protection=${sq(`PIN1,${op},${a},${slot_arg(cs)}`)}`);
+		res = op_result(out, 'PIN protection updated');
+	} else if (op == 'change') {
+		out = qmi(`--uim-change-pin=${sq(`PIN1,${a},${b},${slot_arg(cs)}`)}`);
+		res = op_result(out, 'PIN changed successfully');
+	} else if (op == 'verify') {
+		out = qmi(`--uim-verify-pin=${sq(`PIN1,${a},${slot_arg(cs)}`)}`);
+		res = op_result(out, 'PIN verified successfully');
+	} else {
+		out = qmi(`--uim-unblock-pin=${sq(`PIN1,${a},${b},${slot_arg(cs)}`)}`);
+		res = op_result(out, 'PIN unblocked successfully');
+	}
+	let slot = cur_slot(), iccid = read_iccid(slot), key = pin_key(slot, iccid);
+	if (res == 'ok') {
+		let pin = (op == 'change' || op == 'unblock') ? b : a;
+		if (op == 'disable') delete cfg.pins[key];
+		else if (save) save_pin(cfg, key, pin);
+		else if (op == 'change' && cfg.pins[key]) save_pin(cfg, key, pin);
+		if (op == 'verify' || op == 'unblock') after_unlock();
+	}
+	return { ok: res == 'ok', error: res == 'ok' ? '' : res, card: card_status() };
+}
+
+// ---------------------------------------------------------------- binding
+function trusted_has(cfg, ic) {
+	for (let t in cfg.trusted) if (t.iccid == ic) return true;
+	return false;
+}
+
+function operator_name() {
+	let j = jread(STATE_JSON, {});
+	return j.operator_zh || '';
+}
+
+function trust(cfg, ic) {
+	if (!ic || trusted_has(cfg, ic)) return;
+	push(cfg.trusted, { iccid: ic, label: operator_name(), added: time() });
+	if (length(cfg.trusted) > 5) cfg.trusted = slice(cfg.trusted, -5);
+}
+
+function screen_pin_default() {
+	let m = match(fs.readfile(SCR_CONF) || '', /(^|\n)pin=([0-9]{4})/);
+	return !m || m[2] == '0000';
+}
+
+function lost_cmd(args) {
+	return sh('/usr/sbin/u60-lost ' + join(' ', map(args, sq)));
+}
+
+function lost_state() {
+	let r = {};
+	try { r = json(lost_cmd([ 'status' ]) || '{}'); } catch (e) { r = {}; }
+	return r;
+}
+
+function oc_running() {
+	return sh('pidof clash mihomo openclash 2>/dev/null') != '';
+}
+
+function apply_block(st) {
+	if (sh(`nft list table inet ${NFT_TABLE} 2>/dev/null`) == '') {
+		sh(`nft add table inet ${NFT_TABLE}`);
+		sh(`nft add chain inet ${NFT_TABLE} fwd '{ type filter hook forward priority -10; policy drop; }'`);
+	}
+	if (!st.oc_paused && oc_running()) {
+		system('/usr/libexec/u60-oc-power.sh pause </dev/null >/dev/null 2>&1 3>&- &');
+		st.oc_paused = true;
+	}
+	st.blocked = true;
+}
+
+function lift_block(st) {
+	sh(`nft delete table inet ${NFT_TABLE} 2>/dev/null`);
+	if (st.oc_paused)
+		system('/usr/libexec/u60-oc-power.sh resume </dev/null >/dev/null 2>&1 3>&- &');
+	st.oc_paused = false;
+	st.blocked = false;
+}
+
+function alert_foreign(cfg, st, ic) {
+	// lost mode: lock screen shows "lost", screen PIN enforced, location reports
+	let ls = lost_state();
+	if (!(ls.state && ls.state.active)) {
+		lost_cmd([ 'mode', 'on', 'simlock' ]);
+		st.lost_by_us = true;
+	}
+	// SMS from the unknown card itself: its number shows up as the sender
+	let lc = jread(LOST_CFG, {});
+	let j = jread(STATE_JSON, {});
+	let m = (type(j.modem) == 'object') ? j.modem : {};
+	let txt = L(`【U60 Pro】插入了陌生 SIM 卡（尾号 ${tail6(ic)}），本短信的发件号码即该卡号码。已断开客户端上网并开启丢失模式。` +
+	            (m.cell_id ? `基站 ${m.mcc}-${m.mnc} TAC ${m.tac} CI ${m.cell_id}` : ''),
+	            `[U60 Pro] Unknown SIM card inserted (ending ${tail6(ic)}); this SMS comes from its number. ` +
+	            `Client internet is cut and lost mode is on.` + (m.cell_id ? ` Cell ${m.mcc}-${m.mnc} TAC ${m.tac} CI ${m.cell_id}` : ''));
+	for (let n in (lc.sms_numbers || []))
+		sh(`/usr/bin/u60-ctl sms-send ${sq(n)} ${sq(txt)}`);
+	st.alerted = ic;
+}
+
+function clear_foreign(st, by) {
+	if (st.blocked) lift_block(st);
+	if (st.lost_by_us) {
+		let ls = lost_state();
+		if (ls.state && ls.state.active && ls.state.by == 'simlock') lost_cmd([ 'mode', 'off', by ]);
+		st.lost_by_us = false;
+	}
+	st.foreign = '';
+}
+
+// ---------------------------------------------------------------- screen file
+function write_screen(cfg, st, cs, extra) {
+	let need = need_of(cs);
+	let prev = {};
+	let old = fs.readfile(SCREEN) || '';
+	for (let ln in split(old, '\n')) {
+		let kv = match(ln, /^([a-z]+)=(.*)$/);
+		if (kv) prev[kv[1]] = kv[2];
+	}
+	let msg = (extra && extra.msg != null) ? extra.msg : (prev.msg || '');
+	let msgts = (extra && extra.msg != null) ? time() : int(prev.msgts || 0);
+	let busy = (extra && extra.busy != null) ? extra.busy : 0;
+	let txt = `need=${need}\nretries=${cs ? cs.retries : 0}\npukretries=${cs ? cs.puk_retries : 0}\n` +
+		`foreign=${st.foreign ? 1 : 0}\nftail=${st.foreign ? tail6(st.foreign) : ''}\n` +
+		`busy=${busy}\nmsg=${msg}\nmsgts=${msgts}\n`;
+	if (txt == old) return;   // the screen re-reads the file whenever it changes
+	fs.writefile(SCREEN + '.tmp', txt);
+	fs.rename(SCREEN + '.tmp', SCREEN);
+}
+
+// ---------------------------------------------------------------- tick
+function tick(cfg, st) {
+	let cs = card_status();
+	let slot = cur_slot();
+	let need = need_of(cs);
+	let iccid = '';
+	if (cs && cs.card == 'present' && (need == 1 || cfg.bind)) iccid = read_iccid(slot);
+
+	// A. saved PIN -> unlock, guarded
+	if (need == 1) {
+		let key = pin_key(slot, iccid);
+		let pin = saved_pin(cfg, key);
+		if (pin && cs.retries >= 2 && !st.auto_fail[key] && time() - st.last_auto > 20) {
+			st.last_auto = time();
+			let r = qmi(`--uim-verify-pin=${sq(`PIN1,${pin},${slot_arg(cs)}`)}`);
+			if (op_result(r, 'PIN verified successfully') == 'ok') {
+				after_unlock();
+			} else {
+				st.auto_fail[key] = time();
+				lost_cmd([ 'note', L('⚠️ SIM 卡自动解锁失败', '⚠️ SIM auto-unlock failed'),
+				           L('保存的 PIN 码不正确，已停止自动尝试。请在小屏或网页输入 PIN 码。',
+				             'The saved PIN was rejected; no more automatic attempts. Enter the PIN on the screen or web UI.') ]);
+			}
+			cs = card_status();
+			need = need_of(cs);
+		}
+	}
+
+	// B. binding: the external slot must hold a trusted card
+	let foreign = '';
+	if (cfg.bind && slot == 'external' && need == 0 && iccid && !trusted_has(cfg, iccid))
+		foreign = iccid;
+	if (foreign) {
+		apply_block(st);
+		if (st.foreign != foreign) {
+			st.foreign = foreign;
+			if (st.alerted != foreign) alert_foreign(cfg, st, foreign);
+		}
+	} else if (st.foreign || st.blocked) {
+		// card removed: nothing left to block; lost mode stays on until the owner turns it off
+		if (st.blocked) lift_block(st);
+		st.foreign = '';
+	}
+	write_screen(cfg, st, cs, null);
+	return cs;
+}
+
+// ---------------------------------------------------------------- status
+function status(cfg, st, cs) {
+	let slot = cur_slot();
+	let iccid = (cs && cs.card == 'present') ? read_iccid(slot) : '';
+	let key = pin_key(slot, iccid);
+	let tr = [];
+	for (let t in cfg.trusted)
+		push(tr, { iccid: t.iccid, tail: tail6(t.iccid), label: t.label || '', added: t.added || 0, current: t.iccid == iccid });
+	return {
+		ok: true,
+		qmi_ok: cs != null,
+		card: {
+			present: !!(cs && cs.card == 'present'), slot, tail: iccid ? tail6(iccid) : '',
+			pin1: cs ? cs.pin1 : 'unknown', retries: cs ? cs.retries : 0, puk_retries: cs ? cs.puk_retries : 0,
+			need: need_of(cs), saved: saved_pin(cfg, key) != '', saved_bad: !!st.auto_fail[key],
+			trusted: iccid ? trusted_has(cfg, iccid) : false
+		},
+		bind: { on: !!cfg.bind, trusted: tr, foreign: st.foreign != '', ftail: st.foreign ? tail6(st.foreign) : '', blocked: !!st.blocked },
+		screen_pin_default: screen_pin_default()
+	};
+}
+
+// ---------------------------------------------------------------- main
+let cmd = ARGV[0] || 'status';
+const MUTATING = { tick: 1, pin: 1, bind: 1, trust: 1, untrust: 1, 'lcd-verify': 1, 'lcd-unblock': 1 };
+if (MUTATING[cmd] && !getenv('U60_SIMLOCK_LOCKED')) {
+	let wait = (cmd == 'tick') ? '-n' : '-w 60';
+	let p = fs.popen(`U60_SIMLOCK_LOCKED=1 flock ${wait} ${LOCK} ${SELF} ${join(' ', map(ARGV, sq))} 3>&-`, 'r');
+	let out = p ? (p.read('all') || '') : '';
+	let rc = p ? p.close() : 1;
+	print(out != '' ? out : '{"ok":false,"error":"busy"}\n');
+	exit(rc ? 1 : 0);
+}
+
+let cfg = load_cfg(), st = load_st();
+
+if (cmd == 'status') {
+	let cs = card_status();
+	print(sprintf('%J\n', status(cfg, st, cs)));
+} else if (cmd == 'tick') {
+	let before = sprintf('%J', st);
+	tick(cfg, st);
+	if (sprintf('%J', st) != before) jwrite(ST_FILE, st);   // /data is flash: write only on change
+	print('{"ok":true}\n');
+} else if (cmd == 'pin') {
+	let op = ARGV[1] || '';
+	let r;
+	if (op == 'forget') {
+		let slot = cur_slot(), key = pin_key(slot, read_iccid(slot));
+		delete cfg.pins[key];
+		r = { ok: true };
+	} else if (index([ 'enable', 'disable', 'change', 'verify', 'unblock' ], op) >= 0) {
+		// pin <op> <a> [b] [save] [confirm]   (b is unused by enable/disable/verify: pass '-')
+		r = pin_op(cfg, op, ARGV[2] || '', ARGV[3] || '', ARGV[4] == '1', ARGV[5] == '1');
+		if (r.ok) {
+			// a working PIN was entered by hand: automatic unlock may try it again
+			let slot = cur_slot();
+			delete st.auto_fail[pin_key(slot, read_iccid(slot))];
+		}
+	} else {
+		r = { ok: false, error: 'bad_args' };
+	}
+	jwrite(CFG_FILE, cfg);
+	jwrite(ST_FILE, st);
+	let cs = card_status();
+	write_screen(cfg, st, cs, null);
+	print(sprintf('%J\n', { ...status(cfg, st, cs), ok: r.ok, error: r.error || '', retries: r.retries }));
+} else if (cmd == 'lcd-verify' || cmd == 'lcd-unblock') {
+	// from the screen's PIN pad; the result goes back through the screen file
+	let cs0 = card_status();
+	write_screen(cfg, st, cs0, { busy: 1, msg: 'busy' });
+	let r = (cmd == 'lcd-verify')
+		? pin_op(cfg, 'verify', ARGV[1] || '', '', ARGV[2] == '1', ARGV[3] == '1')
+		: pin_op(cfg, 'unblock', ARGV[1] || '', ARGV[2] || '', ARGV[3] == '1', ARGV[4] == '1');
+	if (r.ok) {
+		let slot = cur_slot();
+		delete st.auto_fail[pin_key(slot, read_iccid(slot))];
+	}
+	jwrite(CFG_FILE, cfg);
+	jwrite(ST_FILE, st);
+	write_screen(cfg, st, card_status(), { busy: 0, msg: r.ok ? 'ok' : r.error });
+	print(sprintf('%J\n', { ok: r.ok, error: r.error || '' }));
+} else if (cmd == 'bind') {
+	let on = (ARGV[1] == 'on');
+	let r = { ok: true };
+	if (on && !cfg.bind) {
+		let slot = cur_slot();
+		let cs = card_status();
+		let ic = (slot == 'external' && need_of(cs) == 0) ? read_iccid(slot) : '';
+		if (screen_pin_default()) r = { ok: false, error: 'screen_pin_default' };
+		else if (!ic && !length(cfg.trusted)) r = { ok: false, error: 'no_card' };
+		else {
+			trust(cfg, ic);
+			cfg.bind = true;
+		}
+	} else if (!on && cfg.bind) {
+		cfg.bind = false;
+		clear_foreign(st, 'web');
+	}
+	jwrite(CFG_FILE, cfg);
+	jwrite(ST_FILE, st);
+	let cs = card_status();
+	write_screen(cfg, st, cs, null);
+	print(sprintf('%J\n', { ...status(cfg, st, cs), ok: r.ok, error: r.error || '' }));
+} else if (cmd == 'trust') {
+	let slot = cur_slot();
+	let ic = (slot == 'external') ? read_iccid(slot) : '';
+	let r = { ok: !!ic, error: ic ? '' : 'no_card' };
+	if (ic) {
+		trust(cfg, ic);
+		st.alerted = '';
+		if (st.foreign == ic) clear_foreign(st, ARGV[1] == 'lcd' ? 'lcd' : 'web');
+	}
+	jwrite(CFG_FILE, cfg);
+	jwrite(ST_FILE, st);
+	let cs = card_status();
+	write_screen(cfg, st, cs, null);
+	print(sprintf('%J\n', { ...status(cfg, st, cs), ok: r.ok, error: r.error }));
+} else if (cmd == 'untrust') {
+	let ic = ARGV[1] || '';
+	cfg.trusted = filter(cfg.trusted, t => t.iccid != ic);
+	jwrite(CFG_FILE, cfg);
+	let cs = card_status();
+	print(sprintf('%J\n', status(cfg, st, cs)));
+} else {
+	print('{"ok":false,"error":"unknown command"}\n');
+	exit(1);
+}

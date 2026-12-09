@@ -3914,5 +3914,321 @@
 [
 "丢失模式未开启",
 "Lost mode is off"
+],
+[
+"4–8 位数字",
+"4–8 digits"
+],
+[
+"开机时自动解锁（保存 PIN 码）",
+"Unlock at boot (save the PIN)"
+],
+[
+"PIN 码为 4–8 位数字",
+"The PIN has 4–8 digits"
+],
+[
+"PIN 码为 4–8 位数字，PUK 码为 8 位数字",
+"The PIN has 4–8 digits, the PUK 8 digits"
+],
+[
+"PIN 码已开启",
+"The PIN is already on"
+],
+[
+"PIN 码未开启",
+"The PIN is not on"
+],
+[
+"PIN 码错误",
+"Wrong PIN"
+],
+[
+"PUK 剩余次数",
+"PUK tries left"
+],
+[
+"PUK 码为 8 位数字",
+"The PUK has 8 digits"
+],
+[
+"PUK 码错误",
+"Wrong PUK"
+],
+[
+"PUK 码（8 位）",
+"PUK (8 digits)"
+],
+[
+"SIM 卡 PIN 已开启",
+"SIM PIN on"
+],
+[
+"SIM 卡 PIN 未开启",
+"SIM PIN off"
+],
+[
+"SIM 卡 PIN 码",
+"SIM PIN"
+],
+[
+"SIM 卡尾号",
+"SIM ending"
+],
+[
+"SIM 卡已永久锁定",
+"SIM permanently blocked"
+],
+[
+"SIM 卡已解锁",
+"SIM unlocked"
+],
+[
+"SIM 卡已锁定",
+"SIM locked"
+],
+[
+"SIM 卡已锁定 · 点击输入 PIN",
+"SIM locked · tap to enter PIN"
+],
+[
+"SIM 卡已锁死 · 点击输入 PUK",
+"SIM blocked · tap to enter PUK"
+],
+[
+"SIM 卡已锁死，请输入 PUK 码",
+"SIM blocked – enter the PUK"
+],
+[
+"SIM 卡已锁死，输入 PUK 码",
+"SIM blocked · enter PUK"
+],
+[
+"SIM 卡已锁死，输入 PUK 码和新 PIN 码",
+"SIM blocked – enter the PUK and a new PIN"
+],
+[
+"SIM 卡无需解锁",
+"The SIM needs no unlock"
+],
+[
+"SIM 卡锁",
+"SIM Lock"
+],
+[
+"丢失提醒与 SIM 卡锁",
+"Lost Device & SIM Lock"
+],
+[
+"保存 PIN 码，开机时自动解锁（剩最后 1 次机会时不会自动尝试）",
+"Save the PIN and unlock at boot (never tried automatically on the last attempt)"
+],
+[
+"保存的 PIN 码不正确",
+"Saved PIN is wrong"
+],
+[
+"信任后恢复上网，并关闭丢失模式",
+"Trusting it restores internet and ends lost mode"
+],
+[
+"信任当前卡",
+"Trust current card"
+],
+[
+"信任此卡",
+"Trust card"
+],
+[
+"修改 PIN 码",
+"Change PIN"
+],
+[
+"关闭 PIN 码",
+"Turn PIN off"
+],
+[
+"开启 PIN 码",
+"Turn PIN on"
+],
+[
+"内置 eSIM",
+"Built-in eSIM"
+],
+[
+"剩余次数",
+"Tries left"
+],
+[
+"卡号尾号",
+"Card ending"
+],
+[
+"外插 SIM 卡",
+"SIM card slot"
+],
+[
+"小屏锁屏密码还是默认的 0000，请先在小屏「设置 → 屏幕」里修改，否则无法开启机卡绑定。",
+"The screen PIN is still the default 0000. Change it under Settings → Screen on the device first; SIM binding cannot be turned on until then."
+],
+[
+"保护已开启",
+"Protected"
+],
+[
+"保护未开启",
+"Not protected"
+],
+[
+"已信任此卡",
+"Card trusted"
+],
+[
+"已信任此卡，正在恢复上网",
+"Card trusted · restoring internet"
+],
+[
+"操作成功",
+"Done"
+],
+[
+"已断开客户端上网",
+"Client internet is cut"
+],
+[
+"已永久锁定",
+"Permanently blocked"
+],
+[
+"已锁死（需 PUK 码）",
+"Blocked (PUK needed)"
+],
+[
+"开启时会记住当前插着的卡。插入陌生 SIM 卡时：断开所有客户端上网（设备本身仍可推送提醒）、暂停 OpenClash、开启丢失模式，并用该卡向丢失提醒里的信任号码发短信（对方号码即发件人）。用小屏锁屏密码解锁后可选择信任新卡。只管外插卡槽，内置 eSIM 不受影响。",
+"Turning it on remembers the card that is inserted now. When an unknown SIM card is inserted, internet is cut for every client (the device itself can still push alerts), OpenClash is paused, lost mode turns on, and the card texts the trusted numbers from the lost-device alerts (its own number shows as the sender). Unlock the screen with its PIN to trust a new card. Only the external slot is checked; the built-in eSIM is not affected."
+],
+[
+"开机自动解锁",
+"Unlock at boot"
+],
+[
+"当前 PIN 码",
+"Current PIN"
+],
+[
+"插入陌生 SIM 卡时：断开所有客户端上网、开启丢失模式，并用该卡向信任号码发短信。用小屏锁屏密码解锁后可信任新卡。",
+"With an unknown SIM card: internet is cut for every client, lost mode turns on and the card texts your trusted numbers. Unlock the screen with its PIN to trust a new card."
+],
+[
+"操作失败，请重试",
+"Failed, please try again"
+],
+[
+"操作进行中，请稍候",
+"Busy, please wait"
+],
+[
+"新 PIN 码",
+"New PIN"
+],
+[
+"新 PIN 码（仅修改时填写）",
+"New PIN (only to change it)"
+],
+[
+"无法读取 SIM 卡状态",
+"Cannot read the SIM status"
+],
+[
+"最后 1 次机会，再点一次确认",
+"Last try – tap again to confirm"
+],
+[
+"未保存 PIN 码",
+"PIN not saved"
+],
+[
+"未检测到 SIM 卡",
+"No SIM card detected"
+],
+[
+"状态未知",
+"Unknown"
+],
+[
+"机卡绑定（只认信任的卡）",
+"SIM binding (trusted cards only)"
+],
+[
+"检测到新的 SIM 卡",
+"New SIM card detected"
+],
+[
+"检测到陌生 SIM 卡，已断开客户端上网",
+"Unknown SIM card – client internet is cut"
+],
+[
+"正在验证…",
+"Verifying…"
+],
+[
+"移除信任",
+"Remove"
+],
+[
+"移除这张信任的卡？",
+"Remove this trusted card?"
+],
+[
+"等待输入 PIN 码",
+"Waiting for the PIN"
+],
+[
+"解锁 SIM 卡",
+"Unlock SIM"
+],
+[
+"设置新的 PIN 码",
+"Set a new PIN"
+],
+[
+"请先在小屏把锁屏密码从 0000 改成别的",
+"Change the screen PIN from 0000 on the device first"
+],
+[
+"请联系运营商更换 SIM 卡",
+"Contact your carrier for a new SIM"
+],
+[
+"请输入当前 PIN 码",
+"Enter the current PIN"
+],
+[
+"请输入当前 PIN 码和新 PIN 码",
+"Enter the current PIN and a new PIN"
+],
+[
+"输入 SIM 卡 PIN 码",
+"Enter SIM PIN"
+],
+[
+"运营商初始 PIN 码多为 1234。输错 3 次需要 PUK 码（在 SIM 卡卡托上或向运营商查询），PUK 输错 10 次 SIM 卡将永久报废。",
+"The carrier's initial PIN is usually 1234. Three wrong PINs require the PUK (printed on the SIM card holder, or ask your carrier); ten wrong PUKs destroy the SIM for good."
+],
+[
+"运营商初始 PIN 码多为 1234。输错 3 次需要 PUK 码，PUK 输错 10 次 SIM 卡将永久报废。",
+"The carrier's initial PIN is usually 1234. Three wrong PINs require the PUK; ten wrong PUKs destroy the SIM for good."
+],
+[
+"这是最后 1 次机会，输错 SIM 卡将被锁死。确定继续？",
+"This is the last try; a wrong code blocks the SIM. Continue?"
+],
+[
+"锁屏显示联系方式；换卡、开机、电量耗尽时推送基站位置；丢失模式定时上报位置，可用短信远程开关。SIM 卡 PIN 码防止卡被拔走后使用，机卡绑定让陌生 SIM 卡无法上网。",
+"Contact note on the lock screen; cell location pushed on SIM swap, power-on and empty battery; lost mode reports location on a schedule and can be switched by SMS. A SIM PIN stops a removed card from being used, SIM binding keeps unknown cards off the internet."
+],
+[
+"陌生 SIM 卡",
+"Unknown SIM"
 ]
 ]

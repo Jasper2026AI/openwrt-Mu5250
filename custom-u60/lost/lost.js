@@ -6,7 +6,8 @@
 'require u60-tr as _u60t';
 var E = _u60t.wrapE(window.E);
 
-// Cellular > Lost Device Alerts: lock-screen note, SIM / power-on / battery alerts, lost mode, SMS commands
+// Cellular > Lost Device & SIM Lock: lock-screen note, SIM / power-on / battery alerts, lost mode, SMS commands,
+// SIM PIN management and SIM binding
 // (/usr/sbin/u60-lost through u60-ctl lost-*).
 
 var LOST_CSS = [
@@ -60,6 +61,110 @@ function stat(label, val) {
 	]);
 }
 
+var SIM_ERR = {
+	wrong: 'PIN 码错误', blocked: 'SIM 卡已锁死，请输入 PUK 码', perm_blocked: 'SIM 卡已永久锁定', no_card: '未检测到 SIM 卡',
+	bad_input: 'PIN 码为 4–8 位数字，PUK 码为 8 位数字', screen_pin_default: '请先在小屏把锁屏密码从 0000 改成别的',
+	already_enabled: 'PIN 码已开启', not_enabled: 'PIN 码未开启', not_needed: 'SIM 卡无需解锁', busy: '操作进行中，请稍候'
+};
+var PIN_TXT = { disabled: 'SIM 卡 PIN 未开启', 'enabled-verified': 'SIM 卡 PIN 已开启', 'enabled-not-verified': '等待输入 PIN 码',
+	blocked: '已锁死（需 PUK 码）', 'permanently-blocked': '已永久锁定', unknown: '状态未知' };
+
+// SIM lock cards (u60-ctl simlock ...): PIN state and operations, SIM binding
+function simCards(root) {
+	var last = null;
+	var draw = function(r) {
+		if (!r || !r.card) r = last || { card: {}, bind: {} };
+		last = r;
+		var c = r.card, b = r.bind || {};
+		var val = function(id) { var e = document.getElementById(id); return e ? e.value : ''; };
+		var run = function(op, a, bb) {
+			var left = op === 'unblock' ? c.puk_retries : c.retries;
+			var args = [ 'simlock', 'pin', op, a || '-', bb || '-', document.getElementById('sl-save').checked ? '1' : '0', '0' ];
+			if (left <= 1 && c.pin1 !== 'disabled') {
+				if (!window.confirm(_u60t.tr('这是最后 1 次机会，输错 SIM 卡将被锁死。确定继续？'))) return;
+				args[6] = '1';
+			}
+			ctl(args).then(function(x) {
+				ui.addNotification(null, E('p', x && x.ok === false ? (SIM_ERR[x.error] || '操作失败，请重试') : '操作成功'), x && x.ok === false ? 'warning' : 'info');
+				draw(x);
+			});
+		};
+		var cards = [];
+		var pinOn = c.pin1 === 'enabled-verified';
+		var line = !r.qmi_ok ? '无法读取 SIM 卡状态' : (!c.present ? '未检测到 SIM 卡' : null);
+		cards.push(E('div', { 'class': 'u60-lost-card' + (c.need ? ' is-on' : '') }, [
+			E('div', { 'class': 'u60-lost-row' }, [
+				E('div', {}, [
+					E('p', { 'class': 'u60-lost-sub' }, c.slot === 'internal' ? '内置 eSIM' : '外插 SIM 卡'),
+					E('div', { 'class': 'u60-lost-big' }, line || PIN_TXT[c.pin1] || c.pin1)
+				]),
+				E('span', { 'class': 'u60-lost-badge ' + (c.need ? 'err' : (pinOn ? 'ok' : 'off')) }, c.need ? 'SIM 卡已锁定' : (pinOn ? '保护已开启' : '保护未开启'))
+			]),
+			c.present ? E('div', { 'class': 'u60-lost-grid' }, [
+				stat('卡号尾号', c.tail || '—'),
+				stat('剩余次数', c.pin1 === 'disabled' ? '—' : String(c.need === 2 ? c.puk_retries : c.retries)),
+				stat('开机自动解锁', c.saved ? (c.saved_bad ? _u60t.tr('保存的 PIN 码不正确') : _u60t.tr('已保存')) : _u60t.tr('未保存 PIN 码'))
+			]) : '',
+			(c.need === 1 || c.need === 2) ? E('div', { 'class': 'u60-lost-grid' }, [
+				E('label', { 'class': 'u60-lost-field' }, [ E('span', {}, c.need === 2 ? 'PUK 码（8 位）' : 'SIM 卡 PIN 码'),
+					E('input', { 'type': 'password', 'class': 'cbi-input-password', 'id': 'sl-a', 'inputmode': 'numeric', 'maxlength': 8, 'autocomplete': 'off' }) ]),
+				c.need === 2 ? E('label', { 'class': 'u60-lost-field' }, [ E('span', {}, '新 PIN 码'),
+					E('input', { 'type': 'password', 'class': 'cbi-input-password', 'id': 'sl-b', 'inputmode': 'numeric', 'maxlength': 8, 'autocomplete': 'off' }) ]) : '',
+				E('div', { 'class': 'u60-lost-btns', 'style': 'align-items:flex-end;' }, [
+					E('button', { 'class': 'btn cbi-button cbi-button-apply', 'click': function() {
+						if (c.need === 2) run('unblock', val('sl-a'), val('sl-b')); else run('verify', val('sl-a'));
+					} }, '解锁 SIM 卡')
+				])
+			]) : '',
+			(c.present && !c.need) ? E('div', { 'class': 'u60-lost-grid' }, [
+				E('label', { 'class': 'u60-lost-field' }, [ E('span', {}, '当前 PIN 码'),
+					E('input', { 'type': 'password', 'class': 'cbi-input-password', 'id': 'sl-a', 'inputmode': 'numeric', 'maxlength': 8, 'autocomplete': 'off' }) ]),
+				E('label', { 'class': 'u60-lost-field' }, [ E('span', {}, '新 PIN 码（仅修改时填写）'),
+					E('input', { 'type': 'password', 'class': 'cbi-input-password', 'id': 'sl-b', 'inputmode': 'numeric', 'maxlength': 8, 'autocomplete': 'off' }) ]),
+				E('div', { 'class': 'u60-lost-btns', 'style': 'align-items:flex-end;' }, [
+					E('button', { 'class': 'btn cbi-button', 'disabled': pinOn ? null : '', 'click': function() { run('change', val('sl-a'), val('sl-b')); } }, '修改 PIN 码'),
+					E('button', { 'class': 'btn cbi-button ' + (pinOn ? 'cbi-button-negative' : 'cbi-button-apply'), 'click': function() { run(pinOn ? 'disable' : 'enable', val('sl-a')); } },
+						pinOn ? '关闭 PIN 码' : '开启 PIN 码')
+				])
+			]) : '',
+			check('sl-save', '保存 PIN 码，开机时自动解锁（剩最后 1 次机会时不会自动尝试）', true),
+			E('p', { 'class': 'u60-lost-sub' }, '运营商初始 PIN 码多为 1234。输错 3 次需要 PUK 码（在 SIM 卡卡托上或向运营商查询），PUK 输错 10 次 SIM 卡将永久报废。')
+		]));
+
+		var list = (b.trusted || []).map(function(t) {
+			return E('div', { 'class': 'u60-lost-row u60-lost-box' }, [
+				E('span', { 'translate': 'no' }, (t.label ? t.label + ' · ' : '') + '…' + t.tail + (t.current ? ' ✓' : '')),
+				E('button', { 'class': 'btn cbi-button cbi-button-negative', 'click': function() {
+					if (window.confirm(_u60t.tr('移除这张信任的卡？'))) ctl([ 'simlock', 'untrust', t.iccid ]).then(draw);
+				} }, '移除信任')
+			]);
+		});
+		cards.push(E('div', { 'class': 'u60-lost-card' + (b.foreign ? ' is-on' : '') }, [
+			E('div', { 'class': 'u60-lost-row' }, [
+				E('h3', { 'class': 'u60-lost-title' }, '机卡绑定（只认信任的卡）'),
+				E('label', { 'class': 'u60-lost-check' }, [
+					E('input', { 'type': 'checkbox', 'checked': b.on ? '' : null, 'change': function(ev) {
+						var on = ev.target.checked;
+						ctl([ 'simlock', 'bind', on ? 'on' : 'off' ]).then(function(x) {
+							if (x && x.ok === false) ui.addNotification(null, E('p', SIM_ERR[x.error] || '操作失败，请重试'), 'warning');
+							draw(x);
+						});
+					} }), E('span', {}, '启用')
+				])
+			]),
+			E('p', { 'class': 'u60-lost-sub' }, '开启时会记住当前插着的卡。插入陌生 SIM 卡时：断开所有客户端上网（设备本身仍可推送提醒）、暂停 OpenClash、开启丢失模式，并用该卡向丢失提醒里的信任号码发短信（对方号码即发件人）。用小屏锁屏密码解锁后可选择信任新卡。只管外插卡槽，内置 eSIM 不受影响。'),
+			b.foreign ? E('p', { 'class': 'u60-lost-sub', 'style': 'color:#ef4444;opacity:1;' }, [ _u60t.tr('检测到陌生 SIM 卡，已断开客户端上网'), ' · ', E('span', { 'translate': 'no' }, b.ftail) ]) : '',
+			r.screen_pin_default ? E('p', { 'class': 'u60-lost-sub', 'style': 'color:#f59e0b;opacity:1;' }, '小屏锁屏密码还是默认的 0000，请先在小屏「设置 → 屏幕」里修改，否则无法开启机卡绑定。') : '',
+			list.length ? E('div', { 'style': 'display:flex;flex-direction:column;gap:8px;' }, list) : '',
+			(b.on && c.present && !c.need && !c.trusted && c.slot === 'external') ? E('div', { 'class': 'u60-lost-btns' }, [
+				E('button', { 'class': 'btn cbi-button cbi-button-apply', 'click': function() { ctl([ 'simlock', 'trust', 'web' ]).then(draw); } }, '信任当前卡')
+			]) : ''
+		]));
+		dom.content(root, cards);
+	};
+	return draw;
+}
+
 function check(id, label, on) {
 	return E('label', { 'class': 'u60-lost-check' }, [
 		E('input', { 'type': 'checkbox', 'id': id, 'checked': on ? '' : null }), E('span', {}, label)
@@ -67,11 +172,13 @@ function check(id, label, on) {
 }
 
 return view.extend({
-	load: function() { return ctl([ 'lost-status' ]); },
+	load: function() { return Promise.all([ ctl([ 'lost-status' ]), ctl([ 'simlock', 'status' ]) ]); },
 
-	render: function(st) {
+	render: function(data) {
 		var self = this;
+		var st = data[0];
 		var root = E('div', { 'class': 'u60-lost' });
+		var simRoot = E('div', { 'class': 'u60-lost' });
 		document.head.appendChild(E('style', {}, LOST_CSS));
 
 		var draw = function(r) {
@@ -208,10 +315,14 @@ return view.extend({
 
 		this.draw = draw;
 		draw(st);
+		this.drawSim = simCards(simRoot);
+		this.drawSim(data[1]);
 		return E('div', {}, [
-			E('h2', {}, '丢失提醒'),
-			E('div', { 'class': 'cbi-map-descr' }, '锁屏显示联系方式；换卡、开机、电量耗尽时推送基站位置；丢失模式定时上报位置，可用短信远程开关。'),
-			root
+			E('h2', {}, '丢失提醒与 SIM 卡锁'),
+			E('div', { 'class': 'cbi-map-descr' }, '锁屏显示联系方式；换卡、开机、电量耗尽时推送基站位置；丢失模式定时上报位置，可用短信远程开关。SIM 卡 PIN 码防止卡被拔走后使用，机卡绑定让陌生 SIM 卡无法上网。'),
+			root,
+			E('h3', { 'style': 'margin:26px 0 12px;' }, 'SIM 卡锁'),
+			simRoot
 		]);
 	},
 
