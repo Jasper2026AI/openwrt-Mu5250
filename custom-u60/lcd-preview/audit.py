@@ -27,6 +27,13 @@ for v in ("1", "2", "3", "4"):
 PAGES += [(-1, 0, {"U60_X_DX": "-60"}), (-1, 0, {"U60_X_DX": "60"}), (-2, 0, {"U60_X_SHSWIPE": "1"})]
 PAGES += [(0, 0, {"U60_X_PWR": str(k)}) for k in range(1, 5)] + [(12, 0, {"U60_X_QR": "1"})]
 PAGES += [(-5, 0, {"U60_X_PIN": str(k)}) for k in range(1, 4)]
+# lost-device alerts: Lost & Found pill, lost card, full-screen card with QR, PIN pad, every lock-screen style
+for k in ("1", "2", "3"):
+    PAGES += [(-1, 0, {"U60_X_LOST": k}), (-1, 0, {"U60_X_LOST": k, "U60_X_QR": "2"})]
+PAGES += [(-1, 0, {"U60_X_LOST": "2", "U60_COVER_STYLE": str(cs)}) for cs in range(1, 5)]
+PAGES += [(-1, 0, {"U60_X_LOST": "1", "U60_COVER_STYLE": str(cs)}) for cs in range(1, 5)]
+PAGES += [(-1, 0, {"U60_X_LOST": "2", "U60_X_QR": "2", "U60_X_NOTE": "Found it? Call +86 138 0013 8000 or mail owner@example.com - reward offered, thank you very much!"})]
+PAGES += [(-5, 0, {"U60_X_LOST": "2"}), (0, 0, {"U60_X_TOAST": "丢失模式：请先解锁再关机"})]
 # every literal toast message
 _src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../native-screen/src/ui_main.c"), encoding="utf-8").read()
 TOASTS = sorted(set(re.findall(r'show_toast\(nv, "([^"%]+)"', _src)))
@@ -64,7 +71,7 @@ for pg in PAGES:
     p, sc = pg[0], pg[1]
     xenv = pg[2] if len(pg) > 2 else {}
     tag = "".join("_" + k.replace("U60_", "").replace("X_", "").replace("COVER_STYLE", "cs").lower()
-                  + (hashlib.md5(v.encode()).hexdigest()[:6] if k == "U60_X_TOAST" else v)
+                  + (hashlib.md5(v.encode()).hexdigest()[:6] if k in ("U60_X_TOAST", "U60_X_NOTE") else v)
                   for k, v in xenv.items())
     name = f"p{p}_s{sc}" + tag
     bmp, log = f"{OUT}/{name}.bmp", f"{OUT}/{name}.log"

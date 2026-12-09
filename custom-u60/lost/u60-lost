@@ -1,0 +1,477 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: GPL-3.0-or-later
+// u60-lost: lost-device alerts for the ZTE U60 Pro.
+//   - Lost & Found note on the lock screen (LCD reads /tmp/u60-lost-screen)
+//   - Alerts through the push channels of u60-bark: SIM swap, power-on, battery almost empty
+//   - Lost mode: lock screen shows "lost" + note, screen PIN enforced, location report every N minutes
+//   - SMS commands from trusted numbers: #U60LOST / #U60FOUND / #U60WHERE <password>
+// Location is the serving cell (MCC/MNC/TAC/Cell ID); the device has no usable GNSS.
+//
+// Usage: u60-lost status | set <json> | mode on|off [web|sms|lcd] | report | flush
+//        | screen | boot | tick | sms-scan [force] | event unlock|pin_fail
+
+import * as fs from 'fs';
+
+const CFG_FILE   = '/data/openwrt-custom/state/lost.json';
+const ST_FILE    = '/data/openwrt-custom/state/lost-state.json';
+const SCREEN     = '/tmp/u60-lost-screen';
+const STATE_JSON = '/tmp/u60-state.json';
+const SMS_SIG    = '/tmp/u60-lost-sms-sig';
+const LOCK       = '/tmp/u60-lost.lock';
+const SELF       = '/usr/sbin/u60-lost';
+const INTERVALS  = [ 5, 10, 15, 30, 60 ];
+const PENDING_TTL = 6 * 3600;
+
+function sh(cmd) {
+	let p = fs.popen(cmd + ' 3>&- 2>/dev/null', 'r');
+	if (!p) return '';
+	let out = p.read('all') || '';
+	p.close();
+	return trim(out);
+}
+
+function sq(v) {
+	return "'" + replace('' + v, /'/g, "'\\''") + "'";
+}
+
+function jread(path, fallback) {
+	let raw = fs.readfile(path);
+	if (!raw) return fallback;
+	try {
+		let v = json(raw);
+		return (type(v) == type(fallback)) ? v : fallback;
+	} catch (e) {
+		return fallback;
+	}
+}
+
+function jwrite(path, obj) {
+	fs.mkdir('/data/openwrt-custom/state');
+	fs.writefile(path + '.tmp', sprintf('%J\n', obj));
+	fs.rename(path + '.tmp', path);
+}
+
+function en() {
+	return trim(fs.readfile('/etc/u60-screen-lang') || '') == '2';
+}
+
+function L(zh, e) {
+	return en() ? e : zh;
+}
+
+function now_str() {
+	return sh("date '+%Y-%m-%d %H:%M'");
+}
+
+// ---------------------------------------------------------------- config / state
+const CFG_DEFAULT = {
+	note: '', note_on_lock: true,
+	alert_sim: true, alert_boot: true, alert_lowbat: true,
+	interval_min: 15, keep_awake: true,
+	sms_cmd: false, sms_numbers: [], pwd_hash: ''
+};
+const ST_DEFAULT = {
+	active: false, since: 0, by: '', last_report: 0, reports: 0,
+	known_iccid: '', lowbat_sent: false, pending: [], done_sms: []
+};
+
+function load_cfg() {
+	return { ...CFG_DEFAULT, ...jread(CFG_FILE, {}) };
+}
+
+function load_st() {
+	let s = { ...ST_DEFAULT, ...jread(ST_FILE, {}) };
+	if (type(s.pending) != 'array') s.pending = [];
+	if (type(s.done_sms) != 'array') s.done_sms = [];
+	return s;
+}
+
+function norm_num(v) {
+	let d = replace('' + v, /[^0-9]/g, '');
+	if (length(d) > 11 && substr(d, 0, 2) == '86') d = substr(d, 2);
+	return d;
+}
+
+function pwd_hash(p) {
+	return sh(`printf '%s' ${sq('u60lost:' + p)} | sha256sum | cut -d' ' -f1`);
+}
+
+// one line, no control characters, at most 96 characters
+function clean_note(v) {
+	let s = trim(replace('' + v, /[\x01-\x1f\x7f]+/g, ' '));
+	let out = '', n = 0;
+	for (let i = 0; i < length(s) && n < 96; ) {
+		let c = ord(s, i), w = (c < 0x80) ? 1 : (c < 0xe0) ? 2 : (c < 0xf0) ? 3 : 4;
+		out += substr(s, i, w);
+		i += w;
+		n++;
+	}
+	return out;
+}
+
+function write_screen(cfg, st) {
+	let note = clean_note(cfg.note);
+	fs.writefile(SCREEN + '.tmp',
+		`active=${st.active ? 1 : 0}\nlocknote=${(cfg.note_on_lock && note != '') ? 1 : 0}\nnote=${note}\n`);
+	fs.rename(SCREEN + '.tmp', SCREEN);
+}
+
+function apply_wake(cfg, st) {
+	if (!fs.access('/sys/power/wake_lock')) return;
+	if (st.active && cfg.keep_awake)
+		fs.writefile('/sys/power/wake_lock', 'u60_lost\n');
+	else if (index(fs.readfile('/sys/power/wake_lock') || '', 'u60_lost') >= 0)
+		fs.writefile('/sys/power/wake_unlock', 'u60_lost\n');
+}
+
+// ---------------------------------------------------------------- location snapshot
+function snapshot() {
+	let j = jread(STATE_JSON, {});
+	let m = (type(j.modem) == 'object') ? j.modem : {};
+	return {
+		ts: time(),
+		registered: !!m.registered,
+		mcc: m.mcc || '', mnc: m.mnc || '', tac: '' + (m.tac || ''), cell_id: '' + (m.cell_id || ''),
+		operator: j.operator_zh || m.operator_zh || '',
+		rat: j.rat || '', band: j.band || '', pci: j.pci, rsrp: j.rsrp,
+		iccid: m.iccid || '', sim_state: m.sim_state || j.sim_state || '',
+		battery: j.battery_pct, charging: !!j.charging,
+		wan: (j.wan_ipv4 && j.wan_ipv4 != '--') ? j.wan_ipv4 : '',
+		clients: j.wifi_clients_count || 0,
+		airplane: !!j.airplane_mode
+	};
+}
+
+function loc_lines(s) {
+	let out = [];
+	if (s.cell_id && s.mcc)
+		push(out, L('基站：', 'Cell: ') + `${s.mcc}-${s.mnc} · TAC ${s.tac || '?'} · CI ${s.cell_id}`);
+	else
+		push(out, L('基站：暂无（未注册网络）', 'Cell: none (not registered)'));
+	let net = [];
+	if (s.operator && !en()) push(net, s.operator);   // carrier names are Chinese; MCC-MNC is on the cell line
+	if (s.rat) push(net, s.rat + (s.band && s.band != '--' ? ' ' + s.band : ''));
+	if (s.pci != null && s.pci > 0) push(net, `PCI ${s.pci}`);
+	if (s.rsrp != null && s.rsrp < 0) push(net, `${s.rsrp} dBm`);
+	if (length(net)) push(out, L('网络：', 'Network: ') + join(' · ', net));
+	if (s.battery != null)
+		push(out, L('电量：', 'Battery: ') + `${s.battery}%` + (s.charging ? L('（充电中）', ' (charging)') : '') +
+		     L(` · ${s.clients} 台设备连接`, ` · ${s.clients} client(s)`));
+	if (s.wan) push(out, L('公网 IP：', 'WAN IP: ') + s.wan);
+	push(out, L('时间：', 'Time: ') + now_str());
+	return out;
+}
+
+// ---------------------------------------------------------------- push
+function push_now(title, body) {
+	let r = {};
+	try { r = json(sh(`/usr/sbin/u60-bark push-note ${sq(title)} ${sq(body)}`) || '{}'); } catch (e) { r = {}; }
+	return r;
+}
+
+// queue an alert; flush() retries until it goes out (alerts raised before the network is up)
+function enqueue(st, title, body) {
+	push(st.pending, { title, body, ts: time(), tries: 0 });
+	if (length(st.pending) > 8) st.pending = slice(st.pending, -8);
+}
+
+function flush(st) {
+	let keep = [];
+	for (let p in st.pending) {
+		if (time() - p.ts > PENDING_TTL) continue;
+		let r = push_now(p.title, p.body);
+		if (r.ok || r.skipped) continue;
+		p.tries++;
+		push(keep, p);
+	}
+	st.pending = keep;
+}
+
+function report(cfg, st, reason, now) {
+	let s = snapshot();
+	let title = st.active ? L('📍 丢失模式 · 位置报告', '📍 Lost mode · location') : L('📍 U60 Pro 位置', '📍 U60 Pro location');
+	let body = (reason ? reason + '\n' : '') + join('\n', loc_lines(s));
+	enqueue(st, title, body);
+	if (now) flush(st);
+	st.last_report = time();
+	st.reports++;
+}
+
+// ---------------------------------------------------------------- checks
+function check_sim(cfg, st, s) {
+	let ic = s.iccid;
+	if (!match(ic, /^[0-9A-Fa-f]{18,24}$/)) return;
+	if (st.known_iccid == '') {
+		st.known_iccid = ic;
+		return;
+	}
+	if (ic == st.known_iccid) return;
+	let old = st.known_iccid;
+	st.known_iccid = ic;
+	if (!cfg.alert_sim && !st.active) return;
+	enqueue(st, L('⚠️ SIM 卡已更换', '⚠️ SIM card changed'),
+		L(`原 SIM 尾号 ${substr(old, -6)} → 新 SIM 尾号 ${substr(ic, -6)}`,
+		  `Old SIM ending ${substr(old, -6)} → new SIM ending ${substr(ic, -6)}`) + '\n' + join('\n', loc_lines(s)));
+}
+
+function check_battery(cfg, st, s) {
+	if (s.battery == null) return;
+	if (s.battery >= 15 || s.charging) {
+		st.lowbat_sent = false;
+		return;
+	}
+	if (s.battery <= 5 && !st.lowbat_sent && (cfg.alert_lowbat || st.active)) {
+		st.lowbat_sent = true;
+		enqueue(st, L('🪫 电量即将耗尽 · 最后位置', '🪫 Battery almost empty · last location'), join('\n', loc_lines(s)));
+	}
+}
+
+// ---------------------------------------------------------------- mode
+function set_mode(cfg, st, on, by) {
+	let src = { web: L('网页', 'web UI'), sms: L('短信指令', 'SMS command'), lcd: L('小屏', 'screen') }[by] || by;
+	if (on && !st.active) {
+		st.active = true;
+		st.since = time();
+		st.by = by;
+		st.last_report = 0;
+		st.reports = 0;
+		write_screen(cfg, st);
+		apply_wake(cfg, st);
+		report(cfg, st, L(`丢失模式已开启（${src}），之后每 ${cfg.interval_min} 分钟报告一次位置。`,
+		                  `Lost mode is on (${src}); location every ${cfg.interval_min} min.`), false);
+	} else if (!on && st.active) {
+		st.active = false;
+		st.by = by;
+		write_screen(cfg, st);
+		apply_wake(cfg, st);
+		enqueue(st, L('✅ 丢失模式已关闭', '✅ Lost mode off'),
+			L(`由${src}关闭 · 共报告位置 ${st.reports} 次`, `Turned off from the ${src} · ${st.reports} location report(s)`));
+	}
+}
+
+// ---------------------------------------------------------------- SMS commands
+function sms_sig() {
+	let rj = {};
+	try { rj = json(sh('/usr/sbin/u60-nas-ctl sms-list-raw') || '{}'); } catch (e) { rj = {}; }
+	let parts = [];
+	for (let it in (rj.items || []))
+		if (it && it.storage != null && it.index != null)
+			push(parts, `${it.storage}:${it.index}`);
+	return join(',', parts);
+}
+
+function sms_fp(m) {
+	return `${m.sender || ''}|${m.time || ''}|${substr('' + (m.text || ''), 0, 40)}`;
+}
+
+function command_msgs() {
+	let r = {};
+	try { r = json(sh('/usr/bin/u60-ctl sms-list') || '{}'); } catch (e) { r = {}; }
+	let out = [];
+	for (let m in (r.messages || [])) {
+		let mm = match(trim('' + (m.text || '')), /^#U60(LOST|FOUND|WHERE)[ \t]+([^ \t]+)$/i);
+		if (mm) push(out, { m, op: uc(mm[1]), pwd: mm[2] });
+	}
+	return out;
+}
+
+function sms_reply(num, text) {
+	sh(`/usr/bin/u60-ctl sms-send ${sq(num)} ${sq(text)}`);
+}
+
+// existing command SMS are marked done when commands are switched on (no replay of old messages)
+function seed_done(st) {
+	for (let c in command_msgs())
+		if (index(st.done_sms, sms_fp(c.m)) < 0) push(st.done_sms, sms_fp(c.m));
+	if (length(st.done_sms) > 40) st.done_sms = slice(st.done_sms, -40);
+}
+
+function sms_scan(cfg, st, force) {
+	if (!cfg.sms_cmd || !cfg.pwd_hash || !length(cfg.sms_numbers)) return false;
+	let sig = sms_sig();
+	if (!force && sig == trim(fs.readfile(SMS_SIG) || '')) return false;
+	fs.writefile(SMS_SIG, sig);
+	let changed = false;
+	for (let c in command_msgs()) {
+		let fp = sms_fp(c.m);
+		if (index(st.done_sms, fp) >= 0) continue;
+		if (index(cfg.sms_numbers, norm_num(c.m.sender)) < 0) continue;
+		if (pwd_hash(c.pwd) != cfg.pwd_hash) continue;
+		push(st.done_sms, fp);
+		changed = true;
+		let s = snapshot();
+		if (c.op == 'LOST') {
+			set_mode(cfg, st, true, 'sms');
+			sms_reply(c.m.sender, L(`U60 Pro：丢失模式已开启，每 ${cfg.interval_min} 分钟推送一次位置。`,
+			                        `U60 Pro: lost mode on, location every ${cfg.interval_min} min.`) +
+			          '\n' + loc_lines(s)[0]);
+		} else if (c.op == 'FOUND') {
+			set_mode(cfg, st, false, 'sms');
+			sms_reply(c.m.sender, L('U60 Pro：丢失模式已关闭。', 'U60 Pro: lost mode off.'));
+		} else {
+			sms_reply(c.m.sender, 'U60 Pro\n' + join('\n', slice(loc_lines(s), 0, 3)));
+		}
+		// the command carries the password: remove it from the inbox
+		if (length(c.m.ids || []))
+			sh(`/usr/bin/u60-ctl sms-delete ${sq(join(',', c.m.ids))}`);
+	}
+	if (length(st.done_sms) > 40) st.done_sms = slice(st.done_sms, -40);
+	if (changed) flush(st);
+	return changed;
+}
+
+// ---------------------------------------------------------------- output
+function status(cfg, st) {
+	let j = jread(STATE_JSON, {});
+	let c = { ...cfg, has_pwd: cfg.pwd_hash != '' };
+	delete c.pwd_hash;
+	return {
+		ok: true,
+		config: c,
+		state: { active: st.active, since: st.since, by: st.by, last_report: st.last_report,
+		         reports: st.reports, pending: length(st.pending), sim_known: st.known_iccid != '' },
+		push_ready: !!(j.bark_enabled && j.bark_configured),
+		snapshot: snapshot(),
+		intervals: INTERVALS
+	};
+}
+
+function merge_set(cfg, st, p) {
+	for (let k in [ 'note_on_lock', 'alert_sim', 'alert_boot', 'alert_lowbat', 'keep_awake', 'sms_cmd' ])
+		if (p[k] != null) cfg[k] = !!p[k];
+	if (p.note != null) cfg.note = clean_note(p.note);
+	if (p.interval_min != null && index(INTERVALS, int(p.interval_min)) >= 0) cfg.interval_min = int(p.interval_min);
+	if (p.sms_numbers != null) {
+		let arr = (type(p.sms_numbers) == 'array') ? p.sms_numbers : split('' + p.sms_numbers, /[,，;；\s]+/);
+		let out = [];
+		for (let n in arr) {
+			n = norm_num(n);
+			if (length(n) >= 5 && index(out, n) < 0 && length(out) < 3) push(out, n);
+		}
+		cfg.sms_numbers = out;
+	}
+	if (p.pwd_clear) cfg.pwd_hash = '';
+	if (type(p.pwd) == 'string' && length(p.pwd)) {
+		if (length(p.pwd) < 4 || length(p.pwd) > 32 || match(p.pwd, /[ \t\r\n]/))
+			return 'bad_pwd';
+		cfg.pwd_hash = pwd_hash(p.pwd);
+	}
+	return null;
+}
+
+// ---------------------------------------------------------------- main
+let cmd = ARGV[0] || 'status';
+const MUTATING = { set: 1, mode: 1, report: 1, flush: 1, boot: 1, tick: 1, 'sms-scan': 1, event: 1 };
+
+// every command that writes state runs under one lock (the service, the web UIs, the LCD and SMS)
+if (MUTATING[cmd] && !getenv('U60_LOST_LOCKED')) {
+	let wait = (cmd == 'tick' || cmd == 'flush') ? '-n' : '-w 40';
+	let p = fs.popen(`U60_LOST_LOCKED=1 flock ${wait} ${LOCK} ${SELF} ${join(' ', map(ARGV, sq))} 3>&-`, 'r');
+	let out = p ? (p.read('all') || '') : '';
+	let rc = p ? p.close() : 1;
+	print(out != '' ? out : '{"ok":false,"error":"busy"}\n');
+	exit(rc ? 1 : 0);
+}
+
+let cfg = load_cfg(), st = load_st();
+
+if (cmd == 'status') {
+	print(sprintf('%J\n', status(cfg, st)));
+} else if (cmd == 'set') {
+	let p = {};
+	try { p = json(ARGV[1] || fs.stdin.read('all') || '{}'); } catch (e) { p = null; }
+	if (type(p) != 'object') {
+		print('{"ok":false,"error":"bad_json"}\n');
+		exit(1);
+	}
+	let was_sms = cfg.sms_cmd;
+	let err = merge_set(cfg, st, p);
+	if (err) {
+		print(sprintf('%J\n', { ok: false, error: err }));
+		exit(1);
+	}
+	if (cfg.sms_cmd && !was_sms) {
+		seed_done(st);
+		fs.writefile(SMS_SIG, sms_sig());
+		// new SMS trigger "u60-bark check" only once its config file exists; that check starts sms-scan
+		if (!fs.access('/data/openwrt-custom/state/bark.json'))
+			sh("/usr/sbin/u60-bark set '{}'");
+	}
+	jwrite(CFG_FILE, cfg);
+	jwrite(ST_FILE, st);
+	write_screen(cfg, st);
+	apply_wake(cfg, st);
+	print(sprintf('%J\n', status(cfg, st)));
+} else if (cmd == 'mode') {
+	let on = (ARGV[1] == 'on');
+	if (ARGV[1] != 'on' && ARGV[1] != 'off') {
+		print('{"ok":false,"error":"bad_args"}\n');
+		exit(1);
+	}
+	set_mode(cfg, st, on, ARGV[2] || 'web');
+	jwrite(ST_FILE, st);
+	// the push goes out in the background so the web UI / screen do not wait for the network
+	if (length(st.pending))
+		system(`(sleep 1; ${SELF} flush) </dev/null >/dev/null 2>&1 &`);
+	print(sprintf('%J\n', status(cfg, st)));
+} else if (cmd == 'flush') {
+	flush(st);
+	jwrite(ST_FILE, st);
+	print(sprintf('%J\n', { ok: true, pending: length(st.pending) }));
+} else if (cmd == 'report') {
+	report(cfg, st, L('手动请求', 'Requested manually'), true);
+	jwrite(ST_FILE, st);
+	let r = status(cfg, st);
+	r.sent = (length(st.pending) == 0);
+	print(sprintf('%J\n', r));
+} else if (cmd == 'screen') {
+	// early at boot, before the screen UI starts: lock-screen note + lost mode survive a reboot
+	write_screen(cfg, st);
+	apply_wake(cfg, st);
+	print('{"ok":true}\n');
+} else if (cmd == 'boot') {
+	if (fs.access('/tmp/u60-lost-booted')) {
+		print('{"ok":true,"skipped":true}\n');
+		exit(0);
+	}
+	fs.writefile('/tmp/u60-lost-booted', '' + time());
+	write_screen(cfg, st);
+	apply_wake(cfg, st);
+	let s = snapshot();
+	check_sim(cfg, st, s);
+	if (cfg.alert_boot || st.active)
+		enqueue(st, st.active ? L('🔌 丢失设备已开机', '🔌 Lost device powered on') : L('🔌 U60 Pro 已开机', '🔌 U60 Pro powered on'),
+			join('\n', loc_lines(s)));
+	jwrite(ST_FILE, st);
+	print('{"ok":true}\n');
+} else if (cmd == 'tick') {
+	let s = snapshot();
+	check_sim(cfg, st, s);
+	check_battery(cfg, st, s);
+	if (st.active) {
+		apply_wake(cfg, st);
+		if (time() - st.last_report >= cfg.interval_min * 60)
+			report(cfg, st, '', true);
+		sms_scan(cfg, st, false);
+	}
+	if (length(st.pending)) flush(st);
+	jwrite(ST_FILE, st);
+	print('{"ok":true}\n');
+} else if (cmd == 'sms-scan') {
+	if (sms_scan(cfg, st, ARGV[1] == 'force')) jwrite(ST_FILE, st);
+	print('{"ok":true}\n');
+} else if (cmd == 'event') {
+	// from the screen while lost mode is on: someone unlocked it, or kept typing a wrong PIN
+	if (st.active && (ARGV[1] == 'unlock' || ARGV[1] == 'pin_fail')) {
+		let s = snapshot();
+		enqueue(st, ARGV[1] == 'unlock' ? L('🔓 丢失设备的小屏已被解锁', '🔓 Lost device screen unlocked')
+		                                : L('🔐 有人连续输错小屏密码', '🔐 Repeated wrong screen PINs'),
+			join('\n', loc_lines(s)));
+		flush(st);
+		jwrite(ST_FILE, st);
+	}
+	print('{"ok":true}\n');
+} else {
+	print('{"ok":false,"error":"unknown command"}\n');
+	exit(1);
+}

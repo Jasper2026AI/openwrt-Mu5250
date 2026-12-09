@@ -113,7 +113,14 @@ u=u.replace(old,"""        if (getenv("U60_X_SHSWIPE")) { nv.shade_swipe_idx = 0
         if (getenv("U60_X_TOAST")) { snprintf(nv.toast, sizeof(nv.toast), "%s", getenv("U60_X_TOAST")); nv.toast_until = mono_ms() + 100000; }
         if (getenv("U60_X_PWR")) { nv.pwr_sheet = 1; int k = atoi(getenv("U60_X_PWR"));
             if (k > 1) { static const int a[3] = { ACT_PWR_REBOOT, ACT_PWR_STOCK, ACT_PWR_OFF }; nv.pwr_arm_act = a[(k - 2) % 3]; nv.pwr_arm_until = mono_ms() + 100000; } }
-        if (getenv("U60_X_QR")) nv.qr_modal = 1;
+        if (getenv("U60_X_QR")) nv.qr_modal = atoi(getenv("U60_X_QR"));
+        if (getenv("U60_X_LOST")) {   /* 1 = note on the lock screen, 2 = lost mode, 3 = lost mode without a note */
+            int k = atoi(getenv("U60_X_LOST"));
+            st.lost_locknote = 1; st.lost_active = (k >= 2);
+            snprintf(st.lost_note, sizeof(st.lost_note), "%s", k == 3 ? "" :
+                     (getenv("U60_X_NOTE") ? getenv("U60_X_NOTE") : "拾到请联系 138 0013 8000（微信同号），必有酬谢，谢谢！"));
+            if (st.lost_active && dump_page == -1) { nv.in_cover = 1; nv.locked = 0; }
+        }
         if (getenv("U60_X_PIN")) { int k = atoi(getenv("U60_X_PIN")); nv.pin_edit = (k == 1); nv.pin_err = (k == 2); nv.has_cover_target = (k == 3); }
         render_frame(&g, &nv, &st, getenv("U60_X_DX") ? atoi(getenv("U60_X_DX")) : 0, mono_ms());
 """,1)
@@ -124,7 +131,7 @@ u=open(d+'/src/ui_main.c',encoding='utf-8').read()
 old="                draw_pull_shade(g, nv, s, now_ms, th);\n"
 assert u.count(old)==1
 u=u.replace(old,"                { extern FILE *g_tlog; if (g_tlog) fprintf(g_tlog, \"M\\n\"); }\n"+old)
-old="    if (nv->qr_modal) draw_qr_modal(g, s, nv, th);\n"
+old="    if (nv->qr_modal == 2) draw_lost_modal(g, s, th);\n" if "draw_lost_modal(g, s, th);" in u else "    if (nv->qr_modal) draw_qr_modal(g, s, nv, th);\n"
 assert u.count(old)==1
 u=u.replace(old,"    { extern FILE *g_tlog; if (g_tlog && (nv->qr_modal || nv->pwr_sheet || nv->apn_kb_open)) fprintf(g_tlog, \"M\\n\"); }\n"+old)
 old="    if (nv->toast[0] && ms_before(now_ms, nv->toast_until)) {\n        int tw"

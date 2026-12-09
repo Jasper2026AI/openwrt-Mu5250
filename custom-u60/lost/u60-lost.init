@@ -1,0 +1,19 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Lost-device alerts: lock-screen note at boot, power-on alert after a minute, then a check every minute
+# (SIM swap, battery almost empty, lost-mode location reports, queued alerts).
+
+START=99
+USE_PROCD=1
+
+boot() {
+	/usr/sbin/u60-lost screen >/dev/null 2>&1
+	start "$@"
+}
+
+start_service() {
+	procd_open_instance
+	procd_set_param command /bin/sh -c 'sleep 60; /usr/sbin/u60-lost boot >/dev/null 2>&1; while :; do /usr/sbin/u60-lost tick >/dev/null 2>&1; sleep 60; done'
+	procd_set_param respawn 3600 5 0
+	procd_close_instance
+}

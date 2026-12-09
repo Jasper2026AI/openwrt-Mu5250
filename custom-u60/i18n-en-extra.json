@@ -3674,5 +3674,245 @@
 [
 "日志项长度",
 "log item length"
+],
+[
+"此设备已丢失",
+"This device is lost"
+],
+[
+"已开启定位上报，请联系机主归还",
+"Location is being reported · please return it"
+],
+[
+"扫码联系机主",
+"Scan to contact owner"
+],
+[
+"失物招领 · 点击查看",
+"Lost & Found · Tap"
+],
+[
+"失物招领",
+"Lost & Found"
+],
+[
+"设备已开启丢失模式并定位上报",
+"Lost mode is on · location is being reported"
+],
+[
+"拾到此设备？请联系机主",
+"Found this device? Please contact the owner"
+],
+[
+"使用手机相机扫码 · 点击空白处关闭",
+"Scan with a phone camera · tap to close"
+],
+[
+"点击空白处关闭",
+"Tap outside to close"
+],
+[
+"丢失模式：请先解锁再关机",
+"Lost mode: unlock before powering off"
+],
+[
+"丢失提醒",
+"Lost Device Alerts"
+],
+[
+"锁屏显示联系方式；换卡、开机、电量耗尽时推送基站位置；丢失模式定时上报位置。",
+"Contact note on the lock screen; cell location pushed on SIM swap, power-on and empty battery; lost mode reports location on a schedule."
+],
+[
+"尚未设置消息推送通道，提醒无法送达。请先在短信页的「消息推送」中开启至少一个通道。",
+"No push channel is set up, so alerts cannot be delivered. Turn on at least one channel under \"Push\" on the SMS page."
+],
+[
+"开启时间",
+"On since"
+],
+[
+"已推送位置",
+"Reports sent"
+],
+[
+"最近推送",
+"Last report"
+],
+[
+"当前基站",
+"Serving cell"
+],
+[
+"立即推送位置",
+"Push location now"
+],
+[
+"开启丢失模式",
+"Turn on lost mode"
+],
+[
+"关闭丢失模式",
+"Turn off lost mode"
+],
+[
+"锁屏联系方式（最多 96 字）",
+"Lock-screen contact note (up to 96 characters)"
+],
+[
+"例如：拾到请联系 138xxxx，必有酬谢",
+"e.g. Found it? Please call 138xxxx – reward offered"
+],
+[
+"平时也在锁屏显示「失物招领」",
+"Always show \"Lost & Found\" on the lock screen"
+],
+[
+"换卡提醒",
+"SIM swap alert"
+],
+[
+"开机提醒",
+"Power-on alert"
+],
+[
+"电量低于 5% 时推送最后位置",
+"Push last location below 5% battery"
+],
+[
+"丢失模式下保持唤醒",
+"Stay awake in lost mode"
+],
+[
+"丢失模式推送间隔（分钟）",
+"Lost-mode report interval (min)"
+],
+[
+"短信远程指令",
+"SMS commands"
+],
+[
+"信任号码（最多 3 个，用逗号分隔）",
+"Trusted numbers (up to 3, comma-separated)"
+],
+[
+"指令密码（4–32 位，不含空格）",
+"Command password (4–32 characters, no spaces)"
+],
+[
+"指令密码（已设置，留空表示不修改）",
+"Command password (set; leave blank to keep it)"
+],
+[
+"<指令密码>",
+"<password>"
+],
+[
+"回复当前基站位置",
+"reply with the serving cell"
+],
+[
+"保存设置",
+"Save settings"
+],
+[
+"设备没有 GPS，位置以基站为准（城市中约几百米）。",
+"This device has no GPS: location is the serving cell (a few hundred metres in cities)."
+],
+[
+"丢失模式中",
+"Lost mode on"
+],
+[
+"未设置推送通道",
+"No push channel"
+],
+[
+"暂无（未注册网络）",
+"None (not registered)"
+],
+[
+"开启丢失模式？\n\n小屏会显示「此设备已丢失」和联系方式并强制锁屏密码，隐藏锁屏通知，关机与切换原厂需先解锁；设备会定时推送基站位置。",
+"Turn on lost mode?\n\nThe screen shows \"This device is lost\" with your contact note and requires the screen PIN; lock-screen notifications are hidden and powering off or switching to stock needs an unlock. The device pushes its cell location on a schedule."
+],
+[
+"位置已推送",
+"Location pushed"
+],
+[
+"推送失败，网络恢复后会自动重试",
+"Push failed; it will be retried when the network is back"
+],
+[
+"请先设置指令密码",
+"Set a command password first"
+],
+[
+"密码需为 4–32 位且不含空格",
+"The password must be 4–32 characters without spaces"
+],
+[
+"已保存",
+"Saved"
+],
+[
+"丢失模式",
+"Lost mode"
+],
+[
+"丢失模式已开启",
+"Lost mode is on"
+],
+[
+"定时推送位置中",
+"Reporting location"
+],
+[
+"推送通道已就绪",
+"Push channel ready"
+],
+[
+"设备丢失后开启：小屏显示「此设备已丢失」和下方的联系方式并强制锁屏密码，按设定间隔推送基站位置；关机与切换原厂需先解锁。也可以用短信指令远程开启。",
+"Turn it on when the device is lost: the screen shows \"This device is lost\" with the contact note below and requires the screen PIN, the cell location is pushed at the set interval, and powering off or switching to stock needs an unlock. It can also be turned on remotely by SMS."
+],
+[
+"提醒通过「短信与工具 → 消息推送」里设置的通道发送（企业微信、Telegram、Bark、Webhook 等），请先在那里开启至少一个通道。",
+"Alerts go out through the channels set up under \"SMS & Tools → Push Notify\" (WeCom, Telegram, Bark, Webhook…). Turn on at least one channel there first."
+],
+[
+"设备没有 GPS，位置以基站为准（城市中约几百米），可在 CellMapper / OpenCellID 按基站编号查询。",
+"This device has no GPS: location is the serving cell (a few hundred metres in cities); look the cell ID up on CellMapper / OpenCellID."
+],
+[
+"锁屏联系方式与自动提醒",
+"Lock-screen note & automatic alerts"
+],
+[
+"锁屏联系方式（最多 96 字，捡到的人不用解锁就能看到并扫码）",
+"Lock-screen contact note (up to 96 characters; a finder can read and scan it without unlocking)"
+],
+[
+"换卡提醒（插入其他 SIM 卡时推送）",
+"SIM swap alert (push when another SIM is inserted)"
+],
+[
+"开机提醒（每次开机推送位置）",
+"Power-on alert (push location at every boot)"
+],
+[
+"丢失模式下保持唤醒（按时推送，更耗电）",
+"Stay awake in lost mode (reports on time, uses more battery)"
+],
+[
+"只接受信任号码发来、且带正确密码的指令；执行后会回复短信，并删除含密码的指令短信。设备没有数据网络时也能用。",
+"Only commands from a trusted number with the right password are accepted; the device replies by SMS and deletes the command message (it contains the password). Works without mobile data."
+],
+[
+"锁屏显示联系方式；换卡、开机、电量耗尽时推送基站位置；丢失模式定时上报位置，可用短信远程开关。",
+"Contact note on the lock screen; cell location pushed on SIM swap, power-on and empty battery; lost mode reports location on a schedule and can be switched by SMS."
+],
+[
+"丢失模式未开启",
+"Lost mode is off"
 ]
 ]
