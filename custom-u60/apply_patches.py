@@ -4608,6 +4608,21 @@ def patch_upstream_i18n_fixes():
         s = s.replace(old, "      const hstShow = window.U60I18N ? window.U60I18N.tr(hstTxt) : hstTxt;\n"
                            "      if (hstEl.textContent !== hstShow) hstEl.textContent = hstShow;\n", 1)
         aj.write_text(s, encoding="utf-8")
+    # LuCI toEN stops as soon as no Chinese is left, so full-width punctuation around a
+    # translated phrase ("…30 ms）") stayed full-width; turn it into ASCII on the way out
+    trj = OVERLAY / "www" / "luci-static" / "resources" / "u60-tr.js"
+    s = trj.read_text(encoding="utf-8")
+    old = "\t\t\t\tif (!/[\\u4e00-\\u9fff]/.test(out)) return out;\n"
+    if old in s and "u60AsciiPunct" not in s:
+        s = s.replace(old, "\t\t\t\tif (!/[\\u4e00-\\u9fff]/.test(out)) return u60AsciiPunct(out);\n", 1)
+        s = s.replace("\tfunction toEN(s) {\n",
+                      "\tfunction u60AsciiPunct(s) {\n"
+                      "\t\treturn s.replace(/\\s*（/g, ' (').replace(/）/g, ')').replace(/，\\s*/g, ', ')\n"
+                      "\t\t\t.replace(/：\\s*/g, ': ').replace(/；\\s*/g, '; ').replace(/、\\s*/g, ', ')\n"
+                      "\t\t\t.replace(/^ \\(/, '(');\n"
+                      "\t}\n\n"
+                      "\tfunction toEN(s) {\n", 1)
+        trj.write_text(s, encoding="utf-8")
     print("[OK] upstream i18n fixes")
 
 
