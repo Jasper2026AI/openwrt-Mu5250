@@ -4232,7 +4232,11 @@
 "Unknown SIM"
 ],
 [
-" · 重启设备后生效",
-" · takes effect after a reboot"
+" 频段 SSID 长度需为 1–32 UTF-8 字节",
+" band: the SSID must be 1–32 UTF-8 bytes"
+],
+[
+"新无线参数（如 6GHz 频段或信道组合）未能启动 AP，已自动回退到上一份可用配置",
+"The new wireless settings (e.g. the 6 GHz band or this channel combination) could not start the AP; the last working configuration was restored"
 ]
 ]
