@@ -71,3 +71,31 @@ html[data-darkmode="true"] .lq #maincontent textarea {
 	background-color: rgba(0, 0, 0, .3);
 	border-color: rgba(255, 255, 255, .12);
 }
+
+/* Status > Overview > Port status: LuCI packs the port boxes into an auto-fit 1fr grid of
+   narrow 70-100 px tiles, so two ports end up half a page apart. Use wide tiles instead:
+   name on top, port icon + link state on the left, TX/RX on the right, zone bar below. */
+div[style*="grid-template-columns:repeat(auto-fit, minmax(70px, 1fr))"] {
+	grid-template-columns: repeat(auto-fill, minmax(230px, 280px)) !important;
+	gap: 14px;
+}
+div[style*="grid-template-columns:repeat(auto-fit, minmax(70px, 1fr))"] > .ifacebox {
+	margin: 0 !important; max-width: none !important; min-width: 0 !important;
+	display: grid !important;
+	grid-template-columns: 64px 1fr;
+	grid-template-areas: "name name" "port traffic" "zone zone";
+	text-align: left;
+}
+div[style*="grid-template-columns:repeat(auto-fit, minmax(70px, 1fr))"] > .ifacebox > :nth-child(1) { grid-area: name; }
+div[style*="grid-template-columns:repeat(auto-fit, minmax(70px, 1fr))"] > .ifacebox > :nth-child(2) {
+	grid-area: port; display: flex; flex-direction: column; align-items: center; justify-content: center;
+	padding: 10px 0 10px 12px; font-size: 12px; opacity: .9;
+}
+div[style*="grid-template-columns:repeat(auto-fit, minmax(70px, 1fr))"] > .ifacebox > :nth-child(2) br { display: none; }
+div[style*="grid-template-columns:repeat(auto-fit, minmax(70px, 1fr))"] > .ifacebox > :nth-child(2) img { width: 34px; height: 34px; margin-bottom: 4px; }
+div[style*="grid-template-columns:repeat(auto-fit, minmax(70px, 1fr))"] > .ifacebox > :nth-child(3) {
+	grid-area: zone; border: 0 !important; border-radius: 0 0 13px 13px !important; padding: 0 12px 10px !important;
+}
+div[style*="grid-template-columns:repeat(auto-fit, minmax(70px, 1fr))"] > .ifacebox > :nth-child(4) {
+	grid-area: traffic; display: flex; align-items: center; padding: 10px 14px;
+}
