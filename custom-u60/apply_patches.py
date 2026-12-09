@@ -1404,7 +1404,7 @@ def _build_lcd_i18n_c() -> str:
         ("输入 4 位锁屏密码", "Enter 4-Digit PIN"),
         ("输入新的 4 位锁屏密码", "Enter New 4-Digit PIN"),
         ("密码错误，请重试", "Wrong PIN, retry"),
-        ("松手删除", "Release to delete"),
+        ("松手删除", "Delete"),
         ("默认测速源", "Default Server"),
         ("切换下条", "Next"),
         ("自定义 ›", "Custom ›"),
