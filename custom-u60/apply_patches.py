@@ -26,7 +26,8 @@ Applies:
      lost mode with location reports, SMS commands (LCD / LuCI / mobile)
  18. SIM lock: SIM PIN (enable / change / unlock at boot / PUK) and SIM binding
  19. LCD PIN pads: rounded backspace glyph
- 20. Wi-Fi country code applied through the wlan.ko module parameter at boot
+ 20. Wi-Fi country code applied through the wlan.ko module parameter at boot;
+     5 GHz HT40 secondary-channel flag fixed (channels 40/48/.../153/161 fell back to 20 MHz)
 """
 import os
 import re
@@ -5520,6 +5521,16 @@ def patch_wifi_country():
                   '\t\t[ -n "$_wlan_ko" ] && insmod "$_wlan_ko" || klog "Warning: insmod wlan.ko returned $?"\n'
                   '\tfi\n', "launch-custom insmod wlan.ko")
         lc.write_text(s, encoding="utf-8")
+    # 5 GHz HT40 secondary channel: hostapd reads [HT40-] first and [HT40+] last, so listing both
+    # always meant "+1". On the "minus" channels (40, 48, ..., 153, 161) the pair is invalid and
+    # hostapd drops to 20 MHz, taking VHT/HE/EHT 80/160 with it. Give only the right flag.
+    wm = OVERLAY / "usr" / "sbin" / "u60-wifi-mgr"
+    s = wm.read_text(encoding="utf-8")
+    bad = "push(lines, plus ? 'ht_capab=[HT40+][HT40-][SHORT-GI-20][SHORT-GI-40]' : 'ht_capab=[HT40-][HT40+][SHORT-GI-20][SHORT-GI-40]');"
+    if bad in s:
+        s = _sub1(s, bad, "push(lines, plus ? 'ht_capab=[HT40+][SHORT-GI-20][SHORT-GI-40]' : 'ht_capab=[HT40-][SHORT-GI-20][SHORT-GI-40]');",
+                  "u60-wifi-mgr 5 GHz ht_capab")
+        wm.write_text(s, encoding="utf-8")
     wj = OVERLAY / "www" / "luci-static" / "resources" / "view" / "u60" / "wifi.js"
     s = wj.read_text(encoding="utf-8")
     old = "'无线电法规国家/地区代码 (Country Code · 当前生效: ' + (wf.live_reg_country || wf.country_code || 'US') + ')'"
