@@ -4669,7 +4669,7 @@ def patch_upstream_i18n_fixes():
 #     SIM-swap / power-on / battery-empty alerts through the u60-bark push channels,
 #     lost mode (forced screen PIN, hidden lock-screen notifications, location every N min)
 #     and SMS commands from trusted numbers. Front ends: LCD lock screen, LuCI
-#     Cellular > Lost Device Alerts, /u60/ System tab.
+#     Cellular & Modem > Lost Device & SIM Lock, /u60/ System tab.
 # ---------------------------------------------------------------------------
 LOST_DIR = CUSTOM_DIR / "lost"
 
