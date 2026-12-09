@@ -4242,5 +4242,81 @@
 [
 "请先解锁再删除通知",
 "Unlock to delete notifications"
+],
+[
+"测速源选择（测速核心按需启动）",
+"Test source (engine starts on demand)"
+],
+[
+"测速方向与单向时长",
+"Direction & duration"
+],
+[
+"已切换测速方向",
+"Direction switched"
+],
+[
+"正在定位就近测速节点…",
+"Finding the nearest server…"
+],
+[
+"正在定位运营商与就近节点…",
+"Finding carrier & nearest server…"
+],
+[
+"正在连接测速服务…",
+"Connecting to the test service…"
+],
+[
+"测速异常，请稍后重试",
+"Speed test failed, try again later"
+],
+[
+"测速核心未返回结果",
+"The test engine returned no result"
+],
+[
+"已停止测速",
+"Speed test stopped"
+],
+[
+"正在测速...",
+"Testing..."
+],
+[
+"上传中",
+"Uploading"
+],
+[
+"下载中",
+"Downloading"
+],
+[
+"上传测速 · ",
+"Upload · "
+],
+[
+"下载测速 · ",
+"Download · "
+],
+[
+"测速完成 · ",
+"Done · "
+],
+[
+"测速时长：",
+"Duration: "
+],
+[
+"记住登录",
+"Remember me"
+],
+[
+"退出当前登录",
+"Log out"
+],
+[
+"已退出当前登录",
+"Logged out"
 ]
 ]
