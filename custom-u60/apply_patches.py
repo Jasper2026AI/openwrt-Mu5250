@@ -4560,20 +4560,30 @@ def patch_ota():
 #     the LuCI Liquid theme gets lq-refine.css (appended to u60-compat.css, which loads last).
 # ---------------------------------------------------------------------------
 GLASS_HL_C = r'''
-    /* Liquid Glass theme: a thin specular edge along the top of the pane */
+    /* Liquid Glass theme: a thin specular rim that follows the top edge of the pane,
+     * corners included (a straight line would flatten round buttons) */
     if (g->active_theme == GLASS_THEME_ID && h >= 12 && w >= 24) {
-        int hy = oy + 1;
-        if (hy >= g->clip_y0 && hy < g->clip_y1) {
-            int hx0 = ox + rad / 2 + 1, hx1 = ox + w - rad / 2 - 1;
-            int fade = (hx1 - hx0) / 5;
-            if (fade < 6) fade = 6;
-            for (int px = hx0; px < hx1; px++) {
-                if (px < g->clip_x0 || px >= g->clip_x1) continue;
-                int e = (px - hx0 < hx1 - 1 - px) ? (px - hx0) : (hx1 - 1 - px);
-                int a = active_blue ? 120 : 92;
-                if (e < fade) a = a * e / fade;
-                blend_px(g, px, hy, RGB(255, 255, 255), a);
-            }
+        float r = (float)rad;
+        float lit = r * 0.62f;                     /* how far down the corner arcs the rim runs */
+        int peak = active_blue ? 120 : 92;
+        for (int i = 0; i < w; i++) {
+            int px = ox + i;
+            if (px < g->clip_x0 || px >= g->clip_x1) continue;
+            float fx = (float)i + 0.5f, dx = 0.0f;
+            if (fx < r) dx = r - fx;
+            else if (fx > (float)w - r) dx = fx - ((float)w - r);
+            if (dx >= r - 0.6f) continue;
+            float ye = (dx > 0.0f) ? (r - sqrtf(r * r - dx * dx)) : 0.0f;   /* top edge at this column */
+            if (ye > lit) continue;
+            int py = oy + (int)(ye + 1.0f);
+            if (py < g->clip_y0 || py >= g->clip_y1) continue;
+            float t = fx / (float)w;
+            float mid = (t < 0.5f ? t : 1.0f - t) * 2.0f;                  /* 0 at the sides, 1 in the middle */
+            float k = mid * 2.4f;
+            if (k > 1.0f) k = 1.0f;
+            k *= 1.0f - 0.55f * (ye / (lit + 0.01f));
+            int a = (int)((float)peak * k);
+            if (a > 0) blend_px(g, px, py, RGB(255, 255, 255), a);
         }
     }
 }
@@ -5128,12 +5138,12 @@ static void draw_simpin_modal(gfx_ctx_t *g, const u60_state_t *s, const ui_nav_t
         int col = idx % 3, row = idx / 3;
         int bx = 42 + col * 84, by = 118 + row * 66;
         if (idx == 11) {
-            gfx_round_rect(g, bx, by, 68, 56, 28, armed ? th->bad : th->accent, waiting ? 110 : 230, RGB(255, 255, 255), 40);
+            gfx_round_rect(g, bx + 5, by - 1, 58, 58, 29, armed ? th->bad : th->accent, waiting ? 110 : 230, RGB(255, 255, 255), 40);
             fit_text_vc(g, FONT_UI, 14, 11, bx + 34, by + 28, 62, armed ? "确认" : "确定", RGB(255, 255, 255), 255, ALIGN_CENTER);
             gfx_hit_add(g, bx, by, 68, 56, ACT_SIMPIN_OK, 0);
             continue;
         }
-        gfx_glass_card(g, bx, by, 68, 56, 28, 0);
+        gfx_glass_card(g, bx + 5, by - 1, 58, 58, 29, 0);   /* round keys */
         if (idx == 9) {
             gfx_icon_backspace(g, (float)(bx + 34), (float)(by + 28), n > 0 ? th->txt_main : th->txt_sub, n > 0 ? 250 : 195);
             gfx_hit_add(g, bx, by, 68, 56, ACT_SIMPIN_DEL, 0);
@@ -5389,6 +5399,9 @@ def patch_simlock():
                   "                    if (s->sl_foreign) nv->qr_modal = 4;\n", "pin ok (simlock)")
         s = _sub1(s, "                    prev_lost = st.lost_active;\n                }\n",
                   "                    prev_lost = st.lost_active;\n                }\n" + SIMLOCK_LOOP, "main loop (simlock)")
+        # lock-screen PIN pad: round keys like the SIM pad (68x58 capsules looked lopsided under the glass rim)
+        s = _sub1(s, "        gfx_glass_card(g, bx, by, 68, 58, 29, 0);\n",
+                  "        gfx_glass_card(g, bx + 3, by - 2, 62, 62, 31, 0);\n", "lock pad round keys")
         um.write_text(s, encoding="utf-8")
 
     if shutil.which("gcc"):

@@ -109,7 +109,8 @@ open(d+'/src/ui_main.c','w',encoding='utf-8').write(u)
 u=open(d+'/src/ui_main.c',encoding='utf-8').read()
 old="        render_frame(&g, &nv, &st, 0, mono_ms());\n"
 assert old in u
-u=u.replace(old,"""        if (getenv("U60_X_SHSWIPE")) { nv.shade_swipe_idx = 0; nv.shade_notif_dx = -90; }
+u=u.replace(old,"""        if (getenv("U60_X_THEME")) st.theme_idx = atoi(getenv("U60_X_THEME"));
+        if (getenv("U60_X_SHSWIPE")) { nv.shade_swipe_idx = 0; nv.shade_notif_dx = -90; }
         if (getenv("U60_X_TOAST")) { snprintf(nv.toast, sizeof(nv.toast), "%s", getenv("U60_X_TOAST")); nv.toast_until = mono_ms() + 100000; }
         if (getenv("U60_X_PWR")) { nv.pwr_sheet = 1; int k = atoi(getenv("U60_X_PWR"));
             if (k > 1) { static const int a[3] = { ACT_PWR_REBOOT, ACT_PWR_STOCK, ACT_PWR_OFF }; nv.pwr_arm_act = a[(k - 2) % 3]; nv.pwr_arm_until = mono_ms() + 100000; } }
