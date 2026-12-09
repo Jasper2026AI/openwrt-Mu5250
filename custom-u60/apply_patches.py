@@ -28,6 +28,7 @@ Applies:
  19. LCD PIN pads: rounded backspace glyph
  20. Wi-Fi: 5 GHz HT40 secondary-channel flag (channels 40/48/.../153/161 fell back to 20 MHz)
  21. Lock screen: no deleting notifications while the screen PIN is on
+ 22. DHCP: dhcp.lan.force=1 so Wi-Fi clients get an address right after boot
 """
 import os
 import re
@@ -5546,6 +5547,38 @@ def patch_cover_locked_delete():
     print("[OK] Lock screen: notifications cannot be deleted while the screen PIN is on")
 
 
+# ---------------------------------------------------------------------------
+# 22. DHCP right after boot: dnsmasq's init skips the DHCP range of an interface whose device is
+#     still down (br-lan has no member until Wi-Fi joins it) or where a probe saw another DHCP
+#     server, and only an interface event brings it back. Seen on a device: dnsmasq restarted
+#     four times without "DHCP, IP range", Wi-Fi clients sent DHCPDISCOVER for minutes with no
+#     answer. The LAN is the device's own network, so force the DHCP server on (fresh installs:
+#     /etc/config/dhcp; upgrades keep their dhcp config, so a uci-defaults script sets it once).
+# ---------------------------------------------------------------------------
+DHCP_FORCE_UCI = """#!/bin/sh
+# U60 Pro: serve DHCP on the LAN as soon as dnsmasq starts (br-lan may still be without members)
+if uci -q get dhcp.lan >/dev/null && [ "$(uci -q get dhcp.lan.force)" != "1" ]; then
+	uci set dhcp.lan.force='1'
+	uci commit dhcp
+fi
+exit 0
+"""
+
+
+def patch_dhcp_force():
+    dh = OVERLAY / "etc" / "config" / "dhcp"
+    s = dh.read_text(encoding="utf-8")
+    if "option force '1'" not in s:
+        s = _sub1(s, "config dhcp 'lan'\n\toption interface 'lan'\n",
+                  "config dhcp 'lan'\n\toption interface 'lan'\n\toption force '1'\n", "dhcp lan force")
+        dh.write_text(s, encoding="utf-8")
+    ud = OVERLAY / "etc" / "uci-defaults" / "90-u60-dhcp-force"
+    ud.parent.mkdir(parents=True, exist_ok=True)
+    ud.write_text(DHCP_FORCE_UCI, encoding="utf-8")
+    ud.chmod(0o755)
+    print("[OK] DHCP: dnsmasq serves the LAN right after boot (dhcp.lan.force=1)")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -5567,5 +5600,6 @@ if __name__ == "__main__":
     patch_keypad_glyph()
     patch_wifi_ht40()
     patch_cover_locked_delete()
+    patch_dhcp_force()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
