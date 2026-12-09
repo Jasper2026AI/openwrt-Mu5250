@@ -2,6 +2,10 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
 
+> **This fork** ([Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt-Mu5250)): features added on top of upstream, how to get builds and how online update works are in [docs/FORK.md](./docs/FORK.md).
+>
+> **本分支**（[Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt-Mu5250)）在上游基础上增加的功能、固件获取方式与在线更新说明，见 [docs/FORK.md](./docs/FORK.md#简体中文)。
+
 面向中兴 **U60 Pro (`MU5250`，骁龙 X75 + WCN7851)** 的单用户态无损接管 **OpenWrt `25.12.6`** 完整开源构建工程。本仓库**仅提供源代码与构建脚本，不分发预编译二进制固件**，用户可在 Linux 环境下自行完整编译打包。
 
 ---
