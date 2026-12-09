@@ -3562,5 +3562,117 @@
 [
 "待命(SDX75 基带自动检测触发)",
 "Standby (the SDX75 modem turns it on automatically)"
+],
+[
+"DIAG 回调",
+"DIAG callbacks"
+],
+[
+"DIAG 退出超时",
+"DIAG exit timeout"
+],
+[
+"DIAG 队列丢弃",
+"DIAG queue drops"
+],
+[
+"掩码应答",
+"mask acks"
+],
+[
+"/ 拒绝",
+"/ rejected"
+],
+[
+"/ 有效帧",
+"/ valid frames"
+],
+[
+"/ 记录",
+"/ records"
+],
+[
+"（已截断）",
+" (truncated)"
+],
+[
+"(已截断)",
+" (truncated)"
+],
+[
+"仅 DIAG 日志头",
+"DIAG log header only"
+],
+[
+"DIAG 序号",
+"DIAG seq"
+],
+[
+"DIAG 日志项长度",
+"DIAG log item length"
+],
+[
+"仅采集到 DIAG 日志头，消息载荷不可用。",
+"Only the DIAG log header was captured; the message payload is unavailable."
+],
+[
+"仅采集到 DIAG 日志头,消息载荷不可用。",
+"Only the DIAG log header was captured; the message payload is unavailable."
+],
+[
+"完整原始 ZLOG 记录",
+"Full raw ZLOG record"
+],
+[
+"原始 ZLOG 记录前段",
+"Start of the raw ZLOG record"
+],
+[
+"原始记录前段",
+"Start of the raw record"
+],
+[
+"原始记录",
+"Raw record"
+],
+[
+" · 错误 ",
+" · errors "
+],
+[
+"时序提示 · ",
+"Timing hint · "
+],
+[
+"（依据 #",
+" (based on #"
+],
+[
+"(依据 #",
+" (based on #"
+],
+[
+"，间隔 ",
+", interval "
+],
+[
+",间隔 ",
+", interval "
+],
+[
+"载荷不可用",
+"payload unavailable"
+],
+[
+" 条 · 原始 ",
+" · raw "
+],
+[
+" ms）",
+" ms)"
+],
+[
+"日志项长度",
+"log item length"
 ]
 ]
