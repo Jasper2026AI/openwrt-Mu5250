@@ -1,0 +1,46 @@
+      <section class="card" id="lost-card">
+        <div class="row-between" style="margin-bottom:8px;">
+          <h3 class="sec-title" style="margin:0;">丢失提醒</h3>
+          <span class="badge b-gray" id="lost-badge">…</span>
+        </div>
+        <div class="muted" id="lost-intro" style="margin-bottom:8px;">锁屏显示联系方式；换卡、开机、电量耗尽时推送基站位置；丢失模式定时上报位置。</div>
+        <div class="muted" id="lost-warn" style="display:none;margin-bottom:8px;color:#fbbf24;">尚未设置消息推送通道，提醒无法送达。请先在短信页的「消息推送」中开启至少一个通道。</div>
+        <div class="grid-2" id="lost-st" style="display:none;margin-bottom:8px;">
+          <div><div class="mini-lbl">开启时间</div><b id="lost-since" translate="no">—</b></div>
+          <div><div class="mini-lbl">已推送位置</div><b id="lost-reports" translate="no">0</b></div>
+        </div>
+        <div class="muted" style="margin-bottom:10px;font-size:12px;"><span>当前基站</span> <span id="lost-cell" translate="no">—</span></div>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <button class="btn-soft" id="lost-report-btn">立即推送位置</button>
+          <button class="btn-danger" id="lost-mode-btn">开启丢失模式</button>
+        </div>
+        <div class="mini-lbl" style="margin-bottom:4px;">锁屏联系方式（最多 96 字）</div>
+        <input id="lost-note" class="ios-input" maxlength="96" translate="no" placeholder="例如：拾到请联系 138xxxx，必有酬谢" style="font-size:13.5px;margin-bottom:10px;">
+        <div class="row-between" style="margin-bottom:8px;"><span>平时也在锁屏显示「失物招领」</span><label class="ios-switch"><input type="checkbox" id="lost-locknote"><span class="ios-slider"></span></label></div>
+        <div class="row-between" style="margin-bottom:8px;"><span>换卡提醒</span><label class="ios-switch"><input type="checkbox" id="lost-sim"><span class="ios-slider"></span></label></div>
+        <div class="row-between" style="margin-bottom:8px;"><span>开机提醒</span><label class="ios-switch"><input type="checkbox" id="lost-boot"><span class="ios-slider"></span></label></div>
+        <div class="row-between" style="margin-bottom:8px;"><span>电量低于 5% 时推送最后位置</span><label class="ios-switch"><input type="checkbox" id="lost-bat"><span class="ios-slider"></span></label></div>
+        <div class="row-between" style="margin-bottom:8px;"><span>丢失模式下保持唤醒</span><label class="ios-switch"><input type="checkbox" id="lost-awake"><span class="ios-slider"></span></label></div>
+        <div class="row-between" style="margin-bottom:10px;">
+          <span>丢失模式推送间隔（分钟）</span>
+          <select id="lost-iv" class="ios-input" style="width:auto;font-size:13.5px;"><option>5</option><option>10</option><option>15</option><option>30</option><option>60</option></select>
+        </div>
+        <div class="row-between" style="padding-top:10px;border-top:1px solid rgba(148,163,184,0.14);margin-bottom:6px;">
+          <b style="font-size:14px;">短信远程指令</b>
+          <label class="ios-switch"><input type="checkbox" id="lost-sms"><span class="ios-slider"></span></label>
+        </div>
+        <div id="lost-sms-box" style="display:none;">
+          <div class="mini-lbl" style="margin-bottom:4px;">信任号码（最多 3 个，用逗号分隔）</div>
+          <input id="lost-nums" class="ios-input" translate="no" placeholder="13800001234" style="font-size:13.5px;margin-bottom:8px;">
+          <div class="mini-lbl" style="margin-bottom:4px;" id="lost-pwd-lbl">指令密码（4–32 位，不含空格）</div>
+          <input id="lost-pwd" class="ios-input" type="password" autocomplete="new-password" style="font-size:13.5px;margin-bottom:8px;">
+          <div class="muted" style="font-size:11.5px;line-height:1.7;margin-bottom:8px;">
+            <span translate="no">#U60LOST</span> <span>&lt;指令密码&gt;</span> → <span>开启丢失模式</span><br>
+            <span translate="no">#U60FOUND</span> <span>&lt;指令密码&gt;</span> → <span>关闭丢失模式</span><br>
+            <span translate="no">#U60WHERE</span> <span>&lt;指令密码&gt;</span> → <span>回复当前基站位置</span>
+          </div>
+        </div>
+        <button class="btn-primary full" id="lost-save-btn">保存设置</button>
+        <div class="muted" style="margin-top:8px;font-size:11px;">设备没有 GPS，位置以基站为准（城市中约几百米）。</div>
+      </section>
+

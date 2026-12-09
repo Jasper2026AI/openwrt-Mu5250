@@ -1,0 +1,13 @@
+{
+	"admin/modem/lost": {
+		"title": "Lost Device Alerts",
+		"order": 8,
+		"action": {
+			"type": "view",
+			"path": "u60/lost"
+		},
+		"depends": {
+			"acl": [ "luci-app-u60" ]
+		}
+	}
+}

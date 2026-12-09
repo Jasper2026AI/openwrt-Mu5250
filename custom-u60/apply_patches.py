@@ -22,6 +22,8 @@ Applies:
  14. Online update (OTA): check GitHub Releases, notify, install from the LCD / LuCI / mobile UI
  15. Liquid Glass look: LCD theme 70 (specular glass cards), /u60/ glass layer, LuCI theme refinement
  16. Small fixes for upstream text the translators cannot reach (e.g. /u60/ HSR badge)
+ 17. Lost-device alerts: lock-screen Lost & Found note, SIM / power-on / battery alerts,
+     lost mode with location reports, SMS commands (LCD / LuCI / mobile)
 """
 import os
 import re
@@ -270,6 +272,7 @@ def install_u60_i18n():
     # 3d. Compile native LuCI .lmo catalogs (zh-cn & zh-tw) for menu + Overview + 15_u60 + flash.js
     zh_cn_map = {
         "Online Update": "在线更新",
+        "Lost Device Alerts": "丢失提醒",
         "Cellular & Modem": "蜂窝与基带",
         "Cellular Overview": "蜂窝状态总览",
         "Neighbor Cells": "邻区信号监测",
@@ -308,6 +311,7 @@ def install_u60_i18n():
     }
     zh_tw_map = {
         "Online Update": "線上更新",
+        "Lost Device Alerts": "遺失提醒",
         "Cellular & Modem": "行動網路與基頻",
         "Cellular Overview": "行動網路總覽",
         "Neighbor Cells": "鄰近基地台監測",
@@ -4626,6 +4630,386 @@ def patch_upstream_i18n_fixes():
     print("[OK] upstream i18n fixes")
 
 
+# ---------------------------------------------------------------------------
+# 17. Lost-device alerts (custom-u60/lost/): lock-screen Lost & Found note with QR,
+#     SIM-swap / power-on / battery-empty alerts through the u60-bark push channels,
+#     lost mode (forced screen PIN, hidden lock-screen notifications, location every N min)
+#     and SMS commands from trusted numbers. Front ends: LCD lock screen, LuCI
+#     Cellular > Lost Device Alerts, /u60/ System tab.
+# ---------------------------------------------------------------------------
+LOST_DIR = CUSTOM_DIR / "lost"
+
+LOST_STATE_H = r"""
+    /* lost-device alerts (u60-lost writes /tmp/u60-lost-screen) */
+    int       lost_active;           /* lost mode: lock screen shows the lost card, PIN enforced */
+    int       lost_locknote;         /* show the Lost & Found pill on the lock screen */
+    char      lost_note[320];        /* owner's contact note (one line, user text) */
+"""
+
+LOST_STATE_POLL = r"""    /* lost-device alerts: /tmp/u60-lost-screen (active=, locknote=, note=) */
+    {
+        static time_t ls_sec = -1;
+        static long ls_nsec = -1;
+        struct stat lst;
+        time_t sec = 0; long nsec = 0;
+        if (stat("/tmp/u60-lost-screen", &lst) == 0) { sec = lst.st_mtim.tv_sec; nsec = lst.st_mtim.tv_nsec; }
+        if (sec != ls_sec || nsec != ls_nsec) {
+            char lb[640] = "";
+            ls_sec = sec; ls_nsec = nsec;
+            s->lost_active = s->lost_locknote = 0;
+            s->lost_note[0] = 0;
+            if (sec && read_file_buf("/tmp/u60-lost-screen", lb, sizeof(lb)) > 0) {
+                char *save = NULL;
+                for (char *ln = strtok_r(lb, "\n", &save); ln; ln = strtok_r(NULL, "\n", &save)) {
+                    if (!strncmp(ln, "active=", 7)) s->lost_active = atoi(ln + 7) != 0;
+                    else if (!strncmp(ln, "locknote=", 9)) s->lost_locknote = atoi(ln + 9) != 0;
+                    else if (!strncmp(ln, "note=", 5)) snprintf(s->lost_note, sizeof(s->lost_note), "%s", ln + 5);
+                }
+            }
+            changed = 1;
+        }
+    }
+"""
+
+LOST_UI_HELPERS = r"""
+/* ---- lost-device alerts: lock-screen card, Lost & Found pill and full-screen card with QR ---- */
+static void lost_event(const char *ev)
+{
+    char cmd[96];
+    snprintf(cmd, sizeof(cmd), "(/usr/sbin/u60-lost event %s) </dev/null >/dev/null 2>&1 &", ev);
+    if (system(cmd) < 0) {}
+}
+
+/* word-wrap user text into at most max_lines lines; the last line ends with an ellipsis if cut */
+static int lost_wrap(const char *src, int font, int size, int max_px, char out[][128], int max_lines)
+{
+    int n = 0;
+    const char *p = src;
+    while (*p == ' ') p++;
+    while (*p && n < max_lines) {
+        char line[128];
+        size_t len = 0;
+        while (p[len]) {
+            size_t cl = utf8_safe_clen(p + len);
+            if (len + cl >= sizeof(line)) break;
+            memcpy(line, p, len + cl);
+            line[len + cl] = 0;
+            if (gfx_text_width(font, size, line) > max_px) break;
+            len += cl;
+        }
+        if (len == 0) len = utf8_safe_clen(p);
+        /* a line must not start with closing punctuation: carry the character before it along */
+        for (int tries = 0; tries < 3 && p[len] && len > 0; tries++) {
+            static const char *const no_start[] = { "，", "。", "！", "？", "；", "：", "、", "）", "」", "』", "》", "…",
+                                                    ",", ".", "!", "?", ";", ":", ")" };
+            int hit = 0;
+            for (size_t k = 0; k < sizeof(no_start) / sizeof(no_start[0]) && !hit; k++)
+                hit = !strncmp(p + len, no_start[k], strlen(no_start[k]));
+            if (!hit) break;
+            size_t b = len;
+            do { b--; } while (b > 0 && ((unsigned char)p[b] & 0xC0) == 0x80);
+            if (b == 0) break;
+            len = b;
+        }
+        /* do not split a word or a phone number in two if a space comes earlier on the line */
+        if (p[len] && isalnum((unsigned char)p[len]) && len > 0 && isalnum((unsigned char)p[len - 1])) {
+            size_t k = len;
+            while (k > 0 && p[k - 1] != ' ') k--;
+            if (k > len / 3) len = k;
+        }
+        if (n == max_lines - 1 && p[len]) {
+            utf8_fit_px(out[n], 128, p, font, size, max_px);
+            return n + 1;
+        }
+        snprintf(out[n++], 128, "%.*s", (int)len, p);
+        p += len;
+        while (*p == ' ') p++;
+    }
+    return n;
+}
+
+static void draw_lost_cover_card(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *th)
+{
+    char lines[2][128];
+    gfx_glass_card(g, 10, 296, 300, 82, 18, 0);
+    gfx_round_rect(g, 10, 296, 300, 82, 18, th->bad, 52, th->bad, 150);
+    gfx_icon_badge(g, 22, 310, 34, th->bad, ICON_LOST);
+    fit_text_vc(g, FONT_UI, 14, 12, 66, 314, 228, "此设备已丢失", RGB(255, 228, 228), 255, ALIGN_LEFT);
+    if (s->lost_note[0]) {
+        int n = lost_wrap(s->lost_note, FONT_UI, 12, 228, lines, 2);
+        gfx_lang_raw(1);
+        for (int i = 0; i < n; i++)
+            gfx_text_vcenter(g, FONT_UI, 12, 66, 337 + i * 20, lines[i], th->txt_main, 250, ALIGN_LEFT);
+        gfx_lang_raw(0);
+    } else {
+        fit_text_vc(g, FONT_UI, 12, 10, 66, 337, 228, "已开启定位上报，请联系机主归还", th->txt_sub, 250, ALIGN_LEFT);
+    }
+    gfx_hit_add(g, 10, 294, 300, 88, ACT_LOST_CARD, 0);
+}
+
+static void draw_lost_pill(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *th)
+{
+    char tb[96];
+    const char *t = s->lost_active ? "扫码联系机主" : "失物招领 · 点击查看";
+    int tw = gfx_text_width(FONT_UI, 12, gfx_tr_auto(t, tb, sizeof(tb)));
+    int w = tw + 44;
+    if (w > 260) w = 260;
+    int x = 160 - w / 2;
+    gfx_round_rect(g, x, 386, w, 26, 13, s->lost_active ? th->bad : RGB(18, 24, 36),
+                   s->lost_active ? 200 : (th->is_light ? 120 : 150), RGB(255, 255, 255), 40);
+    /* small QR glyph */
+    gfx_round_rect(g, x + 12, 393, 12, 12, 2, 0, 0, RGB(255, 255, 255), 230);
+    gfx_fill_rect(g, x + 15, 396, 3, 3, RGB(255, 255, 255), 240);
+    gfx_fill_rect(g, x + 19, 400, 2, 2, RGB(255, 255, 255), 240);
+    fit_text_vc(g, FONT_UI, 12, 10, x + 30, 399, w - 40, t,
+                s->lost_active ? RGB(255, 255, 255) : th->txt_sub, 255, ALIGN_LEFT);
+    gfx_hit_add(g, x - 6, 380, w + 12, 36, ACT_LOST_CARD, 0);
+}
+
+static void draw_lost_modal(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *th)
+{
+    char lines[3][128];
+    gfx_set_offset(g, 0, 0);
+    gfx_reset_clip(g);
+    gfx_fill_rect(g, 0, 0, GFX_W, GFX_H, RGB(4, 6, 12), 220);
+    gfx_glass_card(g, 16, 40, 288, 400, 22, 1);
+    if (s->lost_active)
+        gfx_round_rect(g, 16, 40, 288, 400, 22, th->bad, 40, th->bad, 150);
+    fit_text_vc(g, FONT_UI, 17, 13, 160, 72, 260, s->lost_active ? "此设备已丢失" : "失物招领",
+                s->lost_active ? RGB(255, 228, 228) : th->txt_main, 255, ALIGN_CENTER);
+    fit_text_vc(g, FONT_UI, 12, 10, 160, 95, 260, s->lost_active ? "设备已开启丢失模式并定位上报" : "拾到此设备？请联系机主",
+                th->txt_sub, 245, ALIGN_CENTER);
+    int n = s->lost_note[0] ? lost_wrap(s->lost_note, FONT_UI, 14, 256, lines, 3) : 0;
+    gfx_lang_raw(1);
+    for (int i = 0; i < n; i++)
+        gfx_text_vcenter(g, FONT_UI, 14, 160, 124 + i * 22, lines[i], th->txt_main, 255, ALIGN_CENTER);
+    gfx_lang_raw(0);
+    if (s->lost_note[0]) {
+        int qy = 124 + (n ? n : 1) * 22 - 4;
+        gfx_round_rect(g, 70, qy, 180, 180, 14, RGB(255, 255, 255), 255, 0, 0);
+        gfx_qr(g, 78, qy + 8, 164, s->lost_note);
+    }
+    fit_text_vc(g, FONT_UI, 12, 10, 160, 418, 260,
+                s->lost_note[0] ? "使用手机相机扫码 · 点击空白处关闭" : "点击空白处关闭", th->txt_sub, 240, ALIGN_CENTER);
+    gfx_hit_clear(g);
+    gfx_hit_add(g, 0, 0, GFX_W, GFX_H, ACT_CLOSE_MODAL, 0);
+}
+
+"""
+
+
+def patch_lost():
+    # 17a. files: daemon, service, LuCI page + menu entry
+    for src, dst, mode in (
+        ("u60-lost", "usr/sbin/u60-lost", 0o755),
+        ("u60-lost.init", "etc/init.d/u60-lost", 0o755),
+        ("lost.js", "www/luci-static/resources/view/u60/lost.js", 0o644),
+        ("luci-app-u60-lost.json", "usr/share/luci/menu.d/luci-app-u60-lost.json", 0o644),
+    ):
+        d = OVERLAY / dst
+        d.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(LOST_DIR / src, d)
+        d.chmod(mode)
+    link = OVERLAY / "etc" / "rc.d" / "S99u60-lost"
+    link.parent.mkdir(parents=True, exist_ok=True)
+    if link.is_symlink() or link.exists():
+        link.unlink()
+    link.symlink_to("../init.d/u60-lost")
+
+    # 17b. u60-ctl: lost-status / lost-set / lost-mode / lost-report
+    ctl = OVERLAY / "usr" / "bin" / "u60-ctl"
+    s = ctl.read_text(encoding="utf-8")
+    if "lost-status" not in s:
+        s = _sub1(s, "} else if (cmd == 'wifi-chan-probe') {\n",
+                  (LOST_DIR / "u60-ctl-lost.uc").read_text(encoding="utf-8"), "u60-ctl wifi-chan-probe (lost)")
+        ctl.write_text(s, encoding="utf-8")
+
+    # 17c. u60-bark check runs on every new SMS: let u60-lost look for SMS commands first
+    bark = OVERLAY / "usr" / "sbin" / "u60-bark"
+    s = bark.read_text(encoding="utf-8")
+    if "u60-lost" not in s:
+        s = _sub1(s, "} else if (cmd == 'check') {\n\tlet cfg = load_cfg();\n",
+                  "} else if (cmd == 'check') {\n"
+                  "\tif (fs.access('/data/openwrt-custom/state/lost.json'))\n"
+                  "\t\tsystem('/usr/sbin/u60-lost sms-scan </dev/null >/dev/null 2>&1 &');\n"
+                  "\tlet cfg = load_cfg();\n", "u60-bark check (lost)")
+        bark.write_text(s, encoding="utf-8")
+
+    # 17d. u60-api (mobile console)
+    api = OVERLAY / "www" / "cgi-bin" / "u60-api"
+    s = api.read_text(encoding="utf-8")
+    if "lost_status" not in s:
+        s = _sub1(s, "latency_get: 1, ota_status: 1,", "latency_get: 1, ota_status: 1, lost_status: 1,",
+                  "u60-api read-only list (lost)")
+        s = _sub1(s, "} else if (action == 'ota_status') {",
+                  "} else if (action == 'lost_status') {\n"
+                  "\trespond(200, sh_json('/usr/bin/u60-ctl lost-status'));\n"
+                  "} else if (action == 'lost_set') {\n"
+                  "\trespond(200, sh_json(`/usr/bin/u60-ctl lost-set ${sq(sprintf('%J', body))}`));\n"
+                  "} else if (action == 'lost_mode') {\n"
+                  "\trespond(200, sh_json(`/usr/bin/u60-ctl lost-mode ${body.on ? 'on' : 'off'} web`));\n"
+                  "} else if (action == 'lost_report') {\n"
+                  "\trespond(200, sh_json('/usr/bin/u60-ctl lost-report'));\n"
+                  "} else if (action == 'ota_status') {", "u60-api actions (lost)")
+        api.write_text(s, encoding="utf-8")
+
+    # 17e. /u60/ mobile console: System tab card, under System Update
+    aj = OVERLAY / "www" / "u60" / "app.js"
+    s = aj.read_text(encoding="utf-8")
+    if "lost-card" not in s:
+        s = _sub1(s, "'latency_get', 'ota_status',", "'latency_get', 'ota_status', 'lost_status',", "mobile read-only actions (lost)")
+        s = _sub1(s, "      <section class=\"card\">\n"
+                     "        <div class=\"row-between\" style=\"margin-bottom:8px;\">\n"
+                     "          <h3 class=\"sec-title\" style=\"margin:0;\">充电保护策略</h3>",
+                  (LOST_DIR / "mobile-card.html").read_text(encoding="utf-8") +
+                  "      <section class=\"card\">\n"
+                  "        <div class=\"row-between\" style=\"margin-bottom:8px;\">\n"
+                  "          <h3 class=\"sec-title\" style=\"margin:0;\">充电保护策略</h3>", "mobile sys card (lost)")
+        s = _sub1(s, "    (function initOta() {\n",
+                  (LOST_DIR / "mobile-init.js").read_text(encoding="utf-8") + "    (function initOta() {\n",
+                  "mobile renderSys handlers (lost)")
+        aj.write_text(s, encoding="utf-8")
+
+    # 17f. LCD
+    ns = ROOT / "native-screen"
+    gh = ns / "include" / "gfx.h"
+    s = gh.read_text(encoding="utf-8")
+    if "ICON_LOST" not in s:
+        s = _sub1(s, "    ICON_UPDATE      = 14,\n", "    ICON_UPDATE      = 14,\n    ICON_LOST        = 15,\n", "gfx.h icon enum (lost)")
+        gh.write_text(s, encoding="utf-8")
+    gf = ns / "src" / "gfx.c"
+    s = gf.read_text(encoding="utf-8")
+    if "case ICON_LOST" not in s:
+        s = _sub1(s, "    case ICON_UPDATE:\n",
+                  "    case ICON_LOST:\n"
+                  "        /* padlock */\n"
+                  "        gfx_ring_arc(g, cx, cy - 2.2f, 4.6f, 1.7f, 270.0f, 180.0f, w, 250);\n"
+                  "        gfx_line_aa(g, cx - 3.75f, cy - 2.4f, cx - 3.75f, cy + 0.5f, 1.7f, w, 250);\n"
+                  "        gfx_line_aa(g, cx + 3.75f, cy - 2.4f, cx + 3.75f, cy + 0.5f, 1.7f, w, 250);\n"
+                  "        gfx_round_rect(g, (int)(cx - 6.5f), (int)(cy - 0.5f), 13, 9, 2, w, 250, 0, 0);\n"
+                  "        gfx_disc(g, cx, cy + 3.6f, 1.4f, bg, 255);\n"
+                  "        break;\n"
+                  "    case ICON_UPDATE:\n", "gfx.c icon case (lost)")
+        gf.write_text(s, encoding="utf-8")
+
+    sh_ = ns / "include" / "state.h"
+    s = sh_.read_text(encoding="utf-8")
+    if "lost_active" not in s:
+        s = _sub1(s, "    char      lat_names[LATENCY_ITEM_CNT][96];  /* custom names (empty = default) */\n",
+                  "    char      lat_names[LATENCY_ITEM_CNT][96];  /* custom names (empty = default) */\n" + LOST_STATE_H.lstrip("\n"),
+                  "state.h lost fields")
+        sh_.write_text(s, encoding="utf-8")
+
+    sc = ns / "src" / "state.c"
+    s = sc.read_text(encoding="utf-8")
+    if "u60-lost-screen" not in s:
+        s = _sub1(s, "    /* Fast inode/mtime-gated progressive IP check sync (<33ms per-slot update) */\n",
+                  LOST_STATE_POLL + "    /* Fast inode/mtime-gated progressive IP check sync (<33ms per-slot update) */\n",
+                  "state_poll lost")
+        sc.write_text(s, encoding="utf-8")
+
+    um = ns / "src" / "ui_main.c"
+    s = um.read_text(encoding="utf-8")
+    if "draw_lost_modal" not in s:
+        s = _sub1(s, "    ACT_OTA_START,\n", "    ACT_OTA_START,\n    ACT_LOST_CARD,\n", "ACT enum (lost)")
+        # lost mode forces the lock screen and the screen PIN (the user's own switches stay as they are)
+        s = _sub1(s, "static uint32_t mono_ms(void)\n",
+                  "#define COVER_ON(st) ((st)->cover_enabled || (st)->lost_active)\n"
+                  "#define LOCK_ON(st)  ((st)->lock_enabled || (st)->lost_active)\n\n"
+                  "static uint32_t mono_ms(void)\n", "lost macros")
+        for old, new, cnt in (
+            ("nv->locked = s->lock_enabled ? 1 : 0;", "nv->locked = LOCK_ON(s) ? 1 : 0;", 1),
+            ("if ((nv->in_cover && s->lock_enabled) || nv->locked || nv->pin_edit) {",
+             "if ((nv->in_cover && LOCK_ON(s)) || nv->locked || nv->pin_edit) {", 1),
+            ("            if (!s->lock_enabled) {\n                apply_cover_target(nv, s, now_ms);",
+             "            if (!LOCK_ON(s)) {\n                apply_cover_target(nv, s, now_ms);", 1),
+            ("(st->cover_enabled || st->lock_enabled)", "(COVER_ON(st) || LOCK_ON(st))", 1),
+            ("st->cover_enabled ? ", "COVER_ON(st) ? ", 4),
+            ("(!nv->in_cover && st->lock_enabled)", "(!nv->in_cover && LOCK_ON(st))", 3),
+            ("nv.in_cover = st.cover_enabled ? 1 : 0;\n    nv.locked = (!nv.in_cover && st.lock_enabled) ? 1 : 0;",
+             "nv.in_cover = COVER_ON(&st) ? 1 : 0;\n    nv.locked = (!nv.in_cover && LOCK_ON(&st)) ? 1 : 0;", 1),
+        ):
+            assert s.count(old) == cnt, (old, s.count(old))
+            s = s.replace(old, new)
+        s = _sub1(s, "static void draw_cover_screen(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, int card_dx, const gfx_theme_t *th)\n{",
+                  LOST_UI_HELPERS +
+                  "static void draw_cover_screen(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, int card_dx, const gfx_theme_t *th)\n{",
+                  "draw_cover_screen head (lost)")
+        # lock screen: no notifications in lost mode (privacy); lost card + Lost & Found pill
+        old = ("    cover_notif_t notifs[MAX_NOTIFS];\n"
+               "    int notif_n = build_cover_notifs(s, nv, hm, notifs, MAX_NOTIFS);\n"
+               "    nv->cover_notif_cnt = notif_n;\n"
+               "    if (notif_n > 0) {\n"
+               "        if (nv->cover_notif_idx < 0 || nv->cover_notif_idx >= notif_n)")
+        assert s.count(old) == 1, "cover notifs"
+        s = s.replace(old, old.replace("int notif_n = build_cover_notifs(s, nv, hm, notifs, MAX_NOTIFS);",
+                                       "int notif_n = s->lost_active ? 0 : build_cover_notifs(s, nv, hm, notifs, MAX_NOTIFS);"))
+        s = _sub1(s, "    /* Bottom Enter Pill (chevron centered cleanly above auto-width frosted pill) */\n",
+                  "    if (s->lost_active) draw_lost_cover_card(g, s, th);\n"
+                  "    if (s->lost_note[0] && (s->lost_active || s->lost_locknote)) draw_lost_pill(g, s, th);\n\n"
+                  "    /* Bottom Enter Pill (chevron centered cleanly above auto-width frosted pill) */\n", "cover pill (lost)")
+        s = _sub1(s, "    int n = build_cover_notifs(s, nv, hm, notifs, MAX_NOTIFS);\n    if (n <= 0) return;\n"
+                     "    int idx = (nv->cover_notif_idx >= 0 && nv->cover_notif_idx < n) ? nv->cover_notif_idx : 0;\n",
+                  "    if (s->lost_active) return;\n"
+                  "    int n = build_cover_notifs(s, nv, hm, notifs, MAX_NOTIFS);\n    if (n <= 0) return;\n"
+                  "    int idx = (nv->cover_notif_idx >= 0 && nv->cover_notif_idx < n) ? nv->cover_notif_idx : 0;\n",
+                  "cover swipe (lost)")
+        s = _sub1(s, "    if (nv->qr_modal) draw_qr_modal(g, s, nv, th);\n",
+                  "    if (nv->qr_modal == 2) draw_lost_modal(g, s, th);\n"
+                  "    else if (nv->qr_modal) draw_qr_modal(g, s, nv, th);\n", "render_frame modal (lost)")
+        s = _sub1(s, "    case ACT_SMS_DELETE: {\n",
+                  "    case ACT_LOST_CARD:\n"
+                  "        nv->qr_modal = 2;\n"
+                  "        break;\n"
+                  "    case ACT_SMS_DELETE: {\n", "actions (lost)")
+        # power sheet: no power-off / switch to stock from a locked lost device
+        s = _sub1(s, "    case ACT_PWR_OFF:\n        if (nv->pwr_arm_act == act && ms_before(now_ms, nv->pwr_arm_until)) {\n",
+                  "    case ACT_PWR_OFF:\n"
+                  "        if (act != ACT_PWR_REBOOT && s->lost_active && (nv->in_cover || nv->locked)) {\n"
+                  "            nv->pwr_arm_act = 0;\n"
+                  "            show_toast(nv, \"丢失模式：请先解锁再关机\", now_ms);\n"
+                  "            break;\n"
+                  "        }\n"
+                  "        if (nv->pwr_arm_act == act && ms_before(now_ms, nv->pwr_arm_until)) {\n", "power guard (lost)")
+        # PIN pad: tell the owner when a lost device is unlocked, or after 3 wrong PINs in a row
+        s = _sub1(s, "                } else if (!strcmp(nv->pin_buf, s->pin_code)) {\n"
+                     "                    nv->locked = 0;\n",
+                  "                } else if (!strcmp(nv->pin_buf, s->pin_code)) {\n"
+                  "                    if (s->lost_active) lost_event(\"unlock\");\n"
+                  "                    g_lost_pin_fails = 0;\n"
+                  "                    nv->locked = 0;\n", "pin ok (lost)")
+        s = _sub1(s, "                } else {\n                    nv->pin_err = 1;\n                    nv->pin_buf[0] = 0;\n",
+                  "                } else {\n"
+                  "                    if (s->lost_active && ++g_lost_pin_fails >= 3) {\n"
+                  "                        g_lost_pin_fails = 0;\n"
+                  "                        lost_event(\"pin_fail\");\n"
+                  "                    }\n"
+                  "                    nv->pin_err = 1;\n                    nv->pin_buf[0] = 0;\n", "pin fail (lost)")
+        s = _sub1(s, "static void lost_event(const char *ev)\n", "static int g_lost_pin_fails = 0;\n\nstatic void lost_event(const char *ev)\n",
+                  "pin fail counter (lost)")
+        # lost mode switched on while the screen is in use: back to the lock screen
+        s = _sub1(s, "                if (state_poll(&st, now)) dirty = 1;\n",
+                  "                if (state_poll(&st, now)) dirty = 1;\n"
+                  "                {\n"
+                  "                    static int prev_lost = -1;\n"
+                  "                    if (prev_lost == 0 && st.lost_active && !nv.in_cover) {\n"
+                  "                        reset_shade_state(&nv);\n"
+                  "                        nv.qr_modal = 0; nv.pwr_sheet = 0; nv.apn_kb_open = 0; nv.pin_edit = 0;\n"
+                  "                        nv.in_cover = 1; nv.cover_y = 0.0f; nv.cover_anim = 0; nv.locked = 0;\n"
+                  "                        dirty = 1;\n"
+                  "                    }\n"
+                  "                    prev_lost = st.lost_active;\n"
+                  "                }\n", "main loop (lost)")
+        um.write_text(s, encoding="utf-8")
+
+    if shutil.which("gcc"):
+        inc_ft = ["/usr/include/freetype2"] if Path("/usr/include/freetype2").is_dir() else []
+        for src in [ns / "src" / "ui_main.c", ns / "src" / "state.c", ns / "src" / "gfx.c"]:
+            subprocess.run(["gcc", "-std=c11", "-fsyntax-only", "-Wall", "-Wextra", "-Wno-unused-parameter", "-D_GNU_SOURCE",
+                            f"-I{ns / 'include'}", *[f"-I{p}" for p in inc_ft], str(src)], check=True)
+    print("[OK] Lost-device alerts: u60-lost service, LCD lock screen, LuCI page, /u60/ card")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -4642,5 +5026,6 @@ if __name__ == "__main__":
     patch_ota()
     patch_liquid_glass()
     patch_upstream_i18n_fixes()
+    patch_lost()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
