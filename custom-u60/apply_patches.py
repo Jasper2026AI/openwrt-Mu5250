@@ -26,8 +26,7 @@ Applies:
      lost mode with location reports, SMS commands (LCD / LuCI / mobile)
  18. SIM lock: SIM PIN (enable / change / unlock at boot / PUK) and SIM binding
  19. LCD PIN pads: rounded backspace glyph
- 20. Wi-Fi country code applied through the wlan.ko module parameter at boot;
-     5 GHz HT40 secondary-channel flag fixed (channels 40/48/.../153/161 fell back to 20 MHz)
+ 20. Wi-Fi: 5 GHz HT40 secondary-channel flag (channels 40/48/.../153/161 fell back to 20 MHz)
 """
 import os
 import re
@@ -5499,31 +5498,13 @@ def patch_keypad_glyph():
 
 
 # ---------------------------------------------------------------------------
-# 20. Wi-Fi country code: the WCN7851 driver (qcacld) registers a self-managed regdomain and
-#     ignores "iw reg set"; it takes the country only as the wlan.ko module parameter
-#     country_code at load time. launch-custom.sh passes u60_wifi.global.country_code
-#     (falling back to a plain insmod if that fails); the LuCI Wi-Fi page says when the
-#     selected code needs a reboot.
+# 20. Wi-Fi: 5 GHz HT40 secondary-channel flag. (The country code part of this section is gone:
+#     upstream 5a89e41 passes country_code to wlan.ko and syncs it at runtime itself.)
 # ---------------------------------------------------------------------------
-def patch_wifi_country():
-    lc = ROOT / "boot-takeover" / "launch-custom.sh"
-    s = lc.read_text(encoding="utf-8")
-    if "country_code=" not in s:
-        s = _sub1(s, '\tklog "Loading signed vendor Wi-Fi 7 driver $_wlan_ko"\n'
-                     '\t[ -n "$_wlan_ko" ] && insmod "$_wlan_ko" || klog "Warning: insmod wlan.ko returned $?"\n',
-                  '\tklog "Loading signed vendor Wi-Fi 7 driver $_wlan_ko"\n'
-                  '\t# the driver keeps its own regdomain: the country has to be given when it loads\n'
-                  '\t_cc="$(sed -n "s/^[[:space:]]*option country_code \'\\([A-Z][A-Z]\\)\'.*/\\1/p" "$ROOTFS/etc/config/u60_wifi" 2>/dev/null | head -n 1)"\n'
-                  '\t[ "$_cc" = "CN" ] && _cc=US\n'
-                  '\tif [ -n "$_wlan_ko" ] && [ -n "$_cc" ] && insmod "$_wlan_ko" country_code="$_cc"; then\n'
-                  '\t\tklog "Wi-Fi regulatory country $_cc"\n'
-                  '\telse\n'
-                  '\t\t[ -n "$_wlan_ko" ] && insmod "$_wlan_ko" || klog "Warning: insmod wlan.ko returned $?"\n'
-                  '\tfi\n', "launch-custom insmod wlan.ko")
-        lc.write_text(s, encoding="utf-8")
-    # 5 GHz HT40 secondary channel: hostapd reads [HT40-] first and [HT40+] last, so listing both
-    # always meant "+1". On the "minus" channels (40, 48, ..., 153, 161) the pair is invalid and
-    # hostapd drops to 20 MHz, taking VHT/HE/EHT 80/160 with it. Give only the right flag.
+def patch_wifi_ht40():
+    # hostapd reads [HT40-] first and [HT40+] last, so listing both always meant "+1". On the
+    # "minus" channels (40, 48, ..., 153, 161) that pair is invalid and hostapd drops to 20 MHz,
+    # taking VHT/HE/EHT 80/160 with it. Give only the right flag.
     wm = OVERLAY / "usr" / "sbin" / "u60-wifi-mgr"
     s = wm.read_text(encoding="utf-8")
     bad = "push(lines, plus ? 'ht_capab=[HT40+][HT40-][SHORT-GI-20][SHORT-GI-40]' : 'ht_capab=[HT40-][HT40+][SHORT-GI-20][SHORT-GI-40]');"
@@ -5531,13 +5512,7 @@ def patch_wifi_country():
         s = _sub1(s, bad, "push(lines, plus ? 'ht_capab=[HT40+][SHORT-GI-20][SHORT-GI-40]' : 'ht_capab=[HT40-][SHORT-GI-20][SHORT-GI-40]');",
                   "u60-wifi-mgr 5 GHz ht_capab")
         wm.write_text(s, encoding="utf-8")
-    wj = OVERLAY / "www" / "luci-static" / "resources" / "view" / "u60" / "wifi.js"
-    s = wj.read_text(encoding="utf-8")
-    old = "'无线电法规国家/地区代码 (Country Code · 当前生效: ' + (wf.live_reg_country || wf.country_code || 'US') + ')'"
-    if s.count(old) == 2:
-        s = s.replace(old, old + " + ((wf.live_reg_country && wf.country_code && wf.live_reg_country !== wf.country_code) ? ' · 重启设备后生效' : '')")
-        wj.write_text(s, encoding="utf-8")
-    print("[OK] Wi-Fi country code passed to wlan.ko at boot")
+        print("[OK] Wi-Fi: 5 GHz HT40 secondary channel flag")
 
 
 if __name__ == "__main__":
@@ -5559,6 +5534,6 @@ if __name__ == "__main__":
     patch_lost()
     patch_simlock()
     patch_keypad_glyph()
-    patch_wifi_country()
+    patch_wifi_ht40()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
