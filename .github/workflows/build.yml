@@ -103,8 +103,11 @@ jobs:
           path: |
             build/cache/owrt-dl
             build/cache/dl
-          key: owrt-dl-${{ hashFiles('configs/u60-b31-stage5.config', 'scripts/build-from-source.sh') }}
+          # a cache entry is never overwritten, so every run saves under its own key
+          # and the next run restores the newest one by prefix
+          key: owrt-dl-${{ hashFiles('configs/u60-b31-stage5.config', 'scripts/build-from-source.sh') }}-${{ github.run_id }}
           restore-keys: |
+            owrt-dl-${{ hashFiles('configs/u60-b31-stage5.config', 'scripts/build-from-source.sh') }}-
             owrt-dl-
 
       - name: Restore ccache
@@ -117,6 +120,10 @@ jobs:
 
       - name: Enable ccache and the cached download folder
         run: |
+          # CCACHE and DOWNLOAD_FOLDER live under "Advanced configuration options (for developers)":
+          # without CONFIG_DEVEL=y, make defconfig silently drops both and nothing gets cached
+          sed -i '/^CONFIG_DEVEL=/d; /^# CONFIG_DEVEL is not set/d' configs/u60-b31-stage5.config
+          echo 'CONFIG_DEVEL=y' >> configs/u60-b31-stage5.config
           sed -i '/^CONFIG_CCACHE\(_DIR\)\?=/d; /^# CONFIG_CCACHE is not set/d' configs/u60-b31-stage5.config
           echo 'CONFIG_CCACHE=y' >> configs/u60-b31-stage5.config
           echo "CONFIG_CCACHE_DIR=\"$GITHUB_WORKSPACE/.ccache\"" >> configs/u60-b31-stage5.config
@@ -132,7 +139,10 @@ jobs:
         run: |
           chmod +x scripts/*.sh native-screen/*.sh 2>/dev/null || true
           ./scripts/build-from-source.sh
-          ccache -s || true
+          echo "==> cache settings that survived defconfig:"
+          grep -E '^CONFIG_(DEVEL|CCACHE|CCACHE_DIR|DOWNLOAD_FOLDER)=' build/work/openwrt/.config || echo "WARNING: cache settings missing from .config"
+          du -sh .ccache build/cache/owrt-dl build/cache/dl 2>/dev/null || true
+          CCACHE_DIR="$GITHUB_WORKSPACE/.ccache" ccache -s 2>/dev/null || true
 
       - name: List build outputs
         run: |
