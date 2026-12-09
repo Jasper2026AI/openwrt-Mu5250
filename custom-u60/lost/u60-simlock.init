@@ -1,0 +1,14 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SIM lock: unlock the card with a saved PIN and enforce SIM binding.
+# Every 10 s for the first 5 minutes after boot, then every 30 s.
+
+START=98
+USE_PROCD=1
+
+start_service() {
+	procd_open_instance
+	procd_set_param command /bin/sh -c 'n=0; while :; do /usr/sbin/u60-simlock tick >/dev/null 2>&1; n=$((n + 1)); [ $n -lt 30 ] && sleep 10 || sleep 30; done'
+	procd_set_param respawn 3600 5 0
+	procd_close_instance
+}

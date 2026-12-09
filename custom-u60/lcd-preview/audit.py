@@ -34,6 +34,9 @@ PAGES += [(-1, 0, {"U60_X_LOST": "2", "U60_COVER_STYLE": str(cs)}) for cs in ran
 PAGES += [(-1, 0, {"U60_X_LOST": "1", "U60_COVER_STYLE": str(cs)}) for cs in range(1, 5)]
 PAGES += [(-1, 0, {"U60_X_LOST": "2", "U60_X_QR": "2", "U60_X_NOTE": "Found it? Call +86 138 0013 8000 or mail owner@example.com - reward offered, thank you very much!"})]
 PAGES += [(-5, 0, {"U60_X_LOST": "2"}), (0, 0, {"U60_X_TOAST": "丢失模式：请先解锁再关机"})]
+# SIM lock: PIN / PUK pad, last-try arm, blocked card, trust prompt, lock-screen pills
+PAGES += [(0, 0, {"U60_X_SIM": str(k)}) for k in range(1, 7)] + [(-1, 0, {"U60_X_SIM": "7"}), (-1, 0, {"U60_X_SIM": "8"})]
+PAGES += [(-1, 0, {"U60_X_SIM": "7", "U60_X_LOST": "2"})]
 # every literal toast message
 _src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../native-screen/src/ui_main.c"), encoding="utf-8").read()
 TOASTS = sorted(set(re.findall(r'show_toast\(nv, "([^"%]+)"', _src)))

@@ -1,0 +1,35 @@
+      <section class="card" id="simlock-card">
+        <div class="row-between" style="margin-bottom:8px;">
+          <h3 class="sec-title" style="margin:0;">SIM 卡锁</h3>
+          <span class="badge b-gray" id="sl-badge">…</span>
+        </div>
+        <div class="muted" id="sl-card" style="margin-bottom:10px;">—</div>
+        <div id="sl-need" style="display:none;margin-bottom:12px;">
+          <div class="mini-lbl" id="sl-need-lbl" style="margin-bottom:4px;">输入 SIM 卡 PIN 码</div>
+          <div style="display:flex;gap:6px;">
+            <input id="sl-need-a" class="ios-input" inputmode="numeric" maxlength="8" autocomplete="off" style="font-size:13.5px;">
+            <input id="sl-need-b" class="ios-input" inputmode="numeric" maxlength="8" autocomplete="off" style="font-size:13.5px;display:none;">
+            <button class="btn-primary" id="sl-need-btn" style="flex-shrink:0;padding:8px 14px;">解锁 SIM 卡</button>
+          </div>
+        </div>
+        <div class="mini-lbl" style="margin-bottom:6px;">SIM 卡 PIN 码</div>
+        <div class="row-between" style="margin-bottom:8px;"><span>开机时自动解锁（保存 PIN 码）</span><label class="ios-switch"><input type="checkbox" id="sl-save" checked><span class="ios-slider"></span></label></div>
+        <div style="display:flex;gap:6px;margin-bottom:6px;">
+          <input id="sl-pin-a" class="ios-input" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="当前 PIN 码" style="font-size:13.5px;">
+          <input id="sl-pin-b" class="ios-input" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="新 PIN 码" style="font-size:13.5px;">
+        </div>
+        <div class="grid-2" style="margin-bottom:6px;">
+          <button class="btn-soft" id="sl-toggle-btn">开启 PIN 码</button>
+          <button class="btn-soft" id="sl-change-btn">修改 PIN 码</button>
+        </div>
+        <div class="muted" style="font-size:11.5px;margin-bottom:12px;">运营商初始 PIN 码多为 1234。输错 3 次需要 PUK 码，PUK 输错 10 次 SIM 卡将永久报废。</div>
+        <div class="row-between" style="padding-top:10px;border-top:1px solid rgba(148,163,184,0.14);margin-bottom:6px;">
+          <b style="font-size:14px;">机卡绑定（只认信任的卡）</b>
+          <label class="ios-switch"><input type="checkbox" id="sl-bind"><span class="ios-slider"></span></label>
+        </div>
+        <div class="muted" style="font-size:12px;margin-bottom:8px;">插入陌生 SIM 卡时：断开所有客户端上网、开启丢失模式，并用该卡向信任号码发短信。用小屏锁屏密码解锁后可信任新卡。</div>
+        <div class="muted" id="sl-foreign" style="display:none;color:#fca5a5;margin-bottom:8px;"></div>
+        <div id="sl-list" style="margin-bottom:8px;"></div>
+        <button class="btn-soft full" id="sl-trust-btn" style="display:none;">信任当前卡</button>
+      </section>
+

@@ -24,6 +24,7 @@ Applies:
  16. Small fixes for upstream text the translators cannot reach (e.g. /u60/ HSR badge)
  17. Lost-device alerts: lock-screen Lost & Found note, SIM / power-on / battery alerts,
      lost mode with location reports, SMS commands (LCD / LuCI / mobile)
+ 18. SIM lock: SIM PIN (enable / change / unlock at boot / PUK) and SIM binding
 """
 import os
 import re
@@ -272,7 +273,7 @@ def install_u60_i18n():
     # 3d. Compile native LuCI .lmo catalogs (zh-cn & zh-tw) for menu + Overview + 15_u60 + flash.js
     zh_cn_map = {
         "Online Update": "在线更新",
-        "Lost Device Alerts": "丢失提醒",
+        "Lost Device & SIM Lock": "防丢与 SIM 卡锁",
         "Cellular & Modem": "蜂窝与基带",
         "Cellular Overview": "蜂窝状态总览",
         "Neighbor Cells": "邻区信号监测",
@@ -311,7 +312,7 @@ def install_u60_i18n():
     }
     zh_tw_map = {
         "Online Update": "線上更新",
-        "Lost Device Alerts": "遺失提醒",
+        "Lost Device & SIM Lock": "防丟與 SIM 卡鎖",
         "Cellular & Modem": "行動網路與基頻",
         "Cellular Overview": "行動網路總覽",
         "Neighbor Cells": "鄰近基地台監測",
@@ -2749,6 +2750,11 @@ ZWSP = "\u200b"   # invisible on the LCD; tags a label that needs a shorter Engl
 
 # LCD-only English overrides (the web UIs keep their own wording)
 LCD_EN_OVERRIDES = {
+    # SIM lock pad / trust prompt buttons (LCD only: too short for the shared web table)
+    "确定": "OK",
+    "确认": "Confirm",
+    "暂不": "Not now",
+    "知道了": "Got it",
     "应用": "Apps",                                  # Apps page / shade tile, not the verb
     "语音留言": "Voicemail",
     "条未读留言": "unread VM",
@@ -5010,6 +5016,389 @@ def patch_lost():
     print("[OK] Lost-device alerts: u60-lost service, LCD lock screen, LuCI page, /u60/ card")
 
 
+# ---------------------------------------------------------------------------
+# 18. SIM lock (custom-u60/lost/u60-simlock): SIM PIN management with a saved PIN for
+#     unlocking at boot (guarded: never on the last try, never twice after a failure),
+#     screen PIN / PUK pad, and SIM binding (unknown card in the external slot: client
+#     internet cut, lost mode on, SMS to the trusted numbers; trust it with the screen PIN).
+# ---------------------------------------------------------------------------
+SIMLOCK_STATE_H = r"""
+    /* SIM lock (u60-simlock writes /tmp/u60-simlock-screen) */
+    int       sl_need;               /* 0 none, 1 PIN required, 2 PUK required, 3 permanently blocked */
+    int       sl_retries;
+    int       sl_puk_retries;
+    int       sl_foreign;            /* SIM binding: an unknown card is in the slot */
+    char      sl_ftail[12];
+    int       sl_busy;
+    char      sl_msg[24];
+    long      sl_msgts;
+"""
+
+SIMLOCK_STATE_POLL = r"""    /* SIM lock: /tmp/u60-simlock-screen */
+    {
+        static time_t sl_sec = -1;
+        static long sl_nsec = -1;
+        struct stat sst;
+        time_t sec = 0; long nsec = 0;
+        if (stat("/tmp/u60-simlock-screen", &sst) == 0) { sec = sst.st_mtim.tv_sec; nsec = sst.st_mtim.tv_nsec; }
+        if (sec != sl_sec || nsec != sl_nsec) {
+            char lb[512] = "";
+            sl_sec = sec; sl_nsec = nsec;
+            s->sl_need = s->sl_retries = s->sl_puk_retries = s->sl_foreign = s->sl_busy = 0;
+            s->sl_ftail[0] = s->sl_msg[0] = 0;
+            s->sl_msgts = 0;
+            if (sec && read_file_buf("/tmp/u60-simlock-screen", lb, sizeof(lb)) > 0) {
+                char *save = NULL;
+                for (char *ln = strtok_r(lb, "\n", &save); ln; ln = strtok_r(NULL, "\n", &save)) {
+                    if (!strncmp(ln, "need=", 5)) s->sl_need = atoi(ln + 5);
+                    else if (!strncmp(ln, "retries=", 8)) s->sl_retries = atoi(ln + 8);
+                    else if (!strncmp(ln, "pukretries=", 11)) s->sl_puk_retries = atoi(ln + 11);
+                    else if (!strncmp(ln, "foreign=", 8)) s->sl_foreign = atoi(ln + 8) != 0;
+                    else if (!strncmp(ln, "ftail=", 6)) snprintf(s->sl_ftail, sizeof(s->sl_ftail), "%s", ln + 6);
+                    else if (!strncmp(ln, "busy=", 5)) s->sl_busy = atoi(ln + 5) != 0;
+                    else if (!strncmp(ln, "msg=", 4)) snprintf(s->sl_msg, sizeof(s->sl_msg), "%s", ln + 4);
+                    else if (!strncmp(ln, "msgts=", 6)) s->sl_msgts = atol(ln + 6);
+                }
+            }
+            changed = 1;
+        }
+    }
+"""
+
+SIMLOCK_UI = r"""
+/* ---- SIM lock: lock-screen pill, PIN / PUK pad (qr_modal 3), trust prompt (qr_modal 4) ---- */
+static void draw_sim_pill(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *th)
+{
+    char tb[96];
+    const char *t = (s->sl_need == 2) ? "SIM 卡已锁死 · 点击输入 PUK" : "SIM 卡已锁定 · 点击输入 PIN";
+    int w = gfx_text_width(FONT_UI, 12, gfx_tr_auto(t, tb, sizeof(tb))) + 32;
+    if (w > 280) w = 280;
+    int x = 160 - w / 2;
+    gfx_round_rect(g, x, 386, w, 26, 13, th->warn, 215, RGB(255, 255, 255), 40);
+    fit_text_vc(g, FONT_UI, 12, 10, 160, 399, w - 24, t, RGB(255, 255, 255), 255, ALIGN_CENTER);
+    gfx_hit_add(g, x - 6, 380, w + 12, 36, ACT_SIMPIN_OPEN, 0);
+}
+
+static void draw_simpin_modal(gfx_ctx_t *g, const u60_state_t *s, const ui_nav_t *nv, uint32_t now_ms, const gfx_theme_t *th)
+{
+    char buf[96], tb[64];
+    int puk = (s->sl_need == 2), perm = (s->sl_need == 3);
+    int waiting = nv->sp_wait || s->sl_busy;
+    gfx_set_offset(g, 0, 0);
+    gfx_reset_clip(g);
+    gfx_fill_rect(g, 0, 0, GFX_W, GFX_H, RGB(4, 6, 12), 248);
+    gfx_hit_clear(g);
+    gfx_hit_add(g, 0, 0, GFX_W, GFX_H, ACT_NONE, 0);
+
+    const char *title = perm ? "SIM 卡已永久锁定" :
+                        (puk ? (nv->sp_stage ? "设置新的 PIN 码" : "SIM 卡已锁死，输入 PUK 码") : "输入 SIM 卡 PIN 码");
+    fit_text_vc(g, FONT_UI, 16, 12, 160, 40, 292, title, perm ? th->bad : th->txt_main, 255, ALIGN_CENTER);
+
+    int left = puk ? s->sl_puk_retries : s->sl_retries;
+    if (waiting) {
+        fit_text_vc(g, FONT_UI, 12, 10, 160, 64, 292, "正在验证…", th->txt_sub, 245, ALIGN_CENTER);
+    } else if (perm) {
+        fit_text_vc(g, FONT_UI, 12, 10, 160, 64, 292, "请联系运营商更换 SIM 卡", th->txt_sub, 245, ALIGN_CENTER);
+    } else if (puk && nv->sp_stage) {
+        fit_text_vc(g, FONT_UI, 12, 10, 160, 64, 292, "4–8 位数字", th->txt_sub, 245, ALIGN_CENTER);
+    } else {
+        snprintf(buf, sizeof(buf), "%s %d", gfx_tr_auto(puk ? "PUK 剩余次数" : "剩余次数", tb, sizeof(tb)), left);
+        gfx_lang_raw(1);
+        fit_text_vc(g, FONT_UI, 12, 10, 160, 64, 292, buf, left <= 1 ? th->bad : th->txt_sub, 245, ALIGN_CENTER);
+        gfx_lang_raw(0);
+    }
+    if (perm) {
+        gfx_glass_card(g, 110, 420, 100, 34, 17, 0);
+        fit_text_vc(g, FONT_UI, 13, 11, 160, 437, 90, "知道了", th->txt_main, 255, ALIGN_CENTER);
+        gfx_hit_add(g, 100, 412, 120, 50, ACT_CLOSE_MODAL, 0);
+        return;
+    }
+
+    int n = (int)strlen(nv->sp_buf);
+    int slots = (puk && !nv->sp_stage) ? 8 : (n < 4 ? 4 : (n < 8 ? n + 1 : 8));
+    float x0 = 160.0f - (float)(slots - 1) * 12.0f;
+    for (int i = 0; i < slots; i++) {
+        float cx = x0 + (float)i * 24.0f;
+        if (i < n) gfx_disc(g, cx, 94.0f, 5.5f, th->txt_main, 255);
+        else gfx_ring_arc(g, cx, 94.0f, 6.0f, 1.4f, 0.0f, 360.0f, th->txt_sub, 160);
+    }
+
+    int armed = ms_before(now_ms, nv->sp_arm_until);
+    for (int idx = 0; idx < 12; idx++) {
+        int col = idx % 3, row = idx / 3;
+        int bx = 42 + col * 84, by = 118 + row * 66;
+        if (idx == 11) {
+            gfx_round_rect(g, bx, by, 68, 56, 28, armed ? th->bad : th->accent, waiting ? 110 : 230, RGB(255, 255, 255), 40);
+            fit_text_vc(g, FONT_UI, 14, 11, bx + 34, by + 28, 62, armed ? "确认" : "确定", RGB(255, 255, 255), 255, ALIGN_CENTER);
+            gfx_hit_add(g, bx, by, 68, 56, ACT_SIMPIN_OK, 0);
+            continue;
+        }
+        gfx_glass_card(g, bx, by, 68, 56, 28, 0);
+        if (idx == 9) {
+            gfx_icon_backspace(g, (float)(bx + 34), (float)(by + 28), n > 0 ? th->txt_main : th->txt_sub, n > 0 ? 250 : 195);
+            gfx_hit_add(g, bx, by, 68, 56, ACT_SIMPIN_DEL, 0);
+        } else {
+            int d = (idx == 10) ? 0 : (idx + 1);
+            char ds[4];
+            snprintf(ds, sizeof(ds), "%d", d);
+            gfx_text_vcenter(g, FONT_NUM, 22, bx + 34, by + 28, ds, th->txt_main, 255, ALIGN_CENTER);
+            gfx_hit_add(g, bx, by, 68, 56, ACT_SIMPIN_DIGIT, d);
+        }
+    }
+
+    if (!puk || nv->sp_stage) {
+        fit_text_vc(g, FONT_UI, 13, 11, 46, 396, 180, "开机自动解锁", th->txt_main, 250, ALIGN_LEFT);
+        gfx_ios_switch(g, 236, 384, 42, 24, nv->sp_save);
+        gfx_hit_add(g, 36, 378, 250, 36, ACT_SIMPIN_SAVE, 0);
+    }
+    gfx_glass_card(g, 110, 428, 100, 32, 16, 0);
+    fit_text_vc(g, FONT_UI, 13, 11, 160, 444, 90, "取消", th->txt_sub, 255, ALIGN_CENTER);
+    gfx_hit_add(g, 100, 420, 120, 48, ACT_CLOSE_MODAL, 0);
+}
+
+static void draw_simtrust_modal(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *th)
+{
+    char buf[96], tb[64];
+    gfx_set_offset(g, 0, 0);
+    gfx_reset_clip(g);
+    gfx_fill_rect(g, 0, 0, GFX_W, GFX_H, RGB(4, 6, 12), 220);
+    gfx_hit_clear(g);
+    gfx_hit_add(g, 0, 0, GFX_W, GFX_H, ACT_NONE, 0);
+    gfx_glass_card(g, 20, 120, 280, 228, 22, 1);
+    gfx_icon_badge(g, 140, 136, 40, th->warn, ICON_LOST);
+    fit_text_vc(g, FONT_UI, 17, 13, 160, 198, 256, "检测到新的 SIM 卡", th->txt_main, 255, ALIGN_CENTER);
+    snprintf(buf, sizeof(buf), "%s %s", gfx_tr_auto("SIM 卡尾号", tb, sizeof(tb)), s->sl_ftail);
+    gfx_lang_raw(1);
+    fit_text_vc(g, FONT_UI, 13, 11, 160, 222, 256, buf, th->txt_sub, 250, ALIGN_CENTER);
+    gfx_lang_raw(0);
+    fit_text_vc(g, FONT_UI, 12, 10, 160, 244, 256, "已断开客户端上网", th->bad, 250, ALIGN_CENTER);
+    fit_text_vc(g, FONT_UI, 12, 10, 160, 266, 256, "信任后恢复上网，并关闭丢失模式", th->txt_sub, 245, ALIGN_CENTER);
+    gfx_glass_card(g, 36, 290, 116, 40, 20, 0);
+    fit_text_vc(g, FONT_UI, 14, 11, 94, 310, 104, "暂不", th->txt_sub, 255, ALIGN_CENTER);
+    gfx_hit_add(g, 36, 290, 116, 40, ACT_CLOSE_MODAL, 0);
+    gfx_round_rect(g, 168, 290, 116, 40, 20, th->accent, 235, RGB(255, 255, 255), 40);
+    fit_text_vc(g, FONT_UI, 14, 11, 226, 310, 104, "信任此卡", RGB(255, 255, 255), 255, ALIGN_CENTER);
+    gfx_hit_add(g, 168, 290, 116, 40, ACT_SIM_TRUST, 0);
+}
+
+"""
+
+SIMLOCK_ACTIONS = r"""    case ACT_SIMPIN_OPEN:
+        nv->qr_modal = 3;
+        nv->sp_buf[0] = nv->sp_puk[0] = 0;
+        nv->sp_stage = 0;
+        nv->sp_save = 1;
+        nv->sp_arm_until = 0;
+        break;
+    case ACT_SIMPIN_DIGIT: {
+        size_t l = strlen(nv->sp_buf);
+        size_t max = (s->sl_need == 2 && !nv->sp_stage) ? 8 : 8;
+        if (l < max && !nv->sp_wait) {
+            nv->sp_buf[l] = (char)('0' + param);
+            nv->sp_buf[l + 1] = 0;
+        }
+        nv->sp_arm_until = 0;
+        break;
+    }
+    case ACT_SIMPIN_DEL: {
+        size_t l = strlen(nv->sp_buf);
+        if (l > 0) nv->sp_buf[l - 1] = 0;
+        nv->sp_arm_until = 0;
+        break;
+    }
+    case ACT_SIMPIN_SAVE:
+        nv->sp_save = !nv->sp_save;
+        break;
+    case ACT_SIMPIN_OK: {
+        char cmd[160];
+        size_t l = strlen(nv->sp_buf);
+        int puk = (s->sl_need == 2);
+        if (nv->sp_wait || s->sl_busy || (s->sl_need != 1 && s->sl_need != 2)) break;
+        if (puk && !nv->sp_stage) {
+            if (l != 8) { show_toast(nv, "PUK 码为 8 位数字", now_ms); break; }
+            snprintf(nv->sp_puk, sizeof(nv->sp_puk), "%s", nv->sp_buf);
+            nv->sp_buf[0] = 0;
+            nv->sp_stage = 1;
+            break;
+        }
+        if (l < 4) { show_toast(nv, "PIN 码为 4–8 位数字", now_ms); break; }
+        int last = puk ? (s->sl_puk_retries <= 1) : (s->sl_retries <= 1);
+        if (last && !ms_before(now_ms, nv->sp_arm_until)) {
+            nv->sp_arm_until = ms_deadline(now_ms, 4000);
+            show_toast(nv, "最后 1 次机会，再点一次确认", now_ms);
+            break;
+        }
+        if (puk)
+            snprintf(cmd, sizeof(cmd), "(/usr/sbin/u60-simlock lcd-unblock %s %s %d %d) </dev/null >/dev/null 2>&1 &",
+                     nv->sp_puk, nv->sp_buf, nv->sp_save ? 1 : 0, last);
+        else
+            snprintf(cmd, sizeof(cmd), "(/usr/sbin/u60-simlock lcd-verify %s %d %d) </dev/null >/dev/null 2>&1 &",
+                     nv->sp_buf, nv->sp_save ? 1 : 0, last);
+        if (system(cmd) < 0) {}
+        nv->sp_wait = 1;
+        nv->sp_wait_ts = s->sl_msgts;
+        nv->sp_wait_since = now_ms;
+        nv->sp_arm_until = 0;
+        nv->sp_buf[0] = 0;
+        break;
+    }
+    case ACT_SIM_TRUST:
+        if (system("(/usr/sbin/u60-simlock trust lcd) </dev/null >/dev/null 2>&1 &") < 0) {}
+        nv->qr_modal = 0;
+        show_toast(nv, "已信任此卡，正在恢复上网", now_ms);
+        break;
+"""
+
+SIMLOCK_LOOP = r"""                {   /* SIM lock: result of a PIN / PUK entered on the pad; close the pad once the card is unlocked */
+                    if (nv.sp_wait && ((st.sl_msgts != nv.sp_wait_ts && !st.sl_busy) || (uint32_t)(now - nv.sp_wait_since) > 45000u)) {
+                        nv.sp_wait = 0;
+                        if (!strcmp(st.sl_msg, "ok")) { nv.qr_modal = 0; show_toast(&nv, "SIM 卡已解锁", now); }
+                        else if (!strcmp(st.sl_msg, "wrong")) { show_toast(&nv, nv.sp_stage ? "PUK 码错误" : "PIN 码错误", now); nv.sp_stage = 0; }
+                        else if (!strcmp(st.sl_msg, "blocked")) { show_toast(&nv, "SIM 卡已锁死，请输入 PUK 码", now); nv.sp_stage = 0; }
+                        else show_toast(&nv, "操作失败，请重试", now);
+                        dirty = 1;
+                    }
+                    if (nv.qr_modal == 3 && !nv.sp_wait && st.sl_need == 0) { nv.qr_modal = 0; dirty = 1; }
+                    if (nv.qr_modal == 4 && !st.sl_foreign) { nv.qr_modal = 0; dirty = 1; }
+                }
+"""
+
+
+def patch_simlock():
+    # 18a. files
+    for src, dst, mode in (
+        ("u60-simlock", "usr/sbin/u60-simlock", 0o755),
+        ("u60-simlock.init", "etc/init.d/u60-simlock", 0o755),
+    ):
+        d = OVERLAY / dst
+        d.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(LOST_DIR / src, d)
+        d.chmod(mode)
+    link = OVERLAY / "etc" / "rc.d" / "S98u60-simlock"
+    link.parent.mkdir(parents=True, exist_ok=True)
+    if link.is_symlink() or link.exists():
+        link.unlink()
+    link.symlink_to("../init.d/u60-simlock")
+
+    # 18b. u60-ctl simlock <status|pin|bind|trust|untrust> ...
+    ctl = OVERLAY / "usr" / "bin" / "u60-ctl"
+    s = ctl.read_text(encoding="utf-8")
+    if "cmd == 'simlock'" not in s:
+        s = _sub1(s, "} else if (cmd == 'wifi-chan-probe') {\n",
+                  "} else if (cmd == 'simlock') {\n"
+                  "\t// SIM lock (/usr/sbin/u60-simlock): PIN management and SIM binding\n"
+                  "\tlet sub = ARGV[1] || 'status';\n"
+                  "\tif (index([ 'status', 'pin', 'bind', 'trust', 'untrust' ], sub) < 0) {\n"
+                  "\t\tprint('{\"ok\":false,\"error\":\"bad_args\"}\\n');\n"
+                  "\t\texit(1);\n"
+                  "\t}\n"
+                  "\tlet args = map(slice(ARGV, 1, 8), a => sq(a));\n"
+                  "\tlet out = sh('/usr/sbin/u60-simlock ' + join(' ', args));\n"
+                  "\tprint((out != '' ? out : '{\"ok\":false,\"error\":\"unavailable\"}') + '\\n');\n"
+                  "} else if (cmd == 'wifi-chan-probe') {\n", "u60-ctl wifi-chan-probe (simlock)")
+        ctl.write_text(s, encoding="utf-8")
+
+    # 18c. u60-api (mobile console)
+    api = OVERLAY / "www" / "cgi-bin" / "u60-api"
+    s = api.read_text(encoding="utf-8")
+    if "simlock_status" not in s:
+        s = _sub1(s, "ota_status: 1, lost_status: 1,", "ota_status: 1, lost_status: 1, simlock_status: 1,",
+                  "u60-api read-only list (simlock)")
+        s = _sub1(s, "} else if (action == 'lost_status') {",
+                  "} else if (action == 'simlock_status') {\n"
+                  "\trespond(200, sh_json('/usr/bin/u60-ctl simlock status'));\n"
+                  "} else if (action == 'simlock_pin') {\n"
+                  "\tlet op = match('' + (body.op || ''), /^(enable|disable|change|verify|unblock|forget)$/) ? body.op : '';\n"
+                  "\tlet dig = (v) => match('' + (v ?? ''), /^[0-9]{4,8}$/) ? ('' + v) : '-';\n"
+                  "\trespond(200, sh_json(`/usr/bin/u60-ctl simlock pin ${sq(op)} ${dig(body.a)} ${dig(body.b)} ${body.save ? 1 : 0} ${body.confirm ? 1 : 0}`));\n"
+                  "} else if (action == 'simlock_bind') {\n"
+                  "\trespond(200, sh_json(`/usr/bin/u60-ctl simlock bind ${body.on ? 'on' : 'off'}`));\n"
+                  "} else if (action == 'simlock_trust') {\n"
+                  "\trespond(200, sh_json('/usr/bin/u60-ctl simlock trust web'));\n"
+                  "} else if (action == 'simlock_untrust') {\n"
+                  "\trespond(200, sh_json(`/usr/bin/u60-ctl simlock untrust ${sq(replace('' + (body.iccid || ''), /[^0-9]/g, ''))}`));\n"
+                  "} else if (action == 'lost_status') {", "u60-api actions (simlock)")
+        api.write_text(s, encoding="utf-8")
+
+    # 18d. /u60/ mobile console: card under Lost Device Alerts
+    aj = OVERLAY / "www" / "u60" / "app.js"
+    s = aj.read_text(encoding="utf-8")
+    if "simlock-card" not in s:
+        s = _sub1(s, "'ota_status', 'lost_status',", "'ota_status', 'lost_status', 'simlock_status',", "mobile read-only actions (simlock)")
+        s = _sub1(s, "      <section class=\"card\">\n"
+                     "        <div class=\"row-between\" style=\"margin-bottom:8px;\">\n"
+                     "          <h3 class=\"sec-title\" style=\"margin:0;\">充电保护策略</h3>",
+                  (LOST_DIR / "mobile-simlock.html").read_text(encoding="utf-8") +
+                  "      <section class=\"card\">\n"
+                  "        <div class=\"row-between\" style=\"margin-bottom:8px;\">\n"
+                  "          <h3 class=\"sec-title\" style=\"margin:0;\">充电保护策略</h3>", "mobile sys card (simlock)")
+        s = _sub1(s, "    (function initOta() {\n",
+                  (LOST_DIR / "mobile-simlock.js").read_text(encoding="utf-8") + "    (function initOta() {\n",
+                  "mobile renderSys handlers (simlock)")
+        aj.write_text(s, encoding="utf-8")
+
+    # 18e. LCD
+    ns = ROOT / "native-screen"
+    sh_ = ns / "include" / "state.h"
+    s = sh_.read_text(encoding="utf-8")
+    if "sl_need" not in s:
+        s = _sub1(s, "    char      lost_note[320];        /* owner's contact note (one line, user text) */\n",
+                  "    char      lost_note[320];        /* owner's contact note (one line, user text) */\n" + SIMLOCK_STATE_H.lstrip("\n"),
+                  "state.h simlock fields")
+        sh_.write_text(s, encoding="utf-8")
+    sc = ns / "src" / "state.c"
+    s = sc.read_text(encoding="utf-8")
+    if "u60-simlock-screen" not in s:
+        s = _sub1(s, "    /* lost-device alerts: /tmp/u60-lost-screen (active=, locknote=, note=) */\n",
+                  SIMLOCK_STATE_POLL + "    /* lost-device alerts: /tmp/u60-lost-screen (active=, locknote=, note=) */\n", "state_poll simlock")
+        sc.write_text(s, encoding="utf-8")
+
+    um = ns / "src" / "ui_main.c"
+    s = um.read_text(encoding="utf-8")
+    if "draw_simpin_modal" not in s:
+        s = _sub1(s, "    ACT_LOST_CARD,\n",
+                  "    ACT_LOST_CARD,\n    ACT_SIMPIN_OPEN,\n    ACT_SIMPIN_DIGIT,\n    ACT_SIMPIN_DEL,\n"
+                  "    ACT_SIMPIN_SAVE,\n    ACT_SIMPIN_OK,\n    ACT_SIM_TRUST,\n", "ACT enum (simlock)")
+        s = _sub1(s, "    char     sms_del_arm_ids[96];\n",
+                  "    char     sms_del_arm_ids[96];\n"
+                  "    char     sp_buf[12];        /* SIM PIN pad */\n"
+                  "    char     sp_puk[12];\n"
+                  "    int      sp_stage;          /* PUK flow: 0 = PUK, 1 = new PIN */\n"
+                  "    int      sp_save;\n"
+                  "    int      sp_wait;\n"
+                  "    long     sp_wait_ts;\n"
+                  "    uint32_t sp_wait_since;\n"
+                  "    uint32_t sp_arm_until;\n", "ui_nav_t simlock")
+        # a card waiting for its PIN / PUK keeps the lock screen on so the pill can be seen
+        s = _sub1(s, "#define COVER_ON(st) ((st)->cover_enabled || (st)->lost_active)\n",
+                  "#define COVER_ON(st) ((st)->cover_enabled || (st)->lost_active || (st)->sl_need == 1 || (st)->sl_need == 2)\n",
+                  "cover macro (simlock)")
+        s = _sub1(s, "static int g_lost_pin_fails = 0;\n", SIMLOCK_UI + "static int g_lost_pin_fails = 0;\n", "simlock ui helpers")
+        # draw helpers come before draw_cover_screen: move the pill call after them
+        s = _sub1(s, "    if (s->lost_note[0] && (s->lost_active || s->lost_locknote)) draw_lost_pill(g, s, th);\n",
+                  "    if (s->sl_need == 1 || s->sl_need == 2) draw_sim_pill(g, s, th);\n"
+                  "    else if (s->lost_note[0] && (s->lost_active || s->lost_locknote)) draw_lost_pill(g, s, th);\n", "cover pill (simlock)")
+        s = _sub1(s, "    if (nv->qr_modal == 2) draw_lost_modal(g, s, th);\n",
+                  "    if (nv->qr_modal == 3) draw_simpin_modal(g, s, nv, now_ms, th);\n"
+                  "    else if (nv->qr_modal == 4) draw_simtrust_modal(g, s, th);\n"
+                  "    else if (nv->qr_modal == 2) draw_lost_modal(g, s, th);\n", "render_frame modal (simlock)")
+        s = _sub1(s, "    case ACT_LOST_CARD:\n", SIMLOCK_ACTIONS + "    case ACT_LOST_CARD:\n", "actions (simlock)")
+        # the owner unlocks the screen with the PIN: offer to trust an unknown card
+        s = _sub1(s, "                    g_lost_pin_fails = 0;\n                    nv->locked = 0;\n",
+                  "                    g_lost_pin_fails = 0;\n                    nv->locked = 0;\n"
+                  "                    if (s->sl_foreign) nv->qr_modal = 4;\n", "pin ok (simlock)")
+        s = _sub1(s, "                    prev_lost = st.lost_active;\n                }\n",
+                  "                    prev_lost = st.lost_active;\n                }\n" + SIMLOCK_LOOP, "main loop (simlock)")
+        um.write_text(s, encoding="utf-8")
+
+    if shutil.which("gcc"):
+        inc_ft = ["/usr/include/freetype2"] if Path("/usr/include/freetype2").is_dir() else []
+        for src in [ns / "src" / "ui_main.c", ns / "src" / "state.c"]:
+            subprocess.run(["gcc", "-std=c11", "-fsyntax-only", "-Wall", "-Wextra", "-Wno-unused-parameter", "-D_GNU_SOURCE",
+                            f"-I{ns / 'include'}", *[f"-I{p}" for p in inc_ft], str(src)], check=True)
+    print("[OK] SIM lock: u60-simlock service, PIN / PUK pad, SIM binding, web UIs")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -5027,5 +5416,6 @@ if __name__ == "__main__":
     patch_liquid_glass()
     patch_upstream_i18n_fixes()
     patch_lost()
+    patch_simlock()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")

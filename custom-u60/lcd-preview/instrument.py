@@ -114,6 +114,18 @@ u=u.replace(old,"""        if (getenv("U60_X_SHSWIPE")) { nv.shade_swipe_idx = 0
         if (getenv("U60_X_PWR")) { nv.pwr_sheet = 1; int k = atoi(getenv("U60_X_PWR"));
             if (k > 1) { static const int a[3] = { ACT_PWR_REBOOT, ACT_PWR_STOCK, ACT_PWR_OFF }; nv.pwr_arm_act = a[(k - 2) % 3]; nv.pwr_arm_until = mono_ms() + 100000; } }
         if (getenv("U60_X_QR")) nv.qr_modal = atoi(getenv("U60_X_QR"));
+        if (getenv("U60_X_SIM")) {   /* SIM lock: 1 PIN pad, 2 last try armed, 3 PUK, 4 PUK new PIN, 5 blocked for good, 6 trust prompt, 7/8 lock-screen pill */
+            int k = atoi(getenv("U60_X_SIM"));
+            st.sl_need = (k == 3 || k == 4 || k == 8) ? 2 : (k == 5 ? 3 : (k == 6 ? 0 : 1));
+            st.sl_retries = (k == 2) ? 1 : 3; st.sl_puk_retries = 10;
+            if (k == 6) { st.sl_foreign = 1; snprintf(st.sl_ftail, sizeof(st.sl_ftail), "554433"); }
+            nv.qr_modal = (k == 6) ? 4 : ((k >= 7) ? 0 : 3);
+            nv.sp_save = 1;
+            snprintf(nv.sp_buf, sizeof(nv.sp_buf), "%s", k == 3 ? "123456" : "12");
+            if (k == 4) { nv.sp_stage = 1; snprintf(nv.sp_buf, sizeof(nv.sp_buf), "%s", "24680"); }
+            if (k == 2) nv.sp_arm_until = mono_ms() + 100000;
+            if (k >= 7) { nv.in_cover = 1; nv.locked = 0; }
+        }
         if (getenv("U60_X_LOST")) {   /* 1 = note on the lock screen, 2 = lost mode, 3 = lost mode without a note */
             int k = atoi(getenv("U60_X_LOST"));
             st.lost_locknote = 1; st.lost_active = (k >= 2);
@@ -131,7 +143,9 @@ u=open(d+'/src/ui_main.c',encoding='utf-8').read()
 old="                draw_pull_shade(g, nv, s, now_ms, th);\n"
 assert u.count(old)==1
 u=u.replace(old,"                { extern FILE *g_tlog; if (g_tlog) fprintf(g_tlog, \"M\\n\"); }\n"+old)
-old="    if (nv->qr_modal == 2) draw_lost_modal(g, s, th);\n" if "draw_lost_modal(g, s, th);" in u else "    if (nv->qr_modal) draw_qr_modal(g, s, nv, th);\n"
+old=next(a for a in ("    if (nv->qr_modal == 3) draw_simpin_modal(g, s, nv, now_ms, th);\n",
+                     "    if (nv->qr_modal == 2) draw_lost_modal(g, s, th);\n",
+                     "    if (nv->qr_modal) draw_qr_modal(g, s, nv, th);\n") if a in u)
 assert u.count(old)==1
 u=u.replace(old,"    { extern FILE *g_tlog; if (g_tlog && (nv->qr_modal || nv->pwr_sheet || nv->apn_kb_open)) fprintf(g_tlog, \"M\\n\"); }\n"+old)
 old="    if (nv->toast[0] && ms_before(now_ms, nv->toast_until)) {\n        int tw"

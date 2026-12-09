@@ -7,8 +7,8 @@
 //   - SMS commands from trusted numbers: #U60LOST / #U60FOUND / #U60WHERE <password>
 // Location is the serving cell (MCC/MNC/TAC/Cell ID); the device has no usable GNSS.
 //
-// Usage: u60-lost status | set <json> | mode on|off [web|sms|lcd] | report | flush
-//        | screen | boot | tick | sms-scan [force] | event unlock|pin_fail
+// Usage: u60-lost status | set <json> | mode on|off [web|sms|lcd|simlock] | report | flush
+//        | screen | boot | tick | sms-scan [force] | event unlock|pin_fail | note <title> <body>
 
 import * as fs from 'fs';
 
@@ -228,7 +228,8 @@ function check_battery(cfg, st, s) {
 
 // ---------------------------------------------------------------- mode
 function set_mode(cfg, st, on, by) {
-	let src = { web: L('网页', 'web UI'), sms: L('短信指令', 'SMS command'), lcd: L('小屏', 'screen') }[by] || by;
+	let src = { web: L('网页', 'web UI'), sms: L('短信指令', 'SMS command'), lcd: L('小屏', 'screen'),
+	            simlock: L('机卡绑定：插入了陌生 SIM 卡', 'SIM lock: unknown SIM card') }[by] || by;
 	if (on && !st.active) {
 		st.active = true;
 		st.since = time();
@@ -361,7 +362,7 @@ function merge_set(cfg, st, p) {
 
 // ---------------------------------------------------------------- main
 let cmd = ARGV[0] || 'status';
-const MUTATING = { set: 1, mode: 1, report: 1, flush: 1, boot: 1, tick: 1, 'sms-scan': 1, event: 1 };
+const MUTATING = { set: 1, mode: 1, report: 1, flush: 1, boot: 1, tick: 1, 'sms-scan': 1, event: 1, note: 1 };
 
 // every command that writes state runs under one lock (the service, the web UIs, the LCD and SMS)
 if (MUTATING[cmd] && !getenv('U60_LOST_LOCKED')) {
@@ -445,6 +446,7 @@ if (cmd == 'status') {
 	jwrite(ST_FILE, st);
 	print('{"ok":true}\n');
 } else if (cmd == 'tick') {
+	let before = sprintf('%J', st);
 	let s = snapshot();
 	check_sim(cfg, st, s);
 	check_battery(cfg, st, s);
@@ -455,10 +457,18 @@ if (cmd == 'status') {
 		sms_scan(cfg, st, false);
 	}
 	if (length(st.pending)) flush(st);
-	jwrite(ST_FILE, st);
+	if (sprintf('%J', st) != before) jwrite(ST_FILE, st);   // /data is flash: write only on change
 	print('{"ok":true}\n');
 } else if (cmd == 'sms-scan') {
 	if (sms_scan(cfg, st, ARGV[1] == 'force')) jwrite(ST_FILE, st);
+	print('{"ok":true}\n');
+} else if (cmd == 'note') {
+	// one-off alert from another service (u60-simlock), queued like every other alert
+	if (ARGV[1]) {
+		enqueue(st, ARGV[1], ARGV[2] || '');
+		flush(st);
+		jwrite(ST_FILE, st);
+	}
 	print('{"ok":true}\n');
 } else if (cmd == 'event') {
 	// from the screen while lost mode is on: someone unlocked it, or kept typing a wrong PIN
