@@ -2762,6 +2762,17 @@ LCD_EN_OVERRIDES = {
     "暂不": "Not now",
     "知道了": "Got it",
     "需先解锁": "Locked",
+    # Better-Speedtest page (upstream 3e7a65a): short labels, LCD only
+    "上传": "Upload",
+    "下载": "Download",
+    "延迟": "Ping",
+    "抖动": "Jitter",
+    "上下行": "Both",
+    "仅上传": "Up only",
+    "仅下载": "Down only",
+    "全球网测": "Global",
+    "多源 CDN": "Multi-CDN",
+    "自动择优": "Auto",
     "应用": "Apps",                                  # Apps page / shade tile, not the verb
     "语音留言": "Voicemail",
     "条未读留言": "unread VM",
