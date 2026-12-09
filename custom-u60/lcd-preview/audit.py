@@ -23,6 +23,14 @@ PAGES += [(p, 0, {"U60_X_HST": "1"}) for p in (0, 1, 2)]
 # online update states: Settings card + System Update page
 for v in ("1", "2", "3", "4"):
     PAGES += [(26, 0, {"U60_X_OTA": v}), (33, 0, {"U60_X_OTA": v}), (33, 380, {"U60_X_OTA": v})]
+# transient states: lock-screen card swipe cues, shade row swipe, modals, armed buttons, PIN pad
+PAGES += [(-1, 0, {"U60_X_DX": "-60"}), (-1, 0, {"U60_X_DX": "60"}), (-2, 0, {"U60_X_SHSWIPE": "1"})]
+PAGES += [(0, 0, {"U60_X_PWR": str(k)}) for k in range(1, 5)] + [(12, 0, {"U60_X_QR": "1"})]
+PAGES += [(-5, 0, {"U60_X_PIN": str(k)}) for k in range(1, 4)]
+# every literal toast message
+_src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../native-screen/src/ui_main.c"), encoding="utf-8").read()
+TOASTS = sorted(set(re.findall(r'show_toast\(nv, "([^"%]+)"', _src)))
+PAGES += [(0, 0, {"U60_X_TOAST": t}) for t in TOASTS]
 # Chinese that is allowed to stay on an English screen (language names, the bilingual title)
 EN_KEEP = {"简体中文", "繁體中文", "语言 / Language"}
 CJK = re.compile(r"[\u3400-\u9fff]")
@@ -34,7 +42,9 @@ def parse(path):
     T, R, C = [], [], []
     for ln in open(path, encoding="utf-8", errors="replace"):
         k = ln[0]
-        if k == "T":
+        if k == "M":            # an overlay starts: what is underneath does not count
+            T, R, C = [], [], []
+        elif k == "T":
             a, txt = ln[2:].rstrip("\n").split("|", 1)
             v = list(map(int, a.split()))
             T.append((v[0], v[1], v[2], v[3], txt, v[5] if len(v) > 5 else 0))
@@ -53,7 +63,8 @@ seen, report, shots = set(), {}, []
 for pg in PAGES:
     p, sc = pg[0], pg[1]
     xenv = pg[2] if len(pg) > 2 else {}
-    tag = "".join("_" + k.replace("U60_", "").replace("X_", "").replace("COVER_STYLE", "cs").lower() + v
+    tag = "".join("_" + k.replace("U60_", "").replace("X_", "").replace("COVER_STYLE", "cs").lower()
+                  + (hashlib.md5(v.encode()).hexdigest()[:6] if k == "U60_X_TOAST" else v)
                   for k, v in xenv.items())
     name = f"p{p}_s{sc}" + tag
     bmp, log = f"{OUT}/{name}.bmp", f"{OUT}/{name}.log"
@@ -92,9 +103,12 @@ for pg in PAGES:
         for c in C:
             if ov((x0, y0, x1, y1), c, 0):
                 issues.append(f"on-chevron   [{txt}] x={x0}..{x1}")
-    if p == -2:   # the pull-down shade is drawn over the page behind it
-        issues = [i for i in issues if not i.startswith('overflow')]
-    else:
+    if "U60_X_DX" in xenv or "U60_X_SHSWIPE" in xenv:   # the swiped card slides off-screen on purpose
+        def _cue(i):   # keep findings for the small swipe cue only (box narrower than 100 px)
+            m = re.search(r"box=(\d+)\.\.(\d+)", i)
+            return i.startswith("overflow") and m and int(m.group(2)) - int(m.group(1)) < 100
+        issues = [i for i in issues if not i.startswith(("off-screen", "overflow")) or _cue(i)]
+    if p != -2:   # shade rows are spaced by design; overlap check is for pages and overlays
         for i in range(len(T)):
             for j in range(i + 1, len(T)):
                 a, b = T[i], T[j]
