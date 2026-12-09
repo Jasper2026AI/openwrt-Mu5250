@@ -5022,7 +5022,10 @@ def patch_lost():
 
     if shutil.which("gcc"):
         inc_ft = ["/usr/include/freetype2"] if Path("/usr/include/freetype2").is_dir() else []
-        for src in [ns / "src" / "ui_main.c", ns / "src" / "state.c", ns / "src" / "gfx.c"]:
+        srcs = [ns / "src" / "ui_main.c", ns / "src" / "state.c"]
+        if inc_ft:   # gfx.c needs the FreeType headers, which the build runner does not have at this step
+            srcs.append(ns / "src" / "gfx.c")
+        for src in srcs:
             subprocess.run(["gcc", "-std=c11", "-fsyntax-only", "-Wall", "-Wextra", "-Wno-unused-parameter", "-D_GNU_SOURCE",
                             f"-I{ns / 'include'}", *[f"-I{p}" for p in inc_ft], str(src)], check=True)
     print("[OK] Lost-device alerts: u60-lost service, LCD lock screen, LuCI page, /u60/ card")
