@@ -165,6 +165,8 @@ def install_liquid_theme():
     if luci_cfg.is_file():
         s = luci_cfg.read_text(encoding="utf-8")
         s = re.sub(r"option mediaurlbase '[^']*'", "option mediaurlbase '/luci-static/liquid'", s)
+        # LuCI opens in English (the LCD and /u60/ keep their own language switches)
+        s = re.sub(r"option lang '[^']*'", "option lang 'en'", s)
         if "option Liquid" not in s:
             s = re.sub(r"(config internal themes\s*)", r"\1\toption Liquid '/luci-static/liquid'\n", s, count=1)
         luci_cfg.write_text(s, encoding="utf-8")
