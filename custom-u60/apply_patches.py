@@ -26,7 +26,7 @@ Applies:
      lost mode with location reports, SMS commands (LCD / LuCI / mobile)
  18. SIM lock: SIM PIN (enable / change / unlock at boot / PUK) and SIM binding
  19. LCD PIN pads: rounded backspace glyph
- 20. Wi-Fi: 5 GHz HT40 secondary-channel flag (channels 40/48/.../153/161 fell back to 20 MHz)
+ 20. (retired: the 5 GHz HT40 flag fix is upstream since 8e6c7b1)
  21. Lock screen: no deleting notifications while the screen PIN is on
  22. DHCP: dhcp.lan.force=1 so Wi-Fi clients get an address right after boot
 """
@@ -5512,24 +5512,6 @@ def patch_keypad_glyph():
 
 
 # ---------------------------------------------------------------------------
-# 20. Wi-Fi: 5 GHz HT40 secondary-channel flag. (The country code part of this section is gone:
-#     upstream 5a89e41 passes country_code to wlan.ko and syncs it at runtime itself.)
-# ---------------------------------------------------------------------------
-def patch_wifi_ht40():
-    # hostapd reads [HT40-] first and [HT40+] last, so listing both always meant "+1". On the
-    # "minus" channels (40, 48, ..., 153, 161) that pair is invalid and hostapd drops to 20 MHz,
-    # taking VHT/HE/EHT 80/160 with it. Give only the right flag.
-    wm = OVERLAY / "usr" / "sbin" / "u60-wifi-mgr"
-    s = wm.read_text(encoding="utf-8")
-    bad = "push(lines, plus ? 'ht_capab=[HT40+][HT40-][SHORT-GI-20][SHORT-GI-40]' : 'ht_capab=[HT40-][HT40+][SHORT-GI-20][SHORT-GI-40]');"
-    if bad in s:
-        s = _sub1(s, bad, "push(lines, plus ? 'ht_capab=[HT40+][SHORT-GI-20][SHORT-GI-40]' : 'ht_capab=[HT40-][SHORT-GI-20][SHORT-GI-40]');",
-                  "u60-wifi-mgr 5 GHz ht_capab")
-        wm.write_text(s, encoding="utf-8")
-        print("[OK] Wi-Fi: 5 GHz HT40 secondary channel flag")
-
-
-# ---------------------------------------------------------------------------
 # 21. Lock screen: with the screen PIN on (or lost mode), a notification cannot be deleted
 #     from the lock screen; the swipe shows a grey "locked" cue and asks to unlock first.
 # ---------------------------------------------------------------------------
@@ -5609,7 +5591,6 @@ if __name__ == "__main__":
     patch_lost()
     patch_simlock()
     patch_keypad_glyph()
-    patch_wifi_ht40()
     patch_cover_locked_delete()
     patch_dhcp_force()
     patch_installer()
