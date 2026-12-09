@@ -125,6 +125,25 @@ if [ "$BINS_ONLY" = "0" ]; then
     cp -f "$REPO_ROOT/configs/u60-b31-stage5.config" .config
     make defconfig
 
+    # CI: host tools + cross toolchain restored from the Actions cache (see .github/workflows/build.yml)
+    if [ -n "${U60_TC_CACHE:-}" ] && [ -d "$U60_TC_CACHE/staging_dir" ]; then
+        echo "==> Reusing cached host tools and toolchain from $U60_TC_CACHE"
+        for d in "$U60_TC_CACHE"/staging_dir/* "$U60_TC_CACHE"/build_dir/*; do
+            [ -e "$d" ] || continue
+            rel="${d#"$U60_TC_CACHE"/}"
+            mkdir -p "$(dirname "$rel")"
+            rm -rf "$rel"
+            mv "$d" "$rel"
+        done
+        # the fresh checkout is newer than the cached stamps, and AUTOREBUILD would rebuild every
+        # tool: touch the stamps in build order (prepared/configured < built < installed)
+        find build_dir/host* build_dir/toolchain-* -maxdepth 2 \( -name '.prepared*' -o -name '.configured*' \) -exec touch {} + 2>/dev/null || :
+        sleep 1
+        find build_dir/host* build_dir/toolchain-* -maxdepth 2 -name '.built*' -exec touch {} + 2>/dev/null || :
+        sleep 1
+        find staging_dir/host* staging_dir/toolchain-* -path '*/stamp/*' -exec touch {} + 2>/dev/null || :
+    fi
+
     echo "==> Compiling OpenWrt toolchain, target packages & rootfs (-j$JOBS)..."
     make download -j"$JOBS" || make download -j1 V=s
     make -j"$JOBS"
