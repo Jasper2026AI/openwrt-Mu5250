@@ -4799,16 +4799,17 @@ static void draw_lost_modal(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_
                 s->lost_active ? RGB(255, 228, 228) : th->txt_main, 255, ALIGN_CENTER);
     fit_text_vc(g, FONT_UI, 12, 10, 160, 95, 260, s->lost_active ? "设备已开启丢失模式并定位上报" : "拾到此设备？请联系机主",
                 th->txt_sub, 245, ALIGN_CENTER);
+    /* QR first, the owner's note under it (centred in the space above the footer) */
     int n = s->lost_note[0] ? lost_wrap(s->lost_note, FONT_UI, 14, 256, lines, 3) : 0;
+    if (s->lost_note[0]) {
+        gfx_round_rect(g, 70, 112, 180, 180, 14, RGB(255, 255, 255), 255, 0, 0);
+        gfx_qr(g, 78, 120, 164, s->lost_note);
+    }
+    int ny = 352 - (n - 1) * 11;          /* block of n lines centred on y = 352 (QR ends at 292, footer at 418) */
     gfx_lang_raw(1);
     for (int i = 0; i < n; i++)
-        gfx_text_vcenter(g, FONT_UI, 14, 160, 124 + i * 22, lines[i], th->txt_main, 255, ALIGN_CENTER);
+        gfx_text_vcenter(g, FONT_UI, 14, 160, ny + i * 22, lines[i], th->txt_main, 255, ALIGN_CENTER);
     gfx_lang_raw(0);
-    if (s->lost_note[0]) {
-        int qy = 124 + (n ? n : 1) * 22 - 4;
-        gfx_round_rect(g, 70, qy, 180, 180, 14, RGB(255, 255, 255), 255, 0, 0);
-        gfx_qr(g, 78, qy + 8, 164, s->lost_note);
-    }
     fit_text_vc(g, FONT_UI, 12, 10, 160, 418, 260,
                 s->lost_note[0] ? "使用手机相机扫码 · 点击空白处关闭" : "点击空白处关闭", th->txt_sub, 240, ALIGN_CENTER);
     gfx_hit_clear(g);
