@@ -25,6 +25,8 @@ Applies:
  17. Lost-device alerts: lock-screen Lost & Found note, SIM / power-on / battery alerts,
      lost mode with location reports, SMS commands (LCD / LuCI / mobile)
  18. SIM lock: SIM PIN (enable / change / unlock at boot / PUK) and SIM binding
+ 19. LCD PIN pads: rounded backspace glyph
+ 20. Wi-Fi country code applied through the wlan.ko module parameter at boot
 """
 import os
 import re
@@ -5412,6 +5414,115 @@ def patch_simlock():
     print("[OK] SIM lock: u60-simlock service, PIN / PUK pad, SIM binding, web UIs")
 
 
+# ---------------------------------------------------------------------------
+# 19. LCD PIN pads: a rounded backspace glyph (rounded tag outline + soft x)
+# ---------------------------------------------------------------------------
+BACKSPACE_C = r"""static float bs_seg_dist(float px, float py, float ax, float ay, float bx, float by)
+{
+    float vx = bx - ax, vy = by - ay, wx = px - ax, wy = py - ay;
+    float l2 = vx * vx + vy * vy;
+    float t = l2 > 0.0f ? (wx * vx + wy * vy) / l2 : 0.0f;
+    if (t < 0.0f) t = 0.0f;
+    if (t > 1.0f) t = 1.0f;
+    float dx = wx - t * vx, dy = wy - t * vy;
+    return sqrtf(dx * dx + dy * dy);
+}
+
+void gfx_icon_backspace(gfx_ctx_t *g, float cx, float cy, gfx_col_t col, int alpha)
+{
+    /* Rounded backspace tag: every corner filleted with a quadratic curve, drawn as one
+     * anti-aliased stroke (distance to the outline per pixel, so joins never double up),
+     * plus an x with round ends. */
+    const float vx[5] = { cx - 10.5f, cx - 4.2f, cx + 10.5f, cx + 10.5f, cx - 4.2f };
+    const float vy[5] = { cy,         cy - 7.0f, cy - 7.0f,  cy + 7.0f,  cy + 7.0f };
+    const float rr[5] = { 2.8f, 2.6f, 3.6f, 3.6f, 2.6f };
+    float lx[64], ly[64];
+    int n = 0;
+    for (int i = 0; i < 5; i++) {
+        int a = (i + 4) % 5, b = (i + 1) % 5;
+        float ax = vx[a] - vx[i], ay = vy[a] - vy[i], bx = vx[b] - vx[i], by = vy[b] - vy[i];
+        float la = sqrtf(ax * ax + ay * ay), lb = sqrtf(bx * bx + by * by);
+        float sx = vx[i] + ax / la * rr[i], sy = vy[i] + ay / la * rr[i];
+        float ex = vx[i] + bx / lb * rr[i], ey = vy[i] + by / lb * rr[i];
+        for (int k = 0; k <= 6; k++) {
+            float t = (float)k / 6.0f, u = 1.0f - t;
+            lx[n] = u * u * sx + 2.0f * u * t * vx[i] + t * t * ex;
+            ly[n] = u * u * sy + 2.0f * u * t * vy[i] + t * t * ey;
+            n++;
+        }
+    }
+    const float half = 0.82f;            /* outline half width */
+    const float xc = cx + 3.0f, d = 2.9f, xhalf = 0.9f;
+    int x0 = (int)floorf(cx - 13.0f) + g->ox, x1 = (int)ceilf(cx + 13.0f) + g->ox;
+    int y0 = (int)floorf(cy - 10.0f) + g->oy, y1 = (int)ceilf(cy + 10.0f) + g->oy;
+    for (int py = y0; py <= y1; py++) {
+        if (py < g->clip_y0 || py >= g->clip_y1) continue;
+        for (int px = x0; px <= x1; px++) {
+            if (px < g->clip_x0 || px >= g->clip_x1) continue;
+            float fx = (float)(px - g->ox) + 0.5f, fy = (float)(py - g->oy) + 0.5f;
+            float dm = 99.0f;
+            for (int k = 0; k < n; k++) {
+                float dd = bs_seg_dist(fx, fy, lx[k], ly[k], lx[(k + 1) % n], ly[(k + 1) % n]);
+                if (dd < dm) dm = dd;
+            }
+            float cov = half + 0.5f - dm;
+            float d1 = bs_seg_dist(fx, fy, xc - d, cy - d, xc + d, cy + d);
+            float d2 = bs_seg_dist(fx, fy, xc + d, cy - d, xc - d, cy + d);
+            float cx2 = xhalf + 0.5f - (d1 < d2 ? d1 : d2);
+            if (cx2 > cov) cov = cx2;
+            if (cov <= 0.0f) continue;
+            if (cov > 1.0f) cov = 1.0f;
+            blend_px(g, px, py, col, (int)((float)alpha * cov));
+        }
+    }
+}
+"""
+
+
+def patch_keypad_glyph():
+    gf = ROOT / "native-screen" / "src" / "gfx.c"
+    s = gf.read_text(encoding="utf-8")
+    if "Rounded backspace tag" in s:
+        return
+    i = s.index("void gfx_icon_backspace(gfx_ctx_t *g, float cx, float cy, gfx_col_t col, int alpha)\n{")
+    j = s.index("\n}\n", i) + 3
+    s = s[:i] + BACKSPACE_C + s[j:]
+    gf.write_text(s, encoding="utf-8")
+    print("[OK] LCD PIN pads: rounded backspace glyph")
+
+
+# ---------------------------------------------------------------------------
+# 20. Wi-Fi country code: the WCN7851 driver (qcacld) registers a self-managed regdomain and
+#     ignores "iw reg set"; it takes the country only as the wlan.ko module parameter
+#     country_code at load time. launch-custom.sh passes u60_wifi.global.country_code
+#     (falling back to a plain insmod if that fails); the LuCI Wi-Fi page says when the
+#     selected code needs a reboot.
+# ---------------------------------------------------------------------------
+def patch_wifi_country():
+    lc = ROOT / "boot-takeover" / "launch-custom.sh"
+    s = lc.read_text(encoding="utf-8")
+    if "country_code=" not in s:
+        s = _sub1(s, '\tklog "Loading signed vendor Wi-Fi 7 driver $_wlan_ko"\n'
+                     '\t[ -n "$_wlan_ko" ] && insmod "$_wlan_ko" || klog "Warning: insmod wlan.ko returned $?"\n',
+                  '\tklog "Loading signed vendor Wi-Fi 7 driver $_wlan_ko"\n'
+                  '\t# the driver keeps its own regdomain: the country has to be given when it loads\n'
+                  '\t_cc="$(sed -n "s/^[[:space:]]*option country_code \'\\([A-Z][A-Z]\\)\'.*/\\1/p" "$ROOTFS/etc/config/u60_wifi" 2>/dev/null | head -n 1)"\n'
+                  '\t[ "$_cc" = "CN" ] && _cc=US\n'
+                  '\tif [ -n "$_wlan_ko" ] && [ -n "$_cc" ] && insmod "$_wlan_ko" country_code="$_cc"; then\n'
+                  '\t\tklog "Wi-Fi regulatory country $_cc"\n'
+                  '\telse\n'
+                  '\t\t[ -n "$_wlan_ko" ] && insmod "$_wlan_ko" || klog "Warning: insmod wlan.ko returned $?"\n'
+                  '\tfi\n', "launch-custom insmod wlan.ko")
+        lc.write_text(s, encoding="utf-8")
+    wj = OVERLAY / "www" / "luci-static" / "resources" / "view" / "u60" / "wifi.js"
+    s = wj.read_text(encoding="utf-8")
+    old = "'无线电法规国家/地区代码 (Country Code · 当前生效: ' + (wf.live_reg_country || wf.country_code || 'US') + ')'"
+    if s.count(old) == 2:
+        s = s.replace(old, old + " + ((wf.live_reg_country && wf.country_code && wf.live_reg_country !== wf.country_code) ? ' · 重启设备后生效' : '')")
+        wj.write_text(s, encoding="utf-8")
+    print("[OK] Wi-Fi country code passed to wlan.ko at boot")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -5430,5 +5541,7 @@ if __name__ == "__main__":
     patch_upstream_i18n_fixes()
     patch_lost()
     patch_simlock()
+    patch_keypad_glyph()
+    patch_wifi_country()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
