@@ -25,6 +25,7 @@ for v in ("1", "2", "3", "4"):
     PAGES += [(26, 0, {"U60_X_OTA": v}), (33, 0, {"U60_X_OTA": v}), (33, 380, {"U60_X_OTA": v})]
 # transient states: lock-screen card swipe cues, shade row swipe, modals, armed buttons, PIN pad
 PAGES += [(-1, 0, {"U60_X_DX": "-60"}), (-1, 0, {"U60_X_DX": "60"}), (-2, 0, {"U60_X_SHSWIPE": "1"})]
+PAGES += [(-1, 0, {"U60_X_DX": "-90", "U60_X_LOCK": "1"}), (0, 0, {"U60_X_TOAST": "请先解锁再删除通知"})]
 PAGES += [(0, 0, {"U60_X_PWR": str(k)}) for k in range(1, 5)] + [(12, 0, {"U60_X_QR": "1"})]
 PAGES += [(-5, 0, {"U60_X_PIN": str(k)}) for k in range(1, 4)]
 # lost-device alerts: Lost & Found pill, lost card, full-screen card with QR, PIN pad, every lock-screen style
