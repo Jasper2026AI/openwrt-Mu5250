@@ -110,6 +110,7 @@ u=open(d+'/src/ui_main.c',encoding='utf-8').read()
 old="        render_frame(&g, &nv, &st, 0, mono_ms());\n"
 assert old in u
 u=u.replace(old,"""        if (getenv("U60_X_THEME")) st.theme_idx = atoi(getenv("U60_X_THEME"));
+        if (getenv("U60_X_LOCK")) st.lock_enabled = 1;
         if (getenv("U60_X_SHSWIPE")) { nv.shade_swipe_idx = 0; nv.shade_notif_dx = -90; }
         if (getenv("U60_X_TOAST")) { snprintf(nv.toast, sizeof(nv.toast), "%s", getenv("U60_X_TOAST")); nv.toast_until = mono_ms() + 100000; }
         if (getenv("U60_X_PWR")) { nv.pwr_sheet = 1; int k = atoi(getenv("U60_X_PWR"));

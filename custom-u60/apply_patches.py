@@ -27,6 +27,7 @@ Applies:
  18. SIM lock: SIM PIN (enable / change / unlock at boot / PUK) and SIM binding
  19. LCD PIN pads: rounded backspace glyph
  20. Wi-Fi: 5 GHz HT40 secondary-channel flag (channels 40/48/.../153/161 fell back to 20 MHz)
+ 21. Lock screen: no deleting notifications while the screen PIN is on
 """
 import os
 import re
@@ -2759,6 +2760,7 @@ LCD_EN_OVERRIDES = {
     "确认": "Confirm",
     "暂不": "Not now",
     "知道了": "Got it",
+    "需先解锁": "Locked",
     "应用": "Apps",                                  # Apps page / shade tile, not the verb
     "语音留言": "Voicemail",
     "条未读留言": "unread VM",
@@ -5515,6 +5517,35 @@ def patch_wifi_ht40():
         print("[OK] Wi-Fi: 5 GHz HT40 secondary channel flag")
 
 
+# ---------------------------------------------------------------------------
+# 21. Lock screen: with the screen PIN on (or lost mode), a notification cannot be deleted
+#     from the lock screen; the swipe shows a grey "locked" cue and asks to unlock first.
+# ---------------------------------------------------------------------------
+def patch_cover_locked_delete():
+    um = ROOT / "native-screen" / "src" / "ui_main.c"
+    s = um.read_text(encoding="utf-8")
+    if "请先解锁再删除通知" in s:
+        return
+    s = _sub1(s, "    if (dx < -34) {\n        /* Swipe LEFT -> Delete current notification */\n",
+              "    if (dx < -34 && LOCK_ON(s)) {\n"
+              "        /* screen PIN on: the lock screen must not change the inbox */\n"
+              "        show_toast(nv, \"请先解锁再删除通知\", now_ms);\n"
+              "    } else if (dx < -34) {\n        /* Swipe LEFT -> Delete current notification */\n",
+              "cover swipe delete (locked)")
+    s = _sub1(s, "        if (card_dx < -22) {\n"
+                 "            gfx_round_rect(g, 232, 316, 74, 42, 12, th->bad, 215, RGB(255, 255, 255), 40);\n"
+                 "            gfx_text_vcenter(g, FONT_UI, 11, 269, 337, \"松手删除\", RGB(255, 255, 255), 255, ALIGN_CENTER);\n",
+              "        if (card_dx < -22 && LOCK_ON(s)) {\n"
+              "            gfx_round_rect(g, 232, 316, 74, 42, 12, RGB(100, 116, 139), 215, RGB(255, 255, 255), 40);\n"
+              "            gfx_text_vcenter(g, FONT_UI, 11, 269, 337, \"需先解锁\", RGB(255, 255, 255), 255, ALIGN_CENTER);\n"
+              "        } else if (card_dx < -22) {\n"
+              "            gfx_round_rect(g, 232, 316, 74, 42, 12, th->bad, 215, RGB(255, 255, 255), 40);\n"
+              "            gfx_text_vcenter(g, FONT_UI, 11, 269, 337, \"松手删除\", RGB(255, 255, 255), 255, ALIGN_CENTER);\n",
+              "cover delete cue (locked)")
+    um.write_text(s, encoding="utf-8")
+    print("[OK] Lock screen: notifications cannot be deleted while the screen PIN is on")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -5535,5 +5566,6 @@ if __name__ == "__main__":
     patch_simlock()
     patch_keypad_glyph()
     patch_wifi_ht40()
+    patch_cover_locked_delete()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
