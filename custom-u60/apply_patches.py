@@ -1775,15 +1775,27 @@ def _build_lcd_i18n_c() -> str:
         (" 秒", "s"),
         ("M月D日 HH:MM", "M/D HH:MM"),
         ("2048 · 贪吃蛇 · 飞跃 · 扫雷", "2048 · Snake · Flappy · Mines"),
+        ("6 款液态玻璃小游戏", "6 Liquid Glass Games"),
         ("小游戏", "Games"),
         ("贪吃蛇", "Snake"),
         ("点击飞跃", "Flappy"),
         ("经典扫雷", "Mines"),
+        ("俄罗斯方块", "Tetris"),
+        ("弹珠消块", "Ballz"),
         ("游戏结束", "Game Over"),
         ("点击开始", "Tap to Start"),
         ("胜利!", "You Win!"),
         ("得分 ", "Score "),
         ("最高 ", "Best "),
+        ("得分", "Score"),
+        ("最高", "Best"),
+        ("剩余", "Left"),
+        ("下一个", "Next"),
+        ("消行", "Lines"),
+        ("速降", "Drop"),
+        ("球数", "Balls"),
+        ("发射", "Fire"),
+        ("加速", "Fast"),
         ("重开", "Reset"),
         ("挖开", "Dig"),
         ("标旗", "Flag"),
@@ -2279,12 +2291,12 @@ void state_act_oc_open_group(u60_state_t *s, const char *grp)
             assert old_tools_end in s, "Could not locate draw_sub_tools end in ui_main.c"
             new_tools_end = """    gfx_hit_add(g, 246, 374, 64, 86, ACT_VOICE_TOGGLE, 0);
 
-    /* Card 5: 4-in-1 Touch Arcade (2048, Snake, Flappy, Minesweeper) */
+    /* Card 5: 6-in-1 Liquid Glass Touch Arcade (2048, Snake, Flappy, Mines, Tetris, Ballz) */
     gfx_glass_card(g, 10, 468, 300, 72, 16, 0);
     gfx_round_rect(g, 22, 488, 32, 32, 8, RGB(139, 92, 246), 225, RGB(255, 255, 255), 35);
     gfx_text_vcenter(g, FONT_NUM, 10, 38, 504, "PLAY", RGB(255, 255, 255), 255, ALIGN_CENTER);
     gfx_text_vcenter(g, FONT_UI, 14, 64, 496, "小游戏", th->txt_main, 255, ALIGN_LEFT);
-    gfx_text_vcenter(g, FONT_UI, 11, 64, 518, "2048 · 贪吃蛇 · 飞跃 · 扫雷", th->txt_muted, 235, ALIGN_LEFT);
+    gfx_text_vcenter(g, FONT_UI, 11, 64, 518, "6 款液态玻璃小游戏", th->txt_muted, 235, ALIGN_LEFT);
     gfx_chevron_right(g, 294.0f, 504.0f, 4.5f, th->txt_sub, 245);
     gfx_hit_add(g, 10, 468, 300, 72, ACT_OPEN_SUB, SUB_GAMES);
     return 552;"""
