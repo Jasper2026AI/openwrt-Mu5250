@@ -2635,6 +2635,10 @@ def patch_sms_raw_and_i18n():
         s = _sub1(s, "    var ihDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');",
                   "    ihDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');",
                   "i18n.js ihDesc assignment")
+        s = _sub1(s,
+                  "var sels = ['#btn-qr-open', '#tabbar .tab-item span', '#login-modal h2', '#login-modal .muted', '#login-modal button[type=\"submit\"]'];",
+                  "var sels = ['#btn-qr-open', '#tabbar .tab-item span', '#login-modal h2', '#login-modal .muted', '#login-modal .login-remember span', '#login-modal button[type=\"submit\"]'];",
+                  "i18n.js login-remember static selector")
         # Merge the extra phrases into EN_MAP and apply longest-phrase-first, so a full
         # sentence is matched before any of its fragments (avoids half-translated text).
         _m0 = s.index("var EN_MAP = [")
