@@ -325,7 +325,34 @@ static bool parse_5gsm_nas_blob(const uint8_t *p, int len, AmbrInfo *out) {
     out->dl_mbps = floor(dl * 100.0 + 0.5) / 100.0;
     out->ul_mbps = floor(ul * 100.0 + 0.5) / 100.0;
 
-    /* Scan optional IEs after Session-AMBR for 0x79 (QoS flow descriptions -> 5QI) and 0x25 (DNN) */
+    /* Extract Default QoS Rule (DQR=1) QFI from mandatory Authorized QoS rules (TS 24.501 §9.11.4.13)
+     * as a standardized-5QI fallback when SMF omits explicit 5QI param_id=0x01 (TS 23.501 §5.7.1.2). */
+    int rule_fallback_qfi = 0;
+    int rule_any_qfi = 0;
+    int rpos = 0x1a;
+    while (rpos + 3 <= idx2) {
+        int rlen = ((int)p[rpos + 1] << 8) | p[rpos + 2];
+        const uint8_t *rbody = p + rpos + 3;
+        if (rlen <= 0 || rpos + 3 + rlen > idx2) break;
+        if (rlen >= 3) {
+            int op = (rbody[0] >> 5) & 0x07;
+            int dqr = (rbody[0] >> 4) & 0x01;
+            if (op == 1 || op == 3 || op == 4 || op == 5) {
+                int rqfi = rbody[rlen - 1] & 0x3F;
+                if (rqfi >= 1 && rqfi <= 9) {
+                    if (dqr && rule_fallback_qfi == 0) rule_fallback_qfi = rqfi;
+                    else if (rule_any_qfi == 0) rule_any_qfi = rqfi;
+                }
+            }
+        }
+        rpos += 3 + rlen;
+    }
+    if (rule_fallback_qfi == 0) rule_fallback_qfi = rule_any_qfi;
+
+    /* Scan optional IEs after Session-AMBR for 0x79 (QoS flow descriptions -> 5QI),
+     * 0x75 (Mapped EPS bearer contexts -> fallback QCI), and 0x25 (DNN). */
+    int mapped_eps_qci = 0;
+    int qfd_fallback_qfi = 0;
     int pos = idx2 + 1 + ambr_len;
     while (pos > 0 && pos < len) {
         uint8_t iei = p[pos];
@@ -340,16 +367,41 @@ static bool parse_5gsm_nas_blob(const uint8_t *p, int len, AmbrInfo *out) {
             continue;
         }
         if ((iei & 0xF0) == 0x70) {
-            /* Type 6 TLV-E: 1-byte IEI + 2-byte big-endian length (0x71, 0x75, 0x79, 0x7A, 0x7B, etc.) */
+            /* Type 6 TLV-E: 1-byte IEI + 2-byte big-endian length (0x71, 0x72, 0x75, 0x77, 0x78, 0x79, 0x7B, etc.) */
             if (pos + 3 > len) break;
             int elen = ((int)p[pos + 1] << 8) | p[pos + 2];
             const uint8_t *ebody = p + pos + 3;
             if (pos + 3 + elen > len) break;
-            if (iei == 0x79 && elen >= 6) {
+            if (iei == 0x75 && elen >= 4) {
+                /* 3GPP TS 24.501 §9.11.4.8 Mapped EPS bearer contexts -> param 0x01 (Mapped EPS QoS -> QCI) */
+                int epos = 0;
+                while (epos + 4 <= elen) {
+                    int clen = ((int)ebody[epos + 1] << 8) | ebody[epos + 2];
+                    if (clen < 1 || epos + 3 + clen > elen) break;
+                    int num_ep = ebody[epos + 3] & 0x07;
+                    int ppos = epos + 4;
+                    int cend = epos + 3 + clen;
+                    for (int pi = 0; pi < num_ep && ppos + 2 <= cend; pi++) {
+                        uint8_t ptype = ebody[ppos];
+                        uint8_t plen = ebody[ppos + 1];
+                        ppos += 2;
+                        if (ppos + plen > cend) break;
+                        if (ptype == 0x01 && plen >= 1) {
+                            int eqci = ebody[ppos];
+                            if (eqci >= 1 && eqci <= 254 && mapped_eps_qci == 0)
+                                mapped_eps_qci = eqci;
+                        }
+                        ppos += plen;
+                    }
+                    epos += 3 + clen;
+                }
+            } else if (iei == 0x79 && elen >= 3) {
                 /* Structured 3GPP 24.501 §9.11.4.12 QoS flow descriptions */
                 int qpos = 0;
                 while (qpos + 3 <= elen) {
+                    int qfi = ebody[qpos] & 0x3F;
                     int num_params = ebody[qpos + 2] & 0x3F;
+                    bool flow_has_5qi = false;
                     qpos += 3;
                     for (int pi = 0; pi < num_params && qpos + 2 <= elen; pi++) {
                         uint8_t pid = ebody[qpos];
@@ -359,12 +411,15 @@ static bool parse_5gsm_nas_blob(const uint8_t *p, int len, AmbrInfo *out) {
                         if (pid == 0x01 && plen >= 1) {
                             int qi = ebody[qpos];
                             if (qi >= 1 && qi <= 254) {
+                                flow_has_5qi = true;
                                 if (out->qci == 0) out->qci = qi;
                                 else if (out->qci2 == 0 && qi != out->qci) out->qci2 = qi;
                             }
                         }
                         qpos += plen;
                     }
+                    if (!flow_has_5qi && qfi >= 1 && qfi <= 9 && qfd_fallback_qfi == 0)
+                        qfd_fallback_qfi = qfi;
                 }
             }
             pos += 3 + elen;
@@ -379,6 +434,11 @@ static bool parse_5gsm_nas_blob(const uint8_t *p, int len, AmbrInfo *out) {
             }
             pos += 2 + tlen;
         }
+    }
+    if (out->qci == 0) {
+        if (mapped_eps_qci > 0) out->qci = mapped_eps_qci;
+        else if (qfd_fallback_qfi > 0) out->qci = qfd_fallback_qfi;
+        else if (rule_fallback_qfi > 0) out->qci = rule_fallback_qfi;
     }
     snprintf(out->source, sizeof(out->source), "zte_qmi_5g_live");
     return true;
@@ -468,6 +528,14 @@ static bool parse_lte_esm_blob(const uint8_t *p, int len, AmbrInfo *out) {
             uint8_t e2_ul = (tlen >= 6) ? tbody[5] : 0;
             dl = lte_apn_ambr_mbps(b_dl, e_dl, e2_dl);
             ul = lte_apn_ambr_mbps(b_ul, e_ul, e2_ul);
+        } else if (iei == 0x5F && tlen >= 6) {
+            /* 3GPP TS 24.301 §9.9.4.26 Extended APN-AMBR (used on 5G NSA / high-rate LTE) */
+            double edl = (double)(((int)tbody[1] << 8) | tbody[2]) * ambr_unit_to_mbps_factor(tbody[0]);
+            double eul = (double)(((int)tbody[4] << 8) | tbody[5]) * ambr_unit_to_mbps_factor(tbody[3]);
+            if (edl > 0.0 || eul > 0.0) {
+                dl = edl;
+                ul = eul;
+            }
         }
         pos += 2 + tlen;
     }
@@ -572,8 +640,17 @@ static int cmd_arm_ambr(void) {
 
 static bool is_ims_dnn(const char *dnn) {
     if (!dnn || !dnn[0]) return false;
-    return strncasecmp(dnn, "ims", 3) == 0 &&
-           (dnn[3] == '\0' || dnn[3] == '.');
+    static const char *const non_data[] = {
+        "ims", "ctims", "cmims", "cuims", "sos", "emergency", "xcap", "hos"
+    };
+    size_t lbl_len = 0;
+    while (dnn[lbl_len] && dnn[lbl_len] != '.') lbl_len++;
+    for (size_t i = 0; i < sizeof(non_data) / sizeof(non_data[0]); i++) {
+        size_t nlen = strlen(non_data[i]);
+        if (lbl_len == nlen && strncasecmp(dnn, non_data[i], nlen) == 0)
+            return true;
+    }
+    return false;
 }
 
 /* Higher ranks win even if a less specific slot has a newer modem timestamp. */
@@ -589,10 +666,15 @@ static bool ambr_prefer(const AmbrInfo *cand, unsigned slot, const AmbrInfo *bes
     int rank = ambr_dnn_rank(cand), other = ambr_dnn_rank(best);
     if (rank != other) return rank > other;
     if (cand->diag_ts != best->diag_ts) return cand->diag_ts > best->diag_ts;
+    if ((cand->qci > 0) != (best->qci > 0)) return cand->qci > 0;
     return slot < best_slot;
 }
 
 static int cmd_ambr(void) {
+    /* CRITICAL: req[10] is an unchecked internal index in SDX75 MPSS zte_srv (not a 3GPP
+     * PDU Session ID). Stock zte_topsw_data (0x26cd8/0x26d48/0x26df4) ONLY ever queries
+     * these exact 3 pairs; passing any other type (e.g. 3..15) causes out-of-bounds reads
+     * and MPSS memheap corruption / SSR crash loops! */
     static const struct { uint16_t id; uint8_t type; } slots[] = {
         {0xB800, 1}, {0xB800, 2}, {0xB0E2, 5}
     };
@@ -1266,7 +1348,9 @@ static int dci_send_sync(diag_send_dci_async_req_fn fn_send, int client_id,
         usleep(50000);
     return g_dci_rsp_ready ? g_dci_rsp_len : -1;
 }
-
+static int silence_stdout_begin(void);
+static void silence_stdout_end(int saved);
+static void efs_close_leaked_fds(diag_send_dci_async_req_fn pSend, int client_id);
 static int cmd_set_imei(const char *imei) {
     if (!validate_imei_luhn(imei)) {
         printf("{\"ok\":false,\"error\":\"IMEI 必须为 15 位数字且通过 Luhn 校验位检查\"}\n");
@@ -1283,16 +1367,18 @@ static int cmd_set_imei(const char *imei) {
 
     char ini_content[256];
     int ini_len = snprintf(ini_content, sizeof(ini_content),
-                           "[NV_SYS0]\r\nset=1\r\ntype=2\r\nnvcode=550\r\nlen=9\r\npar=%s\r\n",
+                           "[NV_SYS0]\nset=1\ntype=2\nnvcode=550\nlen=9\npar=%s\n",
                            par);
 
     bool started_dr = false;
     pid_t dr_pid = ensure_diag_router(&started_dr);
 
+    int saved_out = silence_stdout_begin();
     void *dh = dlopen("libdiag.so.1", RTLD_NOW | RTLD_GLOBAL);
     if (!dh) dh = dlopen("/proc/1/root/usr/lib/libdiag.so.1", RTLD_NOW | RTLD_GLOBAL);
     if (!dh) {
         stop_diag_router_if_ours(started_dr, dr_pid);
+        silence_stdout_end(saved_out);
         printf("{\"ok\":false,\"error\":\"dlopen libdiag.so.1 failed\"}\n");
         return 1;
     }
@@ -1306,6 +1392,7 @@ static int cmd_set_imei(const char *imei) {
 
     if (!pInit || !pDeInit || !pReg || !pList || !pSend || !pRel || pInit(NULL) == 0) {
         stop_diag_router_if_ours(started_dr, dr_pid);
+        silence_stdout_end(saved_out);
         printf("{\"ok\":false,\"error\":\"Diag_LSM_Init failed\"}\n");
         return 1;
     }
@@ -1315,11 +1402,12 @@ static int cmd_set_imei(const char *imei) {
     if (pReg(&client_id, reg_buf, 0, sig_buf, (void *)dci_noop_cb) != DIAG_DCI_NO_ERROR ||
         pList(reg_buf) != DIAG_DCI_NO_ERROR) {
         pDeInit();
+        silence_stdout_end(saved_out);
         stop_diag_router_if_ours(started_dr, dr_pid);
         printf("{\"ok\":false,\"error\":\"DCI register failed\"}\n");
         return 1;
     }
-
+    efs_close_leaked_fds(pSend, client_id);
     /* EFS Open /nvefs/nvconfig.ini (0x0002134b, O_WRONLY|O_CREAT|O_TRUNC = 0x241, 0100666) */
     const char *efs_path = "/nvefs/nvconfig.ini";
     uint8_t req[1024];
@@ -1334,6 +1422,7 @@ static int cmd_set_imei(const char *imei) {
     int roff = (n >= 4 && (get_le32(g_dci_rsp_buf) & 0xffffU) == 0x134bU) ? 4 : 0;
     if (n - roff < 8) {
         pRel(&client_id); pDeInit();
+        silence_stdout_end(saved_out);
         stop_diag_router_if_ours(started_dr, dr_pid);
         printf("{\"ok\":false,\"error\":\"EFS open short response\"}\n");
         return 1;
@@ -1342,6 +1431,7 @@ static int cmd_set_imei(const char *imei) {
     int efs_err = (int)get_le32(g_dci_rsp_buf + roff + 4);
     if (efs_err != 0 || efs_fd < 0) {
         pRel(&client_id); pDeInit();
+        silence_stdout_end(saved_out);
         stop_diag_router_if_ours(started_dr, dr_pid);
         printf("{\"ok\":false,\"error\":\"EFS open errno=%d\"}\n", efs_err);
         return 1;
@@ -1364,9 +1454,18 @@ static int cmd_set_imei(const char *imei) {
     put_le32(req, &off, 0x0003134bU);
     put_le32(req, &off, (uint32_t)efs_fd);
     dci_send_sync(pSend, client_id, req, off);
-
+    if (werr == 0 && written == ini_len) {
+        uint8_t sreq[32];
+        int soff = 0;
+        put_le32(sreq, &soff, 0x0030134bU);
+        sreq[soff++] = 1; sreq[soff++] = 0;
+        sreq[soff++] = '/'; sreq[soff++] = '\0';
+        dci_send_sync(pSend, client_id, sreq, soff);
+        usleep(600000);
+    }
     pRel(&client_id);
     pDeInit();
+    silence_stdout_end(saved_out);
     stop_diag_router_if_ours(started_dr, dr_pid);
 
     if (werr != 0 || written != ini_len) {
