@@ -11,7 +11,7 @@ This fork tracks [Jack-bin183/openwrt-Mu5250](https://github.com/Jack-bin183/ope
 ### Getting a build
 
 - Every push to `main` is built by GitHub Actions ([`.github/workflows/build.yml`](../.github/workflows/build.yml)) and published as a GitHub Release tagged `build-<run number>`.
-- Release notes list the changes since the previous build, English first, then Chinese.
+- Release notes list the changes since the previous build, English first, then Chinese. The full history is in [CHANGELOG.md](../CHANGELOG.md).
 - Install the first time as described in the main [README](../README.md) (section 5), using the files from the Release.
 - After that, update on the device: LCD **Settings → System Update**, LuCI **System → Online Update**, or the `/u60/` mobile console. The update keeps your settings, including Wi-Fi, network, DHCP, firewall, OpenClash, system, SSH and web server.
 
@@ -61,6 +61,7 @@ This fork tracks [Jack-bin183/openwrt-Mu5250](https://github.com/Jack-bin183/ope
 - Round PIN-pad keys and a rounded backspace key.
 - English labels sized to fit their boxes.
 - Editable latency-test targets, set on the LuCI **SMS & Tools** page.
+- Arcade with six games in Liquid Glass style: 2048, Snake, Flappy, Minesweeper, Tetris, Ballz.
 
 **Network fixes**
 - DHCP serves the LAN right after boot (`dhcp.lan.force=1`). Without it, clients could wait minutes for an address after a reboot.
@@ -101,7 +102,7 @@ python3 custom-u60/apply_patches.py
 ### 获取固件
 
 - 每次推送到 `main` 分支，GitHub Actions（[`.github/workflows/build.yml`](../.github/workflows/build.yml)）都会自动编译，并发布为 GitHub Release，标签为 `build-<编译序号>`。
-- 发布说明列出相对上一个版本的改动，先英文、后中文。
+- 发布说明列出相对上一个版本的改动，先英文、后中文。完整的更新记录见 [CHANGELOG.md](../CHANGELOG.md#简体中文)。
 - 第一次安装请按主 [README](../README.md) 第五节操作，安装文件从 Release 下载。
 - 之后可以直接在设备上更新：
   - 小屏「设置 → 系统更新」
@@ -163,6 +164,7 @@ python3 custom-u60/apply_patches.py
 - 密码键盘改为正圆按键，退格键为圆润图标。
 - 英文文字都能放进各自的框里。
 - 延迟测试的目标地址可以修改，在 LuCI「短信与工具」页面里设置。
+- 小游戏六款，液态玻璃风格：2048、贪吃蛇、飞跃、扫雷、俄罗斯方块、弹珠消块。
 
 **网络修复**
 - 开机后立即提供 DHCP（`dhcp.lan.force=1`）。以前重启后，客户端可能要等几分钟才能拿到 IP。

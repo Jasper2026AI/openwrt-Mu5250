@@ -1,0 +1,324 @@
+# Changelog / 更新记录
+
+Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt-Mu5250), one entry per GitHub Release (`build-<run number>`), newest first. Run numbers with no release were failed or cancelled builds; their changes are in the next release. Dates are China time (UTC+8). What the fork adds overall: [docs/FORK.md](./docs/FORK.md).
+
+[English](#english) · [简体中文](#简体中文)
+
+---
+
+## English
+
+### Next build
+- Changelog: this file.
+- Upstream 32450d5 / a1fe400 / 0a74e21 / 706a686:
+  - Uploads through OpenClash (TPROXY) to fast Wi-Fi 7 clients no longer stall at 0 Mbps for a few seconds.
+  - China Telecom AMBR and 5QI/QCI are shown.
+  - Upgrades and rollbacks are more robust.
+  - Fixed a modem (MPSS) crash loop caused by the QoS query.
+  - An NR secondary carrier that is configured but not active shows "Inactive" instead of -140 dBm.
+- CI: the toolchain cache follows the OpenWrt version the build checks out. Upstream now builds from the v25.12.6 tag instead of the openwrt-25.12 branch.
+
+### build-39 (2026-12-10)
+- `/u60/`: the "Remember login" label is translated, and no stray Chinese is left in "… minutes ago" style times.
+
+### build-38 (2026-12-10)
+- LCD arcade redesigned in Liquid Glass style, now six games:
+  - 2048, Snake, Flappy and Minesweeper are redrawn.
+  - Tetris and Ballz are new.
+
+### build-37 (2026-12-10)
+- Upstream 8e6c7b1:
+  - 5 GHz "minus" channels (40, 48, …, 153, 161) get their full 80/160 MHz, and channel 165 is held at 20 MHz. This replaces our own HT40 patch.
+  - Type-C USB network adapters survive being unplugged and plugged back in.
+  - Carrier aggregation (SCC) state refreshes live.
+- LuCI Status → Overview → Port status shows the ports as wide tiles packed from the left. Each tile has the name on top, the port icon and link state on the left, TX/RX on the right and the zone colour bar along the bottom.
+- New fork guide: docs/FORK.md (features and where to find them, getting builds and online updates, building from source). The README links to it.
+
+### build-35 (2026-12-09)
+- DHCP serves the LAN right after boot (`dhcp.lan.force=1`). After a reboot, Wi-Fi clients could wait minutes for an address and the web console would not open.
+- With the screen PIN on, notifications can no longer be deleted on the lock screen. The swipe shows a grey "Locked" cue and asks you to unlock first.
+- Upstream 3e7a65a: new speed test page on the LCD, "Remember login", and a fix for a USB host-mode bridge crash. The new text has English translations.
+
+### build-34 (2026-12-09)
+- LuCI opens in English by default. Switch the language under System → System → Language and Style.
+- Fixed 5 GHz falling back to 20 MHz on channels 40, 48, …, 153 and 161.
+- LCD Lost & Found card: QR code on top, the owner's note under it.
+- Upstream 5a89e41: shortcut-fe unload, upload stall fix, 6 GHz regulatory rules. The Wi-Fi country code now uses upstream's code and applies without a reboot.
+- CI: ccache up to 6 GB.
+
+### build-33 (2026-12-09)
+- SIM binding could not be turned on. Fixed two causes:
+  - ICCIDs with letters (China Mobile) are now read correctly.
+  - Debug output from the helper tool no longer gets in the way.
+- Faster builds: host tools and the cross toolchain are cached, and ccache now hits for the cross compiler. A build takes about 20 minutes.
+
+### build-32 (2026-12-09)
+- **Lost-device alerts:**
+  - Lost & Found note and QR code on the lock screen.
+  - Alerts with the cell location when the SIM is swapped, the device powers on, or the battery runs out.
+  - Lost mode: forced screen PIN, hidden notifications, PIN needed to power off, location reports at a set interval.
+  - SMS commands from trusted numbers.
+- **SIM lock:**
+  - SIM PIN on/off, change, and unblock with the PUK.
+  - Optional saved PIN to unlock at boot. It is not tried when only one attempt is left.
+  - PIN/PUK pad on the LCD.
+  - SIM binding: a card that is not trusted cuts client internet, turns on lost mode and sends an SMS to the trusted numbers. Trust a new card with the screen PIN.
+- LCD Liquid Glass: round PIN-pad keys, a rounded backspace key, and a glass highlight that follows the rounded corners.
+- LCD English: the swipe-to-delete cue fits its red box. The layout audit now also covers swipes, pop-ups, PIN pads and toasts.
+- CI: gfx.c is only syntax-checked where the FreeType headers are installed.
+
+### build-30 (2026-12-09)
+- Upstream 2fef4b3: USB Ethernet bridging, signaling capture truncation, LTE-only network mode fix.
+- English for the signaling capture page (DIAG statistics, truncated records, timing hints). No more full-width brackets on English screens.
+- CI: the download and ccache caches actually work now.
+
+### build-29 (2026-12-08)
+- Release notes have an English section first, then a Chinese one. The update screen on the device follows the LCD language.
+- Fixed half-translated English on the web console and the LCD.
+- Upstream 41a7dcb: high-speed rail mode, and a fix for false 5G NSA in 4G-only mode. English everywhere, with an "HSR" badge on the LCD.
+
+### build-28 (2026-12-08)
+- **Liquid Glass look:**
+  - LCD theme 70.
+  - `/u60/` mobile console: glass cards and a floating tab bar.
+  - LuCI Liquid theme, redesigned to match.
+- Update pages say that a build that fails to boot rolls back to the previous one first.
+- Upstream 73f0257: screen-settings crash fix, eUICC refresh.
+
+### build-25 (2026-12-08)
+- Online update: fixed a false "not enough space" error caused by BusyBox `df` line wrapping.
+
+### build-24 (2026-12-08)
+- Upstream db86663: Ethernet PDU sessions, A/B rollback, 5G/5G-A carrier aggregation stability, USB 3.x SSP. The new text has English translations.
+
+### build-23 (2026-12-07)
+- **Online update (OTA):**
+  - Check, get notified of and install new builds from the LCD (Settings → System Update), LuCI (System → Online Update) or `/u60/`.
+  - The download is checked with SHA-256. Settings are kept.
+  - Needs ≥ 30 % battery or USB power.
+- Upstream cef2598: shared Wi-Fi status cache, no `wlan.ko` log spam, Argon CSS fixes.
+- LuCI eSIM header card stays readable on dark themes.
+- LCD battery page: English mode descriptions stay inside their card.
+
+### build-21 (2026-12-07)
+- Upstream 9364e24: three-mode charging policy, Wi-Fi apply fix, eSIM page header, reboot error messages. English for the charging and power states.
+
+### build-20 (2026-12-06)
+- Five lock screen styles on the LCD: rings, capsules, info cards, live speed, minimal.
+- LuCI Tools: layout fixes for the latency-site rows and the device tab cards.
+- CI catches Chinese left on English screens and Simplified characters on Traditional screens.
+- CI moved to Node 24 actions. The download cache lives outside the clone.
+
+### build-18 (2026-12-06)
+- Six *Obsidian accent* LCD themes with controls tinted to match.
+- CI builds on every push, with download and ccache caches and an LCD screenshot audit job.
+- LCD: two-tap SMS delete, English labels that fit, editable latency-test targets (also in `/u60/`), light-theme lock screen shadows, Traditional Chinese fixes.
+- Upstream eec108b: full NR/LTE secondary-cell signal metrics and a mobile carrier table layout, with English labels.
+
+### build-17 (2026-12-05)
+- SMS text and other user content are never translated, in every language. The English UI is complete.
+- Upstream 7785c02: built-in eUICC (eSIM) writer, live NR/LTE signaling, PLMN lock, APN scoping.
+
+### build-16 (2026-12-04)
+- Source files updated in bulk (upload).
+
+### build-15 (2026-12-04)
+- English clean-up across the LuCI locks page, `/u60/` and the LCD network-control layout.
+
+### build-14 (2026-12-04)
+- Liquid theme CSS fixes, SFE/OpenClash direct traffic fix, guest Wi-Fi and client blocking, network control, `/u60/` English, IP check spinner.
+
+### build-13 (2026-12-04)
+- LCD: StandBy desk clock, 60-second traffic waveform, SMS one-time-code pop-up, client blocking, timed guest Wi-Fi with QR code.
+- Wi-Fi live status in English; LCD tap-to-wake and exit-IP layout; vector D-pad arrows.
+- Build fix for a screen ID clash with upstream, plus a quick compiler pre-check.
+
+### build-10 (2026-12-03)
+- Four games on the LCD: 2048, Snake, Flappy, Minesweeper.
+- Polished LCD lock screen, PIN pad and Settings; version display and `/u60/` cache fixes.
+
+### build-8 (2026-12-03)
+- No Chinese left in English mode across LuCI, `/u60/` and the LCD.
+- Upstream sync: A/B slots, CDC-NCM.
+
+### build-7 (2026-12-02)
+- English for ten LuCI pages, a full English LCD, and flicker-free `/u60/`.
+
+### build-6 (2026-12-02)
+- Liquid theme v5. Simplified Chinese / Traditional Chinese / English for the web console, `/u60/` and the LCD. Collapsible OpenClash groups.
+
+### build-5 (2026-12-01)
+- First build with this fork's patches: Liquid theme, three languages, the full OpenClash UI on the LCD, the TPROXY rule fix, and OpenClash and Mihomo bundled.
+
+### build-2 (2026-12-01)
+- First cloud build of upstream with GitHub Actions.
+
+---
+
+## 简体中文
+
+### 下一个版本
+- 新增本更新记录文档。
+- 同步上游 32450d5 / a1fe400 / 0a74e21 / 706a686：
+  - Wi-Fi 7 设备经 OpenClash（TPROXY）上传时，不再出现几秒的 0 Mbps 卡顿。
+  - 支持显示中国电信的 AMBR 与 5QI/QCI。
+  - 升级与回退更稳。
+  - 修复 QoS 查询导致基带（MPSS）反复崩溃的问题。
+  - 已配置但未激活的 5G 辅载波显示「未激活」（英文 Inactive），不再显示 -140 dBm。
+- 编译缓存跟随实际检出的 OpenWrt 版本。上游改为从 v25.12.6 标签编译，不再用 openwrt-25.12 分支。
+
+### build-39（2026-12-10）
+- `/u60/`：「记住登录」已翻译成英文，「… 分钟前」这类时间不再残留「前」字。
+
+### build-38（2026-12-10）
+- 小屏小游戏改为液态玻璃风格，共六款：
+  - 重绘 2048、贪吃蛇、飞跃、扫雷。
+  - 新增俄罗斯方块和弹珠消块。
+
+### build-37（2026-12-10）
+- 同步上游 8e6c7b1：
+  - 5GHz 40/48/…/153/161 信道恢复 80/160MHz，165 信道固定为 20MHz，替代了我们自己的补丁。
+  - Type-C USB 网卡拔插更稳定。
+  - 载波聚合（SCC）状态实时刷新。
+- LuCI「状态 → 概览 → 端口状态」改为横向宽卡片，靠左排列。每张卡片上方是名称，左侧是端口图标与连接状态，右侧是收发流量，底部是区域色条。
+- 新增本分支说明文档 docs/FORK.md，内容包括功能与入口、固件获取与在线更新、从源码编译。README 顶部加了链接。
+
+### build-35（2026-12-09）
+- 开机后立即提供 DHCP（`dhcp.lan.force=1`）。修复了重启后 Wi-Fi 设备长时间拿不到 IP、后台打不开的问题。
+- 开启锁屏密码时，不能在锁屏上左滑删除通知。滑动时会显示灰色的「需先解锁」，并提示先解锁。
+- 同步上游 3e7a65a：小屏新测速页、「记住登录」，并修复 USB 主机模式下网桥崩溃的问题。新增文字已补齐英文。
+
+### build-34（2026-12-09）
+- LuCI 后台默认显示英文，可在「系统 → 系统 → 语言和界面」中切换。
+- 修复 5GHz 在 40/48/…/153/161 信道上只能跑 20MHz 的问题。
+- 小屏「失物招领」卡片：二维码在上，联系方式在下。
+- 同步上游 5a89e41：shortcut-fe 卸载、上传卡顿修复、6GHz 法规。Wi-Fi 国家代码改用上游的实现，修改后无需重启即可生效。
+- 编译缓存上限提高到 6GB。
+
+### build-33（2026-12-09）
+- 修复机卡绑定无法开启的问题，有两个原因：
+  - 含字母的中国移动 ICCID 之前读不出来，现在能正确识别。
+  - 辅助工具的调试输出不再干扰读取。
+- 编译加速：缓存主机工具与交叉编译链，并修正 ccache 对交叉编译器的命中判断。一次编译约 20 分钟。
+
+### build-32（2026-12-09）
+- **丢失提醒：**
+  - 锁屏显示「失物招领」联系方式与二维码。
+  - 换卡、开机、电量耗尽时推送基站位置。
+  - 丢失模式：强制锁屏密码、隐藏通知、关机需要解锁、定时推送位置。
+  - 信任号码可以用短信指令远程操作。
+- **SIM 卡锁：**
+  - PIN 码开启/关闭、修改，以及用 PUK 解锁。
+  - 可以保存 PIN，开机自动解锁。只剩最后 1 次机会时不会自动尝试。
+  - 小屏上输入 PIN/PUK。
+  - 机卡绑定：插入陌生卡时，断开客户端上网、开启丢失模式，并给信任号码发短信。输入锁屏密码可以信任新卡。
+- 小屏液态玻璃主题：密码键盘改为正圆按键，退格键改为圆润图标，玻璃高光沿圆角走。
+- 小屏英文：左滑删除的提示不再超出红色框。排版检查新增覆盖滑动、弹窗、密码键盘和提示条。
+- 编译：只在装有 FreeType 头文件的环境里预检 gfx.c。
+
+### build-30（2026-12-09）
+- 同步上游 2fef4b3：USB 网卡桥接、信令抓包截断、仅 LTE 制式修复。
+- 补齐信令抓包页的英文，包括 DIAG 统计、截断记录和时序提示。英文界面不再残留全角括号。
+- 修复编译缓存一直没生效的问题。
+
+### build-29（2026-12-08）
+- 发布说明改为先英文、后中文两个独立部分。设备上显示的更新内容跟随小屏语言。
+- 修复网页后台和小屏英文界面里半翻译的文字。
+- 同步上游 41a7dcb：高铁模式，并修复仅 4G 时误显示 5G NSA 的问题。各界面已补齐英文，小屏徽标显示 HSR。
+
+### build-28（2026-12-08）
+- **液态玻璃外观：**
+  - 小屏主题 70。
+  - `/u60/` 手机后台：玻璃卡片、悬浮标签栏。
+  - LuCI Liquid 主题随之重新设计。
+- 更新页面说明：新版本启动失败时，会先回退到上一个版本。
+- 同步上游 73f0257：修复屏幕设置崩溃，eUICC 刷新。
+
+### build-25（2026-12-08）
+- 在线更新：修复 BusyBox `df` 输出换行导致误报「空间不足」的问题。
+
+### build-24（2026-12-08）
+- 同步上游 db86663：以太网 PDU 会话、A/B 回滚、5G/5G-A 载波聚合稳定性、USB 3.x SSP。新增文字已补齐英文。
+
+### build-23（2026-12-07）
+- **在线更新（OTA）：**
+  - 可以在小屏（设置 → 系统更新）、LuCI（系统 → 在线更新）或 `/u60/` 检查新版本、接收提醒并安装。
+  - 下载后做 SHA-256 校验，并保留设置。
+  - 需要电量 ≥ 30% 或接着 USB 电源。
+- 同步上游 cef2598：共享 Wi-Fi 状态缓存，`wlan.ko` 不再刷日志，Argon 主题样式修复。
+- LuCI eSIM 页顶部卡片在深色主题下也能看清。
+- 小屏电池页的英文模式说明不再超出卡片。
+
+### build-21（2026-12-07）
+- 同步上游 9364e24：三档充电策略、Wi-Fi 应用修复、eSIM 页标题、重启错误提示。充电和供电状态已补齐英文。
+
+### build-20（2026-12-06）
+- 小屏锁屏样式五种可选：圆环、胶囊、信息卡片、实时网速、极简。
+- LuCI 工具页：修复延迟测试站点行和设备页卡片的排版。
+- CI 会检查英文界面是否残留中文、繁体界面是否出现简体字。
+- CI 升级到 Node 24 版本的 Actions，下载缓存移到克隆目录之外。
+
+### build-18（2026-12-06）
+- 小屏新增六款「黑曜石」配色主题，控件颜色随主题变化。
+- 每次推送都会自动编译，带下载缓存、ccache 和小屏截图检查任务。
+- 小屏：
+  - 删除短信需要点两下确认
+  - 英文文字都能放进框里
+  - 延迟测试目标可以修改（`/u60/` 也可以改）
+  - 浅色主题锁屏加了阴影
+  - 修正繁体文字
+- 同步上游 eec108b：NR/LTE 辅载波信号指标更完整，手机后台运营商表格重新排版。已补齐英文。
+
+### build-17（2026-12-05）
+- 短信内容等用户数据在所有语言下都原样显示，不会被翻译。英文界面已补齐。
+- 同步上游 7785c02：内置 eUICC（eSIM）写卡、NR/LTE 实时信令、PLMN 锁定、APN 作用范围。
+
+### build-16（2026-12-04）
+- 批量更新源码文件（上传）。
+
+### build-15（2026-12-04）
+- 清理 LuCI 锁频页和 `/u60/` 里残留的中文，调整小屏网络控制页的排版。
+
+### build-14（2026-12-04）
+- 以下几项的修复与完善：
+  - Liquid 主题样式
+  - SFE/OpenClash 直连流量
+  - 访客 Wi-Fi 与终端拉黑
+  - 网络控制
+  - `/u60/` 英文
+  - IP 检测加载动画
+
+### build-13（2026-12-04）
+- 小屏新增：
+  - StandBy 桌面时钟
+  - 60 秒流量波形
+  - 短信验证码弹窗
+  - 终端拉黑
+  - 限时访客 Wi-Fi 二维码
+- Wi-Fi 实时状态英文；小屏轻点唤醒和出口 IP 的排版；矢量方向键箭头。
+- 修复与上游屏幕编号冲突导致的编译问题，并增加编译器快速预检。
+
+### build-10（2026-12-03）
+- 小屏四款小游戏：2048、贪吃蛇、Flappy、扫雷。
+- 小屏锁屏、密码键盘和设置页打磨；修复版本显示和 `/u60/` 缓存问题。
+
+### build-8（2026-12-03）
+- LuCI、`/u60/` 和小屏的英文模式不再残留中文。
+- 同步上游：A/B 分区、CDC-NCM。
+
+### build-7（2026-12-02）
+- LuCI 十个页面补齐英文，小屏全英文，`/u60/` 切换时不再闪烁。
+
+### build-6（2026-12-02）
+- Liquid 主题 v5。网页后台、`/u60/` 和小屏支持简体、繁体和英文三种语言。OpenClash 策略组可以折叠。
+
+### build-5（2026-12-01）
+- 第一个带本分支补丁的版本：
+  - Liquid 主题
+  - 三种语言
+  - 小屏完整的 OpenClash 界面
+  - TPROXY 规则修复
+  - 内置 OpenClash 与 Mihomo
+
+### build-2（2026-12-01）
+- 第一次用 GitHub Actions 云端编译上游代码。
