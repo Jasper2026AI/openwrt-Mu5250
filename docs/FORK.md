@@ -23,6 +23,7 @@ This fork tracks [Jack-bin183/openwrt-Mu5250](https://github.com/Jack-bin183/ope
 - SMS text and other user content are never translated.
 - **Liquid Glass** theme for LuCI (the default), `/u60/` and the LCD (theme 70).
 - Six *Obsidian accent* LCD themes.
+- UI styles on the LCD: Classic (all the themes above), iOS, Google (Material 3) and Nothing, each with a glass effect switch. Display → UI style.
 - Five lock screen styles: rings, capsules, info cards, live speed, minimal.
 - Status → Overview → Port status shows the ports as wide tiles.
 
@@ -121,6 +122,7 @@ python3 custom-u60/apply_patches.py
   - `/u60/` 手机后台
   - 小屏（主题 70）
 - 小屏另有六款「黑曜石」配色主题。
+- 小屏界面风格：经典（上面这些主题）、iOS、Google（Material 3）、Nothing，每种都有「玻璃效果」开关。入口：屏幕与外观 → 界面风格。
 - 锁屏样式五种：圆环、胶囊、信息卡片、实时网速、极简。
 - LuCI「状态 → 概览 → 端口状态」改为横向宽卡片。
 
