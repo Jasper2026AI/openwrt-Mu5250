@@ -2780,6 +2780,15 @@ LCD_EN_OVERRIDES = {
     "需先解锁": "Locked",
     # UI style card (section 23)
     "经典": "Classic",
+    # style layouts (u60_styles.h)
+    "概览": "Overview", "早上好": "Good morning", "下午好": "Good afternoon", "晚上好": "Good evening",
+    "夜深了": "Good night", "网络运行正常": "Network OK", "正在搜索网络": "Searching",
+    "没有新通知": "No new notifications", "暂无终端连接": "No clients", "屏幕与锁屏": "Screen & Lock",
+    "释放内存": "Free Memory", "重启 · 关机": "Reboot · Off", "锁定频段": "Band Lock", "锁频": "Bands",
+    "邻区": "Cells", "工具": "Tools", "频段 / 带宽": "Band / BW", "小区 / PCI": "Cell / PCI",
+    "信号 dBm": "Signal dBm", "信号强度 dBm": "Signal dBm", "信噪比 dB": "SINR dB", "信号": "Signal",
+    "电量": "Battery", "亮度": "Brightness", "移动数据": "Mobile Data", "已开启": "On", "直供": "Bypass",
+    "充电中": "Charging", "放电": "On battery", "台在线": "online", "Wi-Fi 终端": "Wi-Fi clients", "本月": "Month",
     # Better-Speedtest page (upstream 3e7a65a): short labels, LCD only
     "上传": "Upload",
     "下载": "Download",
@@ -3498,14 +3507,14 @@ EXT_THEMES = [
     ("液态玻璃", "玻璃", (14, 18, 28), (235, 242, 255), (2, 132, 199), (56, 189, 248), "近黑底色 · 三团柔光透过玻璃卡片"),
     # 71..76: UI styles (section 23), each solid + glass
     ("iOS", "iOS", (28, 28, 30), (255, 255, 255), (10, 132, 255), (100, 210, 255), "iOS 风格 · 纯黑底色与深灰分组卡片"),
-    ("iOS · 玻璃", "iOS", (44, 44, 54), (255, 255, 255), (10, 132, 255), (100, 210, 255), "iOS 风格 · 彩色壁纸透过磨砂玻璃"),
+    ("iOS · 玻璃", "iOS", (20, 20, 26), (255, 255, 255), (10, 132, 255), (100, 210, 255), "iOS 风格 · 暗色磨砂玻璃与柔和光晕"),
     ("Google", "Google", (29, 32, 38), (196, 198, 208), (88, 140, 235), (242, 184, 230), "Google 风格 · Material 3 深色色块"),
-    ("Google · 玻璃", "Google", (34, 40, 56), (235, 240, 255), (88, 140, 235), (242, 184, 230), "Google 风格 · 蓝紫青光晕与带色玻璃"),
+    ("Google · 玻璃", "Google", (18, 22, 32), (235, 240, 255), (88, 140, 235), (242, 184, 230), "Google 风格 · 暗色玻璃与蓝紫青光晕"),
     ("Nothing", "Nothing", (27, 27, 27), (255, 255, 255), (215, 25, 33), (255, 255, 255), "Nothing 风格 · 黑白点阵与一点红"),
-    ("Nothing · 玻璃", "Nothing", (32, 32, 32), (255, 255, 255), (215, 25, 33), (255, 255, 255), "Nothing 风格 · 点阵纹理与烟灰玻璃"),
+    ("Nothing · 玻璃", "Nothing", (18, 18, 18), (255, 255, 255), (215, 25, 33), (255, 255, 255), "Nothing 风格 · 点阵纹理与暗色烟灰玻璃"),
 ]
 # per-theme card / border alpha (default 208 / 34): the glass theme lets the glow through
-EXT_ALPHA = {6: (150, 50), 7: (255, 16), 8: (132, 58), 9: (255, 14), 10: (138, 52), 11: (255, 16), 12: (138, 56)}
+EXT_ALPHA = {6: (150, 50), 7: (255, 16), 8: (168, 46), 9: (255, 14), 10: (170, 42), 11: (255, 16), 12: (172, 44)}
 # per-theme page background / text / status colours (default: Obsidian values)
 EXT_OVR = {
     7: dict(bg=((0, 0, 0), (0, 0, 0)), txt=((255, 255, 255), (199, 199, 204), (142, 142, 147)),
@@ -3569,6 +3578,26 @@ static void render_black_accent(const bk_glow_t *gl, int gn, const bk_line_t *ln
     }
 }
 
+/* Dark glass: fade the wallpaper to black towards the screen edges so the panel's
+ * black bezel and the picture blend together */
+static void edge_fade(void)
+{
+    for (int y = 0; y < GFX_H; y++) {
+        int dy = y < GFX_H - 1 - y ? y : GFX_H - 1 - y;
+        for (int x = 0; x < GFX_W; x++) {
+            int dx = x < GFX_W - 1 - x ? x : GFX_W - 1 - x;
+            int d = dx < dy ? dx : dy;
+            if (d >= 64) continue;
+            float f = (float)d / 64.0f;
+            f = f * f * (3.0f - 2.0f * f);      /* smoothstep: black at the edge */
+            uint32_t c = g_wp_sharp[y * GFX_W + x];
+            g_wp_sharp[y * GFX_W + x] = RGB((int)((float)((c >> 16) & 0xff) * f),
+                                            (int)((float)((c >> 8) & 0xff) * f),
+                                            (int)((float)(c & 0xff) * f));
+        }
+    }
+}
+
 /* Nothing styles: a faint 8 px dot grid on top of the wallpaper */
 static void dot_grid_overlay(int add)
 {
@@ -3618,28 +3647,31 @@ static void render_ext_wallpaper(int k)
         render_black_accent(NULL, 0, NULL, 0, 0, 0, 0, 0, 1111u);
         break;
     case 8: {   /* iOS glass: colourful wallpaper behind frosted panes */
-        static const bk_glow_t gl[] = { { 20, 90, 110, 0.80f, 58, 123, 255 }, { 330, 230, 110, 0.70f, 180, 76, 255 },
-                                        { 60, 470, 120, 0.70f, 255, 122, 61 }, { 300, 490, 90, 0.55f, 24, 195, 168 } };
+        static const bk_glow_t gl[] = { { 70, 120, 100, 0.42f, 58, 123, 255 }, { 270, 250, 95, 0.36f, 180, 76, 255 },
+                                        { 90, 420, 100, 0.32f, 255, 122, 61 }, { 250, 430, 80, 0.26f, 24, 195, 168 } };
         render_black_accent(gl, 4, NULL, 0, 0, 0, 0, 0, 1212u);
+        edge_fade();
         break; }
     case 9: {   /* Google: flat M3 surface */
         static const bk_glow_t gl[] = { { 160, 240, 900, 0.55f, 24, 26, 30 } };
         render_black_accent(gl, 1, NULL, 0, 0, 0, 0, 0, 1313u);
         break; }
     case 10: {  /* Google glass: primary / tertiary / teal glows */
-        static const bk_glow_t gl[] = { { 0, 100, 120, 0.72f, 47, 107, 255 }, { 330, 250, 110, 0.62f, 192, 77, 176 },
-                                        { 90, 500, 120, 0.58f, 0, 163, 163 } };
+        static const bk_glow_t gl[] = { { 60, 130, 105, 0.40f, 47, 107, 255 }, { 270, 260, 95, 0.34f, 192, 77, 176 },
+                                        { 120, 430, 100, 0.30f, 0, 163, 163 } };
         render_black_accent(gl, 3, NULL, 0, 0, 0, 0, 0, 1414u);
+        edge_fade();
         break; }
     case 11:    /* Nothing: black with a faint dot grid */
         render_black_accent(NULL, 0, NULL, 0, 0, 0, 0, 0, 1515u);
         dot_grid_overlay(14);
         break;
     case 12: {  /* Nothing glass: grey and red glows over the dot grid */
-        static const bk_glow_t gl[] = { { 40, 90, 110, 0.16f, 255, 255, 255 }, { 330, 300, 110, 0.50f, 215, 25, 33 },
-                                        { 90, 480, 120, 0.24f, 160, 160, 160 } };
+        static const bk_glow_t gl[] = { { 80, 120, 100, 0.10f, 255, 255, 255 }, { 260, 300, 100, 0.30f, 215, 25, 33 },
+                                        { 120, 420, 100, 0.14f, 160, 160, 160 } };
         render_black_accent(gl, 3, NULL, 0, 0, 0, 0, 0, 1616u);
-        dot_grid_overlay(16);
+        dot_grid_overlay(12);
+        edge_fade();
         break; }
     default: {  /* 液态玻璃: near-black with three soft glows for the glass cards to refract */
         static const bk_glow_t gl[] = { { 20, 150, 95, 0.62f, 56, 189, 248 },
@@ -5866,6 +5898,64 @@ def patch_ui_styles():
                   "    if (pct < 4) pct = 4;\n    if (pct > 100) pct = 100;\n" + UI_RING_C.lstrip("\n") +
                   "    float sweep = (float)pct * 3.6f;\n", "glow ring style")
         gf.write_text(s, encoding="utf-8")
+
+    # icon badges: shape / colours adjustable per call (style layouts)
+    s = gf.read_text(encoding="utf-8")
+    if "gfx_badge_rad" not in s:
+        s = _sub1(s, "void gfx_icon_badge(gfx_ctx_t *g, int x, int y, int sz, gfx_col_t bg, int icon_type)\n{\n"
+                     "    gfx_round_rect(g, x, y, sz, sz, 8, bg, 245, RGB(255, 255, 255), 35);\n",
+                  "int gfx_badge_rad = 8, gfx_badge_bg_a = 245, gfx_badge_brd_a = 35;\n"
+                  "gfx_col_t gfx_badge_fg = RGB(255, 255, 255);\n"
+                  "void gfx_icon_badge(gfx_ctx_t *g, int x, int y, int sz, gfx_col_t bg, int icon_type)\n{\n"
+                  "    gfx_round_rect(g, x, y, sz, sz, gfx_badge_rad, bg, gfx_badge_bg_a, RGB(255, 255, 255), gfx_badge_brd_a);\n",
+                  "icon badge params")
+        s = _sub1(s, "    float cy = (float)y + (float)sz * 0.5f;\n    gfx_col_t w = RGB(255, 255, 255);\n\n    switch (icon_type) {\n",
+                  "    float cy = (float)y + (float)sz * 0.5f;\n    gfx_col_t w = gfx_badge_fg;\n\n    switch (icon_type) {\n",
+                  "icon badge fg")
+        gf.write_text(s, encoding="utf-8")
+    gh = ns / "include" / "gfx.h"
+    s = gh.read_text(encoding="utf-8")
+    if "gfx_badge_rad" not in s:
+        s = _sub1(s, "void gfx_icon_badge(gfx_ctx_t *g, int x, int y, int sz, gfx_col_t bg, int icon_type);\n",
+                  "void gfx_icon_badge(gfx_ctx_t *g, int x, int y, int sz, gfx_col_t bg, int icon_type);\n"
+                  "extern int gfx_badge_rad, gfx_badge_bg_a, gfx_badge_brd_a;\nextern gfx_col_t gfx_badge_fg;\n",
+                  "gfx.h badge params")
+        gh.write_text(s, encoding="utf-8")
+
+    # page layouts per style (custom-u60/u60_styles.h)
+    (ns / "include" / "u60_styles.h").write_text((CUSTOM_DIR / "u60_styles.h").read_text(encoding="utf-8"), encoding="utf-8")
+    um = ns / "src" / "ui_main.c"
+    s = um.read_text(encoding="utf-8")
+    if '#include "u60_styles.h"' not in s:
+        s = _sub1(s, "static void draw_cover_screen(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, int card_dx, const gfx_theme_t *th)\n{\n",
+                  '#include "u60_styles.h"\n\n'
+                  "static void draw_cover_screen(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, int card_dx, const gfx_theme_t *th)\n{\n"
+                  "    if (sty_draw_cover(g, nv, s, card_dx, th)) return;\n", "style cover")
+        s = _sub1(s, "                            uint32_t now_ms, const gfx_theme_t *th)\n{\n    char hm[16], date_s[40], buf[96];\n"
+                     "    fmt_clock(hm, sizeof(hm), date_s, sizeof(date_s));\n    int base_oy = g->oy;\n    int vis_h = GFX_H + base_oy;\n",
+                  "                            uint32_t now_ms, const gfx_theme_t *th)\n{\n"
+                  "    if (sty_draw_shade(g, nv, s, now_ms, th)) return;\n    char hm[16], date_s[40], buf[96];\n"
+                  "    fmt_clock(hm, sizeof(hm), date_s, sizeof(date_s));\n    int base_oy = g->oy;\n    int vis_h = GFX_H + base_oy;\n",
+                  "style shade")
+        s = _sub1(s, "static void draw_page_home(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *th)\n{\n",
+                  "static void draw_page_home(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *th)\n{\n"
+                  "    if (sty_draw_home(g, s, th)) return;\n", "style home")
+        s = _sub1(s, "static void draw_page_network(gfx_ctx_t *g, const u60_state_t *s, const ui_nav_t *nv,\n",
+                  "static void draw_page_network_classic(gfx_ctx_t *g, const u60_state_t *s, const ui_nav_t *nv,\n                                      uint32_t now_ms, const gfx_theme_t *th);\n"
+                  "static void draw_page_network(gfx_ctx_t *g, const u60_state_t *s, const ui_nav_t *nv,\n"
+                  "                              uint32_t now_ms, const gfx_theme_t *th)\n{\n"
+                  "    if (sty_draw_network(g, s, th)) return;\n    draw_page_network_classic(g, s, nv, now_ms, th);\n}\n\n"
+                  "static void draw_page_network_classic(gfx_ctx_t *g, const u60_state_t *s, const ui_nav_t *nv,\n", "style network")
+        s = _sub1(s, "static int draw_sub_settings(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *th)\n{\n",
+                  "static int draw_sub_settings(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *th)\n{\n"
+                  "    { int sy = sty_draw_settings(g, s, th); if (sy >= 0) return sy; }\n", "style settings")
+        s = _sub1(s, "                            int right_act, const gfx_theme_t *th)\n{\n"
+                     "    gfx_round_rect(g, 10, 32, 66, 28, 14, RGB(255, 255, 255), 24, RGB(255, 255, 255), 36);\n",
+                  "                            int right_act, const gfx_theme_t *th)\n{\n"
+                  "    if (sty_draw_sub_header(g, title, right_tag, right_act, th)) return;\n"
+                  "    gfx_round_rect(g, 10, 32, 66, 28, 14, RGB(255, 255, 255), 24, RGB(255, 255, 255), 36);\n",
+                  "style sub header")
+        um.write_text(s, encoding="utf-8")
 
     um = ns / "src" / "ui_main.c"
     s = um.read_text(encoding="utf-8")
