@@ -56,6 +56,32 @@ static inline int sty_glass(const gfx_ctx_t *g) { return sty_of(g) && ((g->activ
 /* A surface card. Solid styles fill it; glass styles frost the wallpaper under it and lay
  * the tint on top. gfx_glass_card() scales radii for Google (x1.5) and Nothing (x1.25), so
  * the radius is pre-divided to land on `rad`. */
+#include "ccc_cert_icon.h"
+/* CCC mark from the stock UI, resampled (bilinear) to w x h */
+static void sty_ccc(gfx_ctx_t *g, int x, int y, int w, int h, gfx_col_t col, int alpha)
+{
+    for (int oy = 0; oy < h; oy++) {
+        float fy = ((float)oy + 0.5f) * (float)CCC_CERT_ICON_H / (float)h - 0.5f;
+        int y0 = (int)floorf(fy); float ty = fy - (float)y0;
+        for (int ox = 0; ox < w; ox++) {
+            float fx = ((float)ox + 0.5f) * (float)CCC_CERT_ICON_W / (float)w - 0.5f;
+            int x0 = (int)floorf(fx); float tx = fx - (float)x0;
+            float a = 0.0f;
+            for (int k = 0; k < 4; k++) {
+                int sx = x0 + (k & 1), sy = y0 + (k >> 1);
+                if (sx < 0 || sy < 0 || sx >= CCC_CERT_ICON_W || sy >= CCC_CERT_ICON_H) continue;
+                float wgt = ((k & 1) ? tx : 1.0f - tx) * ((k >> 1) ? ty : 1.0f - ty);
+                a += wgt * (float)k_ccc_cert_alpha[sy * CCC_CERT_ICON_W + sx];
+            }
+            int pa = (int)(a * (float)alpha / 255.0f + 0.5f);
+            if (pa > 0) gfx_fill_rect(g, x + ox, y + oy, 1, 1, col, pa > 255 ? 255 : pa);
+        }
+    }
+}
+
+/* shade brightness drag zone used by the touch loop; classic values unless a style moved the slider */
+static int g_shade_br_y0 = 96, g_shade_br_y1 = 148, g_shade_br_x0 = 14, g_shade_br_x1 = 306;
+
 static void sty_card(gfx_ctx_t *g, int x, int y, int w, int h, int rad, gfx_col_t fill, int tint_a)
 {
     int st = sty_of(g);
@@ -1048,7 +1074,12 @@ static void sty_shade_toggle(gfx_ctx_t *g, int x, int y, int w, int h, int on, i
 static int sty_draw_shade(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, uint32_t now_ms, const gfx_theme_t *th)
 {
     int st = sty_of(g);
-    if (!st) return 0;
+    if (!st) {
+        g_shade_br_y0 = 96; g_shade_br_y1 = 148; g_shade_br_x0 = 14; g_shade_br_x1 = 306;
+        return 0;
+    }
+    /* slider drawn at y 136..174, x 10..258 (clear-all / settings button sits right of it) */
+    g_shade_br_y0 = 134; g_shade_br_y1 = 176; g_shade_br_x0 = 10; g_shade_br_x1 = 258;
     char hm[16], date_s[40], buf[64];
     fmt_clock(hm, sizeof(hm), date_s, sizeof(date_s));
     int vis_h = GFX_H + g->oy;
@@ -1198,8 +1229,30 @@ static int sty_draw_settings(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme
         }
         y += gh + ((st == STY_GOOGLE) ? 12 : 18);
     }
-    gfx_text_vcenter(g, FONT_UI, 11, 160, y + 4, "产品认证 · CMIIT ID: 24C4401A9361", th->txt_muted, 220, ALIGN_CENTER);
-    return y + 24;
+    /* certification row: tap for the full-size mark */
+    if (st == STY_IOS) sty_surf(g, 14, y, 292, 52, 12);
+    else if (st == STY_GOOGLE) sty_card(g, 10, y, 300, 52, 24, M3_SC, 0);
+    else sty_surf(g, 12, y, 296, 52, 22);
+    sty_ccc(g, 26, y + 11, 38, 30, th->txt_main, 235);
+    gfx_text_vcenter(g, FONT_UI, 13, 74, y + 17, "产品认证", th->txt_main, 255, ALIGN_LEFT);
+    gfx_text_vcenter(g, FONT_UI, 11, 74, y + 35, "CMIIT ID: 24C4401A9361", th->txt_muted, 240, ALIGN_LEFT);
+    gfx_chevron_right(g, 294.0f, (float)(y + 26), 4.0f, RGB(110, 110, 116), 255);
+    gfx_hit_add(g, 10, y, 300, 52, ACT_OPEN_SUB, SUB_CERT);
+    return y + 64;
+}
+
+/* ============================================================================
+ * PRODUCT CERTIFICATION (full size, opened from settings in every UI style)
+ * ============================================================================ */
+static int sty_draw_sub_cert(gfx_ctx_t *g, const gfx_theme_t *th)
+{
+    int y = 76;
+    gfx_glass_card(g, 10, y, 300, 330, 18, 0);
+    sty_ccc(g, 160 - 231 / 2, y + 26, 231, 180, th->txt_main, 250);
+    gfx_text_vcenter(g, FONT_UI, 13, 160, y + 232, "CMIIT ID", th->txt_muted, 245, ALIGN_CENTER);
+    gfx_text_vcenter(g, FONT_NUM, 26, 160, y + 264, "24C4401A9361", th->txt_main, 255, ALIGN_CENTER);
+    gfx_text_vcenter(g, FONT_UI, 11, 160, y + 300, "ZTE U60 Pro · MU5250", th->txt_sub, 235, ALIGN_CENTER);
+    return y + 348;
 }
 
 /* ============================================================================
