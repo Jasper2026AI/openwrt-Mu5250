@@ -116,9 +116,12 @@ jobs:
       - name: Resolve OpenWrt branch head
         id: owrt
         run: |
-          sha="$(git ls-remote https://github.com/openwrt/openwrt.git refs/heads/openwrt-25.12 | cut -c1-12)"
+          # the branch or tag build-from-source.sh checks out (OPENWRT_TAG default in the script)
+          ref="$(sed -n 's/^OPENWRT_TAG="\${OPENWRT_TAG:-\(.*\)}"$/\1/p' scripts/build-from-source.sh | head -n 1)"
+          ref="${ref:-openwrt-25.12}"
+          sha="$(git ls-remote https://github.com/openwrt/openwrt.git "refs/tags/${ref}^{}" "refs/tags/${ref}" "refs/heads/${ref}" | head -n 1 | cut -c1-12)"
           echo "sha=${sha:-unknown}" >> "$GITHUB_OUTPUT"
-          echo "OpenWrt openwrt-25.12 head: ${sha:-unknown}"
+          echo "OpenWrt ${ref}: ${sha:-unknown}"
 
       - name: Restore host tools and toolchain
         id: tc
