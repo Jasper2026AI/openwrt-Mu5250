@@ -2788,7 +2788,7 @@ LCD_EN_OVERRIDES = {
     "邻区": "Cells", "工具": "Tools", "频段 / 带宽": "Band / BW", "小区 / PCI": "Cell / PCI",
     "信号 dBm": "Signal dBm", "信号强度 dBm": "Signal dBm", "信噪比 dB": "SINR dB", "信号": "Signal",
     "电量": "Battery", "亮度": "Brightness", "移动数据": "Mobile Data", "已开启": "On", "直供": "Bypass",
-    "充电中": "Charging", "放电": "On battery", "台在线": "online", "Wi-Fi 终端": "Wi-Fi clients", "本月": "Month",
+    "充电中": "Charging", "放电": "On battery", "台在线": "online", "Wi-Fi 终端": "Wi-Fi clients", "本月": "Month", "产品认证": "Certification", "融合屏幕黑边": "Blend into bezel",
     # Better-Speedtest page (upstream 3e7a65a): short labels, LCD only
     "上传": "Upload",
     "下载": "Download",
@@ -3507,11 +3507,11 @@ EXT_THEMES = [
     ("液态玻璃", "玻璃", (14, 18, 28), (235, 242, 255), (2, 132, 199), (56, 189, 248), "近黑底色 · 三团柔光透过玻璃卡片"),
     # 71..76: UI styles (section 23), each solid + glass
     ("iOS", "iOS", (28, 28, 30), (255, 255, 255), (10, 132, 255), (100, 210, 255), "iOS 风格 · 纯黑底色与深灰分组卡片"),
-    ("iOS · 玻璃", "iOS", (20, 20, 26), (255, 255, 255), (10, 132, 255), (100, 210, 255), "iOS 风格 · 暗色磨砂玻璃与柔和光晕"),
-    ("Google", "Google", (29, 32, 38), (196, 198, 208), (88, 140, 235), (242, 184, 230), "Google 风格 · Material 3 深色色块"),
-    ("Google · 玻璃", "Google", (18, 22, 32), (235, 240, 255), (88, 140, 235), (242, 184, 230), "Google 风格 · 暗色玻璃与蓝紫青光晕"),
-    ("Nothing", "Nothing", (27, 27, 27), (255, 255, 255), (215, 25, 33), (255, 255, 255), "Nothing 风格 · 黑白点阵与一点红"),
-    ("Nothing · 玻璃", "Nothing", (18, 18, 18), (255, 255, 255), (215, 25, 33), (255, 255, 255), "Nothing 风格 · 点阵纹理与暗色烟灰玻璃"),
+    ("iOS · 玻璃", "iOS", (44, 44, 50), (255, 255, 255), (10, 132, 255), (100, 210, 255), "iOS 风格 · 纯黑底色与暗色磨砂玻璃卡片"),
+    ("Google", "Google", (29, 32, 38), (196, 198, 208), (88, 140, 235), (242, 184, 230), "Google 风格 · 纯黑底色与 Material 3 色块"),
+    ("Google · 玻璃", "Google", (40, 44, 56), (235, 240, 255), (88, 140, 235), (242, 184, 230), "Google 风格 · 纯黑底色与暗色玻璃卡片"),
+    ("Nothing", "Nothing", (27, 27, 27), (255, 255, 255), (215, 25, 33), (255, 255, 255), "Nothing 风格 · 纯黑底色、点阵数字与一点红"),
+    ("Nothing · 玻璃", "Nothing", (42, 42, 42), (255, 255, 255), (215, 25, 33), (255, 255, 255), "Nothing 风格 · 纯黑底色与烟灰玻璃卡片"),
 ]
 # per-theme card / border alpha (default 208 / 34): the glass theme lets the glow through
 EXT_ALPHA = {6: (150, 50), 7: (255, 16), 8: (168, 46), 9: (255, 14), 10: (170, 42), 11: (255, 16), 12: (172, 44)}
@@ -3519,13 +3519,13 @@ EXT_ALPHA = {6: (150, 50), 7: (255, 16), 8: (168, 46), 9: (255, 14), 10: (170, 4
 EXT_OVR = {
     7: dict(bg=((0, 0, 0), (0, 0, 0)), txt=((255, 255, 255), (199, 199, 204), (142, 142, 147)),
             st=((48, 209, 88), (255, 159, 10), (255, 69, 58))),
-    8: dict(txt=((255, 255, 255), (214, 214, 222), (160, 160, 170)), st=((48, 209, 88), (255, 159, 10), (255, 69, 58))),
-    9: dict(bg=((17, 19, 24), (17, 19, 24)), txt=((226, 226, 233), (196, 198, 208), (142, 144, 153)),
+    8: dict(bg=((0, 0, 0), (0, 0, 0)), txt=((255, 255, 255), (214, 214, 222), (160, 160, 170)), st=((48, 209, 88), (255, 159, 10), (255, 69, 58))),
+    9: dict(bg=((0, 0, 0), (0, 0, 0)), txt=((226, 226, 233), (196, 198, 208), (142, 144, 153)),
             st=((139, 216, 167), (255, 185, 92), (255, 180, 171))),
-    10: dict(txt=((236, 236, 242), (206, 210, 222), (156, 160, 172)), st=((139, 216, 167), (255, 185, 92), (255, 180, 171))),
+    10: dict(bg=((0, 0, 0), (0, 0, 0)), txt=((236, 236, 242), (206, 210, 222), (156, 160, 172)), st=((139, 216, 167), (255, 185, 92), (255, 180, 171))),
     11: dict(bg=((0, 0, 0), (0, 0, 0)), txt=((255, 255, 255), (200, 200, 200), (138, 138, 138)),
              st=((120, 220, 140), (255, 184, 0), (235, 60, 60))),
-    12: dict(txt=((255, 255, 255), (206, 206, 206), (146, 146, 146)), st=((120, 220, 140), (255, 184, 0), (235, 60, 60))),
+    12: dict(bg=((0, 0, 0), (0, 0, 0)), txt=((255, 255, 255), (206, 206, 206), (146, 146, 146)), st=((120, 220, 140), (255, 184, 0), (235, 60, 60))),
 }
 GLASS_THEME_ID = 70
 EXT_EN = {
@@ -3578,26 +3578,6 @@ static void render_black_accent(const bk_glow_t *gl, int gn, const bk_line_t *ln
     }
 }
 
-/* Dark glass: fade the wallpaper to black towards the screen edges so the panel's
- * black bezel and the picture blend together */
-static void edge_fade(void)
-{
-    for (int y = 0; y < GFX_H; y++) {
-        int dy = y < GFX_H - 1 - y ? y : GFX_H - 1 - y;
-        for (int x = 0; x < GFX_W; x++) {
-            int dx = x < GFX_W - 1 - x ? x : GFX_W - 1 - x;
-            int d = dx < dy ? dx : dy;
-            if (d >= 64) continue;
-            float f = (float)d / 64.0f;
-            f = f * f * (3.0f - 2.0f * f);      /* smoothstep: black at the edge */
-            uint32_t c = g_wp_sharp[y * GFX_W + x];
-            g_wp_sharp[y * GFX_W + x] = RGB((int)((float)((c >> 16) & 0xff) * f),
-                                            (int)((float)((c >> 8) & 0xff) * f),
-                                            (int)((float)(c & 0xff) * f));
-        }
-    }
-}
-
 /* Nothing styles: a faint 8 px dot grid on top of the wallpaper */
 static void dot_grid_overlay(int add)
 {
@@ -3608,6 +3588,26 @@ static void dot_grid_overlay(int add)
                                             clamp255((int)((c >> 8) & 0xff) + add),
                                             clamp255((int)(c & 0xff) + add));
         }
+}
+
+/* "Blend into bezel": UI styles draw on pure black. On by default, kept in /etc/u60-screen-bezel */
+static int g_bezel_black = -1;
+int gfx_bezel_black_get(void)
+{
+    if (g_bezel_black < 0) {
+        int v = 1;
+        FILE *fp = fopen("/etc/u60-screen-bezel", "r");
+        if (fp) { if (fscanf(fp, "%d", &v) != 1) v = 1; fclose(fp); }
+        g_bezel_black = v ? 1 : 0;
+    }
+    return g_bezel_black;
+}
+void gfx_bezel_black_set(int on)
+{
+    g_bezel_black = on ? 1 : 0;
+    FILE *fp = fopen("/etc/u60-screen-bezel", "w");
+    if (fp) { fprintf(fp, "%d\n", g_bezel_black); fclose(fp); }
+    g_wp_built_theme = -1;   /* rebuild wallpaper + blur */
 }
 
 static void render_ext_wallpaper(int k)
@@ -3643,36 +3643,28 @@ static void render_ext_wallpaper(int k)
                                         { 172, 22, 0.019f, 1.9f, 0.04f, 2.2f, 0.20f, 129, 140, 248 } };
         render_black_accent(NULL, 0, ln, 2, 110, 153, 246, 228, 909u);
         break; }
-    case 7:     /* iOS: pure black */
-        render_black_accent(NULL, 0, NULL, 0, 0, 0, 0, 0, 1111u);
+    case 7: case 8: case 9: case 10: case 11: case 12:
+        /* UI styles: pure black blends the panel into the bezel (switch in Display) */
+        if (gfx_bezel_black_get() || k == 7 || k == 9 || k == 11) {
+            render_black_accent(NULL, 0, NULL, 0, 0, 0, 0, 0, 1111u);
+            if (k == 11 && !gfx_bezel_black_get()) dot_grid_overlay(14);
+            break;
+        }
+        if (k == 8) {          /* iOS glass */
+            static const bk_glow_t gl[] = { { 70, 120, 100, 0.42f, 58, 123, 255 }, { 270, 250, 95, 0.36f, 180, 76, 255 },
+                                            { 90, 420, 100, 0.32f, 255, 122, 61 }, { 250, 430, 80, 0.26f, 24, 195, 168 } };
+            render_black_accent(gl, 4, NULL, 0, 0, 0, 0, 0, 1212u);
+        } else if (k == 10) {  /* Google glass */
+            static const bk_glow_t gl[] = { { 60, 130, 105, 0.40f, 47, 107, 255 }, { 270, 260, 95, 0.34f, 192, 77, 176 },
+                                            { 120, 430, 100, 0.30f, 0, 163, 163 } };
+            render_black_accent(gl, 3, NULL, 0, 0, 0, 0, 0, 1414u);
+        } else {               /* Nothing glass */
+            static const bk_glow_t gl[] = { { 80, 120, 100, 0.10f, 255, 255, 255 }, { 260, 300, 100, 0.30f, 215, 25, 33 },
+                                            { 120, 420, 100, 0.14f, 160, 160, 160 } };
+            render_black_accent(gl, 3, NULL, 0, 0, 0, 0, 0, 1616u);
+            dot_grid_overlay(12);
+        }
         break;
-    case 8: {   /* iOS glass: colourful wallpaper behind frosted panes */
-        static const bk_glow_t gl[] = { { 70, 120, 100, 0.42f, 58, 123, 255 }, { 270, 250, 95, 0.36f, 180, 76, 255 },
-                                        { 90, 420, 100, 0.32f, 255, 122, 61 }, { 250, 430, 80, 0.26f, 24, 195, 168 } };
-        render_black_accent(gl, 4, NULL, 0, 0, 0, 0, 0, 1212u);
-        edge_fade();
-        break; }
-    case 9: {   /* Google: flat M3 surface */
-        static const bk_glow_t gl[] = { { 160, 240, 900, 0.55f, 24, 26, 30 } };
-        render_black_accent(gl, 1, NULL, 0, 0, 0, 0, 0, 1313u);
-        break; }
-    case 10: {  /* Google glass: primary / tertiary / teal glows */
-        static const bk_glow_t gl[] = { { 60, 130, 105, 0.40f, 47, 107, 255 }, { 270, 260, 95, 0.34f, 192, 77, 176 },
-                                        { 120, 430, 100, 0.30f, 0, 163, 163 } };
-        render_black_accent(gl, 3, NULL, 0, 0, 0, 0, 0, 1414u);
-        edge_fade();
-        break; }
-    case 11:    /* Nothing: black with a faint dot grid */
-        render_black_accent(NULL, 0, NULL, 0, 0, 0, 0, 0, 1515u);
-        dot_grid_overlay(14);
-        break;
-    case 12: {  /* Nothing glass: grey and red glows over the dot grid */
-        static const bk_glow_t gl[] = { { 80, 120, 100, 0.10f, 255, 255, 255 }, { 260, 300, 100, 0.30f, 215, 25, 33 },
-                                        { 120, 420, 100, 0.14f, 160, 160, 160 } };
-        render_black_accent(gl, 3, NULL, 0, 0, 0, 0, 0, 1616u);
-        dot_grid_overlay(12);
-        edge_fade();
-        break; }
     default: {  /* 液态玻璃: near-black with three soft glows for the glass cards to refract */
         static const bk_glow_t gl[] = { { 20, 150, 95, 0.62f, 56, 189, 248 },
                                         { 330, 300, 90, 0.50f, 168, 85, 247 },
@@ -5834,7 +5826,7 @@ UI_STYLE_CARD_C = r'''    /* 4a. UI style: Classic / iOS / Google / Nothing, gla
         int st_cur = (s->theme_idx >= UI_STYLE_FIRST_ID && s->theme_idx < UI_STYLE_FIRST_ID + 6)
                      ? 1 + (s->theme_idx - UI_STYLE_FIRST_ID) / 2 : 0;
         int gl_cur = st_cur ? ((s->theme_idx - UI_STYLE_FIRST_ID) & 1) : 1;
-        int st_h = st_cur ? 120 : 80;
+        int st_h = st_cur ? 156 : 80;
         gfx_glass_card(g, 10, y, 300, st_h, 16, 0);
         gfx_text_vcenter(g, FONT_UI, 13, 22, y + 22, "界面风格", th->txt_main, 255, ALIGN_LEFT);
         static const char *st_lbls[4] = { "经典", "iOS", "Google", "Nothing" };
@@ -5853,6 +5845,11 @@ UI_STYLE_CARD_C = r'''    /* 4a. UI style: Classic / iOS / Google / Nothing, gla
             gfx_text_vcenter(g, FONT_UI, 13, 22, gy + 16, "玻璃效果", th->txt_main, 255, ALIGN_LEFT);
             gfx_ios_switch(g, 262, gy + 5, 38, 22, gl_cur);
             gfx_hit_add(g, 164, gy, 146, 32, ACT_THEME_SET, UI_STYLE_FIRST_ID + (st_cur - 1) * 2 + !gl_cur);
+            gy += 36;
+            int bz = gfx_bezel_black_get();
+            gfx_text_vcenter(g, FONT_UI, 13, 22, gy + 16, "融合屏幕黑边", th->txt_main, 255, ALIGN_LEFT);
+            gfx_ios_switch(g, 262, gy + 5, 38, 22, bz);
+            gfx_hit_add(g, 164, gy, 146, 32, ACT_BEZEL_TOGGLE, 0);
         }
         y += st_h + 8;
         if (st_cur) goto ui_style_skip_grid;
@@ -5918,7 +5915,8 @@ def patch_ui_styles():
     if "gfx_badge_rad" not in s:
         s = _sub1(s, "void gfx_icon_badge(gfx_ctx_t *g, int x, int y, int sz, gfx_col_t bg, int icon_type);\n",
                   "void gfx_icon_badge(gfx_ctx_t *g, int x, int y, int sz, gfx_col_t bg, int icon_type);\n"
-                  "extern int gfx_badge_rad, gfx_badge_bg_a, gfx_badge_brd_a;\nextern gfx_col_t gfx_badge_fg;\n",
+                  "extern int gfx_badge_rad, gfx_badge_bg_a, gfx_badge_brd_a;\nextern gfx_col_t gfx_badge_fg;\n"
+                  "int gfx_bezel_black_get(void);\nvoid gfx_bezel_black_set(int on);\n",
                   "gfx.h badge params")
         gh.write_text(s, encoding="utf-8")
 
@@ -5980,6 +5978,29 @@ def patch_ui_styles():
                   '    fit_text_vc(g, FONT_UI, 12, 10, 114, 113, 168, buf, th->txt_muted, 255, ALIGN_LEFT);\n', "settings theme line")
         um.write_text(s, encoding="utf-8")
 
+    # product certification page (tap the CMIIT row in settings, any style) and the
+    # shade brightness drag zone following the slider of the active style
+    s = um.read_text(encoding="utf-8")
+    if "SUB_CERT" not in s:
+        s = _sub1(s, "    SUB_GUEST      = 82,\n", "    SUB_GUEST      = 82,\n    SUB_CERT       = 83,\n", "sub cert enum")
+        s = _sub1(s, "    ACT_UNIT_TOGGLE,\n", "    ACT_UNIT_TOGGLE,\n    ACT_BEZEL_TOGGLE,\n", "bezel act enum")
+        s = _sub1(s, "    case ACT_UNIT_TOGGLE:\n", "    case ACT_BEZEL_TOGGLE:\n        gfx_bezel_black_set(!gfx_bezel_black_get());\n        break;\n"
+                  "    case ACT_UNIT_TOGGLE:\n", "bezel act handler")
+        s = _sub1(s, '    case SUB_GUEST:     title = "访客 Wi-Fi"; break;\n',
+                  '    case SUB_GUEST:     title = "访客 Wi-Fi"; break;\n    case SUB_CERT:      title = "产品认证"; break;\n', "sub cert title")
+        s = _sub1(s, "    case SUB_GUEST:      end_y = ex_draw_sub_guest(g, now_ms, th); break;\n",
+                  "    case SUB_GUEST:      end_y = ex_draw_sub_guest(g, now_ms, th); break;\n"
+                  "    case SUB_CERT:       end_y = sty_draw_sub_cert(g, th); break;\n", "sub cert body")
+        s = _sub1(s, '    gfx_text_vcenter(g, FONT_UI, 11, 160, 452, "产品认证 · CMIIT ID: 24C4401A9361",\n'
+                     '                     th->txt_muted, 235, ALIGN_CENTER);\n',
+                  '    gfx_text_vcenter(g, FONT_UI, 11, 160, 452, "产品认证 · CMIIT ID: 24C4401A9361",\n'
+                  '                     th->txt_muted, 235, ALIGN_CENTER);\n'
+                  '    gfx_hit_add(g, 10, 374, 300, 92, ACT_OPEN_SUB, SUB_CERT);\n', "classic cert tap")
+        s = _sub1(s, "                    ty >= 96 && ty <= 148 && tx >= 14 && tx <= 306) {\n",
+                  "                    ty >= g_shade_br_y0 && ty <= g_shade_br_y1 && tx >= g_shade_br_x0 && tx <= g_shade_br_x1) {\n",
+                  "shade brightness zone")
+        um.write_text(s, encoding="utf-8")
+
     # LCD language: English when the device has never chosen one
     s = gf.read_text(encoding="utf-8")
     if "never chosen" not in s:
@@ -5993,6 +6014,9 @@ def patch_ui_styles():
     s = inst.read_text(encoding="utf-8")
     if "etc/u60-screen-lang" not in s:
         s = _sub1(s, "\t\tetc/config/uhttpd \\\n", "\t\tetc/config/uhttpd \\\n\t\tetc/u60-screen-lang \\\n", "keep screen lang")
+        inst.write_text(s, encoding="utf-8")
+    if "etc/u60-screen-bezel" not in s:
+        s = _sub1(s, "\t\tetc/u60-screen-lang \\\n", "\t\tetc/u60-screen-lang \\\n\t\tetc/u60-screen-bezel \\\n", "keep screen bezel")
         inst.write_text(s, encoding="utf-8")
     ud = OVERLAY / "etc" / "uci-defaults" / "91-u60-ui-style"
     ud.parent.mkdir(parents=True, exist_ok=True)

@@ -9,11 +9,16 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- LCD "Blend into bezel" switch (Display → UI style, on by default, kept across upgrades): on draws the iOS / Google / Nothing styles on pure black; off brings back the coloured glow wallpapers behind the glass, full screen. The edge fade to black is gone, so the whole screen is usable again.
+- LCD pull-down shade (UI styles): the brightness drag area now matches the slider. Before, it covered the lower toggles (bypass power, apps, settings), so taps there changed the brightness.
+- LCD settings: tapping the certification row opens a full-size CCC mark with the CMIIT ID, in every UI style and in Classic.
+
+### build-41 (2026-12-11)
 - LCD UI styles get their own page layouts instead of re-coloured classic pages: lock screen, home, pull-down shade, network page and settings are redrawn for iOS, Google (Material 3) and Nothing, and every sub-page header follows the style.
   - iOS: bold clock with four ring widgets, home widgets (speed bars, activity-style data rings, battery, clients, carrier), Control Centre style shade, grouped lists.
   - Google: two-tone clock, greeting, primary-colour speed card with a wavy bar, wavy data ring, cookie-shaped clients card, pill buttons and one-piece rounded lists.
   - Nothing: dot-matrix clock and numbers, dot rings and dot bars, white signal card, dotted separators.
-- Glass variants are dark glass: dimmer glows kept away from the edges and a fade to black at the borders, so the picture blends into the panel's black bezel.
+- Glass variants are dark glass: dimmer glows kept away from the edges and a fade to black at the borders.
 
 ### build-40 (2026-12-11)
 - Changelog: this file.
@@ -170,11 +175,16 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 小屏新增“融合屏幕黑边”开关（显示设置 → 界面风格，默认开启，升级后保留）：开启时 iOS / Google / Nothing 风格用纯黑底色；关闭时恢复玻璃后面的彩色光晕壁纸，铺满全屏。去掉了四周渐变到黑色的处理，可视范围恢复完整。
+- 小屏下拉菜单（界面风格）：亮度拖动区域和滑条对齐。之前拖动区域盖住了下面一排按钮（直供电、应用、设置），点这些按钮会误调亮度。
+- 小屏设置：点“产品认证”一行可打开完整的 CCC 标志和 CMIIT ID，所有界面风格和经典界面都有。
+
+### build-41（2026-12-11）
 - 小屏界面风格改为各自独立的页面排版，不再是给经典页面换颜色：锁屏、首页、下拉菜单、网络页、设置页按 iOS、Google（Material 3）、Nothing 分别重画，所有二级页面的标题栏也跟随风格。
   - iOS：粗体大时钟加四个圆环小组件；首页小组件（网速柱状图、健身圆环样式的流量、电池、终端、运营商）；控制中心样式的下拉菜单；分组列表。
   - Google：双色时钟、问候语、主色网速卡片加波浪进度条、波浪流量圆环、花瓣形终端卡片、胶囊按钮、整块圆角列表。
   - Nothing：点阵时钟和数字、圆点圆环和圆点进度条、白色信号卡片、虚线分隔。
-- 玻璃版改为暗色玻璃：光晕调暗并远离边缘，四周渐变到纯黑，让画面和屏幕的黑边融为一体。
+- 玻璃版改为暗色玻璃：光晕调暗并远离边缘，四周渐变到纯黑。
 
 ### build-40（2026-12-11）
 - 新增本更新记录文档。
