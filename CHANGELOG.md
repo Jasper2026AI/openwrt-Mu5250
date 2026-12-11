@@ -17,6 +17,11 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - Fixed a modem (MPSS) crash loop caused by the QoS query.
   - An NR secondary carrier that is configured but not active shows "Inactive" instead of -140 dBm.
 - CI: the toolchain cache follows the OpenWrt version the build checks out. Upstream now builds from the v25.12.6 tag instead of the openwrt-25.12 branch.
+- LCD UI styles: iOS, Google (Material 3) and Nothing, each with a glass effect switch (themes 71–76), under Display → UI style. Classic keeps every existing theme.
+  - Nothing draws large numbers as a dot matrix, with dotted bars and rings.
+  - Google has wavy progress bars, Material switches and rounder cards.
+  - iOS has green switches and iOS colours.
+- The LCD defaults to English when no language was ever chosen, and keeps the chosen language across upgrades. The first boot of this build switches the LCD to English and the iOS glass style once.
 
 ### build-39 (2026-12-10)
 - `/u60/`: the "Remember login" label is translated, and no stray Chinese is left in "… minutes ago" style times.
@@ -166,6 +171,11 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - 修复 QoS 查询导致基带（MPSS）反复崩溃的问题。
   - 已配置但未激活的 5G 辅载波显示「未激活」（英文 Inactive），不再显示 -140 dBm。
 - 编译缓存跟随实际检出的 OpenWrt 版本。上游改为从 v25.12.6 标签编译，不再用 openwrt-25.12 分支。
+- 小屏新增三种界面风格：iOS、Google（Material 3）、Nothing，每种都有「玻璃效果」开关（主题 71–76），在「屏幕与外观 → 界面风格」里切换。「经典」保留原来全部主题。
+  - Nothing：大数字用点阵显示，进度条和圆环也是圆点。
+  - Google：波浪进度条、Material 开关、更圆的卡片。
+  - iOS：绿色开关和 iOS 配色。
+- 小屏从未选过语言时默认英文，升级后保留所选语言。刷入这个版本后第一次开机，会把小屏一次性切到英文和 iOS 玻璃风格。
 
 ### build-39（2026-12-10）
 - `/u60/`：「记住登录」已翻译成英文，「… 分钟前」这类时间不再残留「前」字。

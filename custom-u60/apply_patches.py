@@ -2778,6 +2778,8 @@ LCD_EN_OVERRIDES = {
     "暂不": "Not now",
     "知道了": "Got it",
     "需先解锁": "Locked",
+    # UI style card (section 23)
+    "经典": "Classic",
     # Better-Speedtest page (upstream 3e7a65a): short labels, LCD only
     "上传": "Upload",
     "下载": "Download",
@@ -3494,9 +3496,28 @@ EXT_THEMES = [
     ("曜石 · 霓虹", "霓虹", (17, 17, 28), (220, 240, 255), (34, 211, 238), (236, 72, 153), "纯黑底色 · 青与洋红两道霓虹线"),
     ("曜石 · 极光", "极光", (14, 20, 28), (210, 250, 240), (45, 212, 191), (129, 140, 248), "纯黑底色 · 上方淡青紫极光带"),
     ("液态玻璃", "玻璃", (14, 18, 28), (235, 242, 255), (2, 132, 199), (56, 189, 248), "近黑底色 · 三团柔光透过玻璃卡片"),
+    # 71..76: UI styles (section 23), each solid + glass
+    ("iOS", "iOS", (28, 28, 30), (255, 255, 255), (10, 132, 255), (100, 210, 255), "iOS 风格 · 纯黑底色与深灰分组卡片"),
+    ("iOS · 玻璃", "iOS", (44, 44, 54), (255, 255, 255), (10, 132, 255), (100, 210, 255), "iOS 风格 · 彩色壁纸透过磨砂玻璃"),
+    ("Google", "Google", (29, 32, 38), (196, 198, 208), (88, 140, 235), (242, 184, 230), "Google 风格 · Material 3 深色色块"),
+    ("Google · 玻璃", "Google", (34, 40, 56), (235, 240, 255), (88, 140, 235), (242, 184, 230), "Google 风格 · 蓝紫青光晕与带色玻璃"),
+    ("Nothing", "Nothing", (27, 27, 27), (255, 255, 255), (215, 25, 33), (255, 255, 255), "Nothing 风格 · 黑白点阵与一点红"),
+    ("Nothing · 玻璃", "Nothing", (32, 32, 32), (255, 255, 255), (215, 25, 33), (255, 255, 255), "Nothing 风格 · 点阵纹理与烟灰玻璃"),
 ]
 # per-theme card / border alpha (default 208 / 34): the glass theme lets the glow through
-EXT_ALPHA = {6: (150, 50)}
+EXT_ALPHA = {6: (150, 50), 7: (255, 16), 8: (132, 58), 9: (255, 14), 10: (138, 52), 11: (255, 16), 12: (138, 56)}
+# per-theme page background / text / status colours (default: Obsidian values)
+EXT_OVR = {
+    7: dict(bg=((0, 0, 0), (0, 0, 0)), txt=((255, 255, 255), (199, 199, 204), (142, 142, 147)),
+            st=((48, 209, 88), (255, 159, 10), (255, 69, 58))),
+    8: dict(txt=((255, 255, 255), (214, 214, 222), (160, 160, 170)), st=((48, 209, 88), (255, 159, 10), (255, 69, 58))),
+    9: dict(bg=((17, 19, 24), (17, 19, 24)), txt=((226, 226, 233), (196, 198, 208), (142, 144, 153)),
+            st=((139, 216, 167), (255, 185, 92), (255, 180, 171))),
+    10: dict(txt=((236, 236, 242), (206, 210, 222), (156, 160, 172)), st=((139, 216, 167), (255, 185, 92), (255, 180, 171))),
+    11: dict(bg=((0, 0, 0), (0, 0, 0)), txt=((255, 255, 255), (200, 200, 200), (138, 138, 138)),
+             st=((120, 220, 140), (255, 184, 0), (235, 60, 60))),
+    12: dict(txt=((255, 255, 255), (206, 206, 206), (146, 146, 146)), st=((120, 220, 140), (255, 184, 0), (235, 60, 60))),
+}
 GLASS_THEME_ID = 70
 EXT_EN = {
     "曜石 · 蓝焰": "Obsidian · Blue", "曜石 · 紫晶": "Obsidian · Amethyst", "曜石 · 翡翠": "Obsidian · Emerald",
@@ -3548,6 +3569,18 @@ static void render_black_accent(const bk_glow_t *gl, int gn, const bk_line_t *ln
     }
 }
 
+/* Nothing styles: a faint 8 px dot grid on top of the wallpaper */
+static void dot_grid_overlay(int add)
+{
+    for (int y = 4; y < GFX_H; y += 8)
+        for (int x = 4; x < GFX_W; x += 8) {
+            uint32_t c = g_wp_sharp[y * GFX_W + x];
+            g_wp_sharp[y * GFX_W + x] = RGB(clamp255((int)((c >> 16) & 0xff) + add),
+                                            clamp255((int)((c >> 8) & 0xff) + add),
+                                            clamp255((int)(c & 0xff) + add));
+        }
+}
+
 static void render_ext_wallpaper(int k)
 {
     switch (k) {
@@ -3580,6 +3613,33 @@ static void render_ext_wallpaper(int k)
         static const bk_line_t ln[] = { { 150, 26, 0.016f, 0.3f, 0.06f, 3.0f, 0.26f, 45, 212, 191 },
                                         { 172, 22, 0.019f, 1.9f, 0.04f, 2.2f, 0.20f, 129, 140, 248 } };
         render_black_accent(NULL, 0, ln, 2, 110, 153, 246, 228, 909u);
+        break; }
+    case 7:     /* iOS: pure black */
+        render_black_accent(NULL, 0, NULL, 0, 0, 0, 0, 0, 1111u);
+        break;
+    case 8: {   /* iOS glass: colourful wallpaper behind frosted panes */
+        static const bk_glow_t gl[] = { { 20, 90, 110, 0.80f, 58, 123, 255 }, { 330, 230, 110, 0.70f, 180, 76, 255 },
+                                        { 60, 470, 120, 0.70f, 255, 122, 61 }, { 300, 490, 90, 0.55f, 24, 195, 168 } };
+        render_black_accent(gl, 4, NULL, 0, 0, 0, 0, 0, 1212u);
+        break; }
+    case 9: {   /* Google: flat M3 surface */
+        static const bk_glow_t gl[] = { { 160, 240, 900, 0.55f, 24, 26, 30 } };
+        render_black_accent(gl, 1, NULL, 0, 0, 0, 0, 0, 1313u);
+        break; }
+    case 10: {  /* Google glass: primary / tertiary / teal glows */
+        static const bk_glow_t gl[] = { { 0, 100, 120, 0.72f, 47, 107, 255 }, { 330, 250, 110, 0.62f, 192, 77, 176 },
+                                        { 90, 500, 120, 0.58f, 0, 163, 163 } };
+        render_black_accent(gl, 3, NULL, 0, 0, 0, 0, 0, 1414u);
+        break; }
+    case 11:    /* Nothing: black with a faint dot grid */
+        render_black_accent(NULL, 0, NULL, 0, 0, 0, 0, 0, 1515u);
+        dot_grid_overlay(14);
+        break;
+    case 12: {  /* Nothing glass: grey and red glows over the dot grid */
+        static const bk_glow_t gl[] = { { 40, 90, 110, 0.16f, 255, 255, 255 }, { 330, 300, 110, 0.50f, 215, 25, 33 },
+                                        { 90, 480, 120, 0.24f, 160, 160, 160 } };
+        render_black_accent(gl, 3, NULL, 0, 0, 0, 0, 0, 1616u);
+        dot_grid_overlay(16);
         break; }
     default: {  /* 液态玻璃: near-black with three soft glows for the glass cards to refract */
         static const bk_glow_t gl[] = { { 20, 150, 95, 0.62f, 56, 189, 248 },
@@ -3644,14 +3704,18 @@ def patch_obsidian_themes():
         ext_rows = []
         for i, (nm, sh, card, brd, acc, acc2, _d) in enumerate(EXT_THEMES):
             ca, ba = EXT_ALPHA.get(i, (208, 34))
+            ov = EXT_OVR.get(i, {})
+            bgt, bgb = ov.get("bg", ((4, 5, 9), (3, 4, 7)))
+            tm, ts, tmu = ov.get("txt", ((255, 255, 255), (206, 216, 232), (158, 172, 192)))
+            sok, swarn, sbad = ov.get("st", ((52, 211, 153), (245, 184, 65), (248, 113, 113)))
             ext_rows.append(
                 f"    {{   /* {64 + i}: {nm} */\n"
-                f"        .bg_top = RGB(4, 5, 9), .bg_bot = RGB(3, 4, 7),\n"
+                f"        .bg_top = RGB{bgt}, .bg_bot = RGB{bgb},\n"
                 f"        .card_bg = RGB{card}, .card_alpha = {ca},\n"
                 f"        .card_border = RGB{brd}, .border_alpha = {ba},\n"
-                f"        .txt_main = RGB(255, 255, 255), .txt_sub = RGB(206, 216, 232), .txt_muted = RGB(158, 172, 192),\n"
+                f"        .txt_main = RGB{tm}, .txt_sub = RGB{ts}, .txt_muted = RGB{tmu},\n"
                 f"        .accent = RGB{acc}, .accent2 = RGB{acc2},\n"
-                f"        .ok = RGB(52, 211, 153), .warn = RGB(245, 184, 65), .bad = RGB(248, 113, 113),\n"
+                f"        .ok = RGB{sok}, .warn = RGB{swarn}, .bad = RGB{sbad},\n"
                 f"        .is_light = 0, .name = \"{nm}\", .short_name = \"{sh}\"\n"
                 f"    }}")
         s = _sub1(s, '        .is_light = 1, .name = "凝霜 · 浅色", .short_name = "凝霜"\n    }\n};\n',
@@ -4596,7 +4660,7 @@ def patch_ota():
 GLASS_HL_C = r'''
     /* Liquid Glass theme: a thin specular rim that follows the top edge of the pane,
      * corners included (a straight line would flatten round buttons) */
-    if (g->active_theme == GLASS_THEME_ID && h >= 12 && w >= 24) {
+    if (ui_glass_of(g->active_theme) && h >= 12 && w >= 24) {
         float r = (float)rad;
         float lit = r * 0.62f;                     /* how far down the corner arcs the rim runs */
         int peak = active_blue ? 120 : 92;
@@ -4631,8 +4695,8 @@ def patch_liquid_glass():
     gf = ns / "src" / "gfx.c"
     s = gf.read_text(encoding="utf-8")
     if "GLASS_THEME_ID" not in s:
-        s = _sub1(s, "#define EXT_THEME_BASE 64\n", f"#define EXT_THEME_BASE 64\n#define GLASS_THEME_ID {GLASS_THEME_ID}\n",
-                  "glass theme id")
+        s = _sub1(s, "#define EXT_THEME_BASE 64\n", f"#define EXT_THEME_BASE 64\n#define GLASS_THEME_ID {GLASS_THEME_ID}\n"
+                  + UI_STYLE_HELPERS_C, "glass theme id")
         s = _sub1(s, "}\n\nvoid gfx_card(gfx_ctx_t *g, int x, int y, int w, int h, int rad, const gfx_theme_t *th)\n",
                   GLASS_HL_C.lstrip("\n"), "glass card highlight")
         gf.write_text(s, encoding="utf-8")
@@ -5588,6 +5652,286 @@ def patch_dhcp_force():
     print("[OK] DHCP: dnsmasq serves the LAN right after boot (dhcp.lan.force=1)")
 
 
+# ---------------------------------------------------------------------------
+# 23. LCD UI styles: iOS / Google / Nothing, each with a glass toggle (themes 71..76).
+#     The palettes and wallpapers are EXT_THEMES rows (section 11); this section makes the
+#     shared components follow the style: Nothing draws FONT_NUM digits as a 5x7 dot matrix,
+#     dotted bars and dotted rings; Google gets wavy progress bars, Material switches and
+#     rounder cards; iOS gets green switches. The Display page gets a "UI style" card
+#     (Classic / iOS / Google / Nothing + glass switch); the theme grid lists only the
+#     classic themes. Defaults: LCD language English, and a one-time switch to English +
+#     iOS (glass) on the first boot of this firmware.
+# ---------------------------------------------------------------------------
+UI_STYLE_FIRST = 64 + 7          # 71
+UI_STYLE_DEFAULT_THEME = UI_STYLE_FIRST + 1   # iOS · glass
+
+UI_STYLE_HELPERS_C = f'''#define UI_STYLE_FIRST {UI_STYLE_FIRST}
+/* 0 classic, 1 iOS, 2 Google, 3 Nothing */
+static inline int ui_style_of(int t) {{ return (t >= UI_STYLE_FIRST && t < UI_STYLE_FIRST + 6) ? 1 + (t - UI_STYLE_FIRST) / 2 : 0; }}
+static inline int ui_glass_of(int t) {{ return t == GLASS_THEME_ID || (ui_style_of(t) && ((t - UI_STYLE_FIRST) & 1)); }}
+static int g_ui_style = 0;
+'''
+
+UI_DOT_GLYPH_C = r'''
+/* ---- Nothing style: FONT_NUM digits as a 5x7 dot matrix ---- */
+static const char DOT_CHARS[] = "0123456789.:-%+/G";
+static const uint8_t DOT_ROWS[17][7] = {
+    {0x0E,0x11,0x13,0x15,0x19,0x11,0x0E}, {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E},
+    {0x0E,0x11,0x01,0x02,0x04,0x08,0x1F}, {0x1E,0x01,0x01,0x0E,0x01,0x01,0x1E},
+    {0x02,0x06,0x0A,0x12,0x1F,0x02,0x02}, {0x1F,0x10,0x1E,0x01,0x01,0x11,0x0E},
+    {0x06,0x08,0x10,0x1E,0x11,0x11,0x0E}, {0x1F,0x01,0x02,0x04,0x08,0x08,0x08},
+    {0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E}, {0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C},
+    {0,0,0,0,0,0,1}, {0,0,1,0,1,0,0}, {0,0,0,0x07,0,0,0},
+    {0x19,0x1A,0x02,0x04,0x08,0x0B,0x13}, {0,0x04,0x04,0x1F,0x04,0x04,0}, {0x01,0x01,0x02,0x04,0x08,0x10,0x10},
+    {0x0E,0x11,0x10,0x17,0x11,0x11,0x0F},
+};
+static const uint8_t DOT_COLS[17] = {5,5,5,5,5,5,5,5,5,5,1,1,3,5,5,5,5};
+static glyph_entry_t g_dot_cache[97][17];
+
+static const glyph_entry_t *dot_glyph(int size_px, uint32_t cp)
+{
+    if (cp > 0x7f) return NULL;
+    const char *hit = strchr(DOT_CHARS, (int)cp);
+    if (!hit || !cp) return NULL;
+    int k = (int)(hit - DOT_CHARS);
+    glyph_entry_t *e = &g_dot_cache[size_px][k];
+    if (e->alpha) return e;
+    int cols = DOT_COLS[k];
+    float pitch_y = (float)size_px * 0.70f / 7.0f;
+    float pitch_x = (float)size_px * 0.094f;
+    float r = (pitch_x < pitch_y ? pitch_x : pitch_y) * 0.44f;
+    int w = (int)ceilf((float)cols * pitch_x), h = (int)ceilf(7.0f * pitch_y);
+    uint8_t *a = calloc((size_t)(w * h), 1);
+    if (!a) return NULL;
+    for (int y = 0; y < h; y++) {
+        int row = (int)((float)y / pitch_y);
+        if (row > 6) row = 6;
+        for (int x = 0; x < w; x++) {
+            int col = (int)((float)x / pitch_x);
+            if (col >= cols) col = cols - 1;
+            if (!((DOT_ROWS[k][row] >> (cols - 1 - col)) & 1)) continue;
+            float dx = (float)x + 0.5f - ((float)col + 0.5f) * pitch_x;
+            float dy = (float)y + 0.5f - ((float)row + 0.5f) * pitch_y;
+            float v = (r + 0.5f - sqrtf(dx * dx + dy * dy)) * 255.0f;
+            a[y * w + x] = (uint8_t)(v < 0.0f ? 0 : (v > 255.0f ? 255 : v));
+        }
+    }
+    e->key_cp = cp; e->font_id = FONT_NUM; e->size_px = (uint8_t)size_px;
+    e->left = 0; e->top = (int16_t)h; e->w = (uint16_t)w; e->h = (uint16_t)h;
+    e->advance = (int16_t)lroundf((float)(cols + 1) * pitch_x);
+    e->alpha = a; e->used_seq = 1;
+    return e;
+}
+
+'''
+
+UI_SWITCH_C = r'''
+/* Google (Material 3) and Nothing switches */
+static void ui_style_switch(gfx_ctx_t *g, int x, int y, int w, int h, int on, const gfx_theme_t *th)
+{
+    int rad = h / 2;
+    float ky = (float)y + (float)h * 0.5f;
+    if (g_ui_style == 2) {
+        if (on) gfx_round_rect(g, x, y, w, h, rad, th->accent, 250, 0, 0);
+        else    gfx_round_rect(g, x, y, w, h, rad, RGB(50, 54, 62), 255, RGB(142, 144, 153), 220);
+        float kr = on ? (float)(h - 6) * 0.5f : (float)(h - 12) * 0.5f;
+        float kx = on ? (float)(x + w) - (float)h * 0.5f : (float)x + (float)h * 0.5f;
+        gfx_disc(g, kx, ky, kr, on ? RGB(255, 255, 255) : RGB(142, 144, 153), 255);
+        if (on) {
+            gfx_line_aa(g, kx - kr * 0.42f, ky + kr * 0.02f, kx - kr * 0.08f, ky + kr * 0.36f, 1.8f, th->accent, 255);
+            gfx_line_aa(g, kx - kr * 0.08f, ky + kr * 0.36f, kx + kr * 0.46f, ky - kr * 0.34f, 1.8f, th->accent, 255);
+        }
+    } else {
+        gfx_round_rect(g, x, y, w, h, rad, on ? RGB(255, 255, 255) : RGB(46, 46, 46), 255,
+                       RGB(255, 255, 255), on ? 0 : 40);
+        float kr = (float)(h - 6) * 0.5f;
+        float kx = on ? (float)(x + w) - kr - 3.0f : (float)x + kr + 3.0f;
+        gfx_disc(g, kx, ky, kr, on ? RGB(0, 0, 0) : RGB(150, 150, 150), 255);
+        if (on) gfx_disc(g, kx, ky, kr * 0.34f, RGB(215, 25, 33), 255);
+    }
+}
+
+'''
+
+UI_BAR_C = r'''
+    if (g_ui_style == 2 && h >= 3 && h <= 14 && w >= 40) {
+        /* Material 3 wavy progress: wave up to the value, flat track after a gap */
+        int fw = (w * pct) / 100;
+        float th_l = (float)h * 0.62f; if (th_l < 2.4f) th_l = 2.4f;
+        float amp = (float)h * 0.42f, cy = (float)y + (float)h * 0.5f, wl = 13.0f;
+        if (fw + 6 < w) gfx_line_aa(g, (float)(x + fw + 6), cy, (float)(x + w) - th_l * 0.5f, cy, th_l, track_c, track_a > 90 ? track_a : 90);
+        gfx_disc(g, (float)(x + w) - th_l * 0.5f, cy, th_l * 0.5f, fg, 245);
+        float px0 = (float)x + th_l * 0.5f, py0 = cy;
+        for (float xx = px0 + 1.0f; xx <= (float)(x + fw); xx += 1.0f) {
+            float yy = cy + amp * sinf((xx - (float)x) * 6.2832f / wl);
+            gfx_line_aa(g, px0, py0, xx, yy, th_l, fg, 245);
+            px0 = xx; py0 = yy;
+        }
+        return;
+    }
+    if (g_ui_style == 3 && h >= 3 && w >= 24) {
+        /* Nothing: a row of dots */
+        float d = (float)h, step = d * 1.55f;
+        int n = (int)(((float)w - d) / step) + 1, on_n = (n * pct + 50) / 100;
+        for (int i = 0; i < n; i++)
+            gfx_disc(g, (float)x + d * 0.5f + (float)i * step, (float)y + d * 0.5f, d * 0.5f,
+                     i < on_n ? fg : track_c, i < on_n ? 245 : (track_a > 60 ? track_a : 60));
+        return;
+    }
+'''
+
+UI_RING_C = r'''
+    if (g_ui_style == 3) {
+        /* Nothing: a ring of dots */
+        float r_mid = r_outer - thickness * 0.5f, dr = thickness * 0.42f;
+        if (dr < 1.4f) dr = 1.4f;
+        int n = (int)(6.2832f * r_mid / (dr * 3.2f));
+        if (n < 12) n = 12;
+        int on_n = (n * pct + 50) / 100;
+        for (int i = 0; i < n; i++) {
+            float a = (float)i * 6.2832f / (float)n;
+            gfx_disc(g, cx + sinf(a) * r_mid, cy - cosf(a) * r_mid, dr,
+                     i < on_n ? col : RGB(255, 255, 255), i < on_n ? 245 : 46);
+        }
+        return;
+    }
+'''
+
+UI_STYLE_CARD_C = r'''    /* 4a. UI style: Classic / iOS / Google / Nothing, glass switch for the three styles */
+    {
+        int st_cur = (s->theme_idx >= UI_STYLE_FIRST_ID && s->theme_idx < UI_STYLE_FIRST_ID + 6)
+                     ? 1 + (s->theme_idx - UI_STYLE_FIRST_ID) / 2 : 0;
+        int gl_cur = st_cur ? ((s->theme_idx - UI_STYLE_FIRST_ID) & 1) : 1;
+        int st_h = st_cur ? 120 : 80;
+        gfx_glass_card(g, 10, y, 300, st_h, 16, 0);
+        gfx_text_vcenter(g, FONT_UI, 13, 22, y + 22, "界面风格", th->txt_main, 255, ALIGN_LEFT);
+        static const char *st_lbls[4] = { "经典", "iOS", "Google", "Nothing" };
+        for (int si = 0; si < 4; si++) {
+            int sx = 20 + si * 70, sy = y + 40;
+            int son = (st_cur == si);
+            int tgt = si ? UI_STYLE_FIRST_ID + (si - 1) * 2 + gl_cur : (st_cur ? 70 : s->theme_idx);
+            gfx_round_rect(g, sx, sy, 64, 28, 10, son ? th->accent : RGB(255, 255, 255), son ? 230 : 22,
+                           RGB(255, 255, 255), son ? 55 : 28);
+            fit_text_vc(g, FONT_UI, 12, 10, sx + 32, sy + 14, 58, st_lbls[si],
+                        son ? RGB(255, 255, 255) : th->txt_sub, 255, ALIGN_CENTER);
+            gfx_hit_add(g, sx, sy, 64, 28, ACT_THEME_SET, tgt);
+        }
+        if (st_cur) {
+            int gy = y + 78;
+            gfx_text_vcenter(g, FONT_UI, 13, 22, gy + 16, "玻璃效果", th->txt_main, 255, ALIGN_LEFT);
+            gfx_ios_switch(g, 262, gy + 5, 38, 22, gl_cur);
+            gfx_hit_add(g, 164, gy, 146, 32, ACT_THEME_SET, UI_STYLE_FIRST_ID + (st_cur - 1) * 2 + !gl_cur);
+        }
+        y += st_h + 8;
+        if (st_cur) goto ui_style_skip_grid;
+    }
+
+'''
+
+
+def patch_ui_styles():
+    ns = ROOT / "native-screen"
+    gf = ns / "src" / "gfx.c"
+    s = gf.read_text(encoding="utf-8")
+    if "dot_glyph" not in s:
+        s = _sub1(s, "static const glyph_entry_t *get_glyph(int font_id, int size_px, uint32_t cp)\n{\n",
+                  UI_DOT_GLYPH_C.lstrip("\n") +
+                  "static const glyph_entry_t *get_glyph(int font_id, int size_px, uint32_t cp)\n{\n", "get_glyph head")
+        s = _sub1(s, "    if (size_px > 96) size_px = 96;\n\n    int eff_font = (font_id == FONT_NUM) ? FONT_NUM : FONT_UI;\n",
+                  "    if (size_px > 96) size_px = 96;\n\n"
+                  "    if (font_id == FONT_NUM && g_ui_style == 3 && size_px >= 22) {\n"
+                  "        const glyph_entry_t *dg = dot_glyph(size_px, cp);\n"
+                  "        if (dg) return dg;\n    }\n"
+                  "    int eff_font = (font_id == FONT_NUM) ? FONT_NUM : FONT_UI;\n", "get_glyph dots")
+        s = _sub1(s, "    theme_remap_setup(g->active_theme);\n",
+                  "    theme_remap_setup(g->active_theme);\n    g_ui_style = ui_style_of(g->active_theme);\n", "wallpaper style")
+        # rounder cards: Google +50 %, Nothing +25 %
+        s = _sub1(s, "    int ox = x + g->ox, oy = y + g->oy;\n    if (rad * 2 > w) rad = w / 2;\n    if (rad * 2 > h) rad = h / 2;\n\n"
+                     "    int x0 = ox < g->clip_x0 ? g->clip_x0 : ox;\n",
+                  "    int ox = x + g->ox, oy = y + g->oy;\n"
+                  "    if (g_ui_style == 2) rad = rad * 3 / 2;\n    else if (g_ui_style == 3) rad = rad * 5 / 4;\n"
+                  "    if (rad * 2 > w) rad = w / 2;\n    if (rad * 2 > h) rad = h / 2;\n\n"
+                  "    int x0 = ox < g->clip_x0 ? g->clip_x0 : ox;\n", "glass card radius")
+        s = _sub1(s, "void gfx_ios_switch(gfx_ctx_t *g, int x, int y, int w, int h, int on)\n{\n",
+                  UI_SWITCH_C.lstrip("\n") + "void gfx_ios_switch(gfx_ctx_t *g, int x, int y, int w, int h, int on)\n{\n",
+                  "switch helper")
+        s = _sub1(s, "    gfx_col_t on_col = (g->active_theme < BUILTIN_THEME_CNT) ? RGB(59, 130, 246) : th->accent;\n",
+                  "    if (g_ui_style >= 2 && !busy) { ui_style_switch(g, x, y, w, h, on, th); return; }\n"
+                  "    gfx_col_t on_col = (g->active_theme < BUILTIN_THEME_CNT) ? RGB(59, 130, 246) : th->accent;\n"
+                  "    if (g_ui_style == 1) on_col = RGB(52, 199, 89);\n", "ios switch style")
+        s = _sub1(s, "    if (pct < 0) pct = 0;\n    if (pct > 100) pct = 100;\n    int r = h / 2;\n    gfx_round_rect(g, x, y, w, h, r, track_c, track_a, 0, 0);\n",
+                  "    if (pct < 0) pct = 0;\n    if (pct > 100) pct = 100;\n" + UI_BAR_C.lstrip("\n") +
+                  "    int r = h / 2;\n    gfx_round_rect(g, x, y, w, h, r, track_c, track_a, 0, 0);\n", "gfx_bar style")
+        s = _sub1(s, "    if (pct < 4) pct = 4;\n    if (pct > 100) pct = 100;\n    float sweep = (float)pct * 3.6f;\n",
+                  "    if (pct < 4) pct = 4;\n    if (pct > 100) pct = 100;\n" + UI_RING_C.lstrip("\n") +
+                  "    float sweep = (float)pct * 3.6f;\n", "glow ring style")
+        gf.write_text(s, encoding="utf-8")
+
+    um = ns / "src" / "ui_main.c"
+    s = um.read_text(encoding="utf-8")
+    if "ui_style_skip_grid" not in s:
+        nb = 4 + len(EXT_THEMES)
+        s = _sub1(s, "    /* 4. Theme Picker Card (Built-in + Custom Themes synced from LuCI Theme Studio) */\n"
+                     "    int t_cnt = gfx_theme_count();\n    int t_rows = (t_cnt + 1) / 2;\n",
+                  f"#define UI_STYLE_FIRST_ID {UI_STYLE_FIRST}\n" + UI_STYLE_CARD_C +
+                  "    /* 4. Theme Picker Card (Built-in + Custom Themes synced from LuCI Theme Studio) */\n"
+                  "    int t_cnt = gfx_theme_count();\n    int t_rows = (t_cnt - 6 + 1) / 2;\n", "style card")
+        s = _sub1(s, "    for (int i = 0; i < t_cnt; i++) {\n        int col = i % 2, row = i / 2;\n"
+                     "        int bx = 20 + col * 144, by = y + 40 + row * 34;\n        int tix = gfx_theme_nth(i);\n",
+                  "    for (int i = 0, k = 0; i < t_cnt; i++) {\n        int tix = gfx_theme_nth(i);\n"
+                  "        if (tix >= UI_STYLE_FIRST_ID && tix < UI_STYLE_FIRST_ID + 6) continue;\n"
+                  "        int col = k % 2, row = k / 2;\n        k++;\n"
+                  "        int bx = 20 + col * 144, by = y + 40 + row * 34;\n", "theme grid skip styles")
+        s = _sub1(s, "        gfx_hit_add(g, bx, by, 136, 28, ACT_THEME_SET, tix);\n    }\n    y += t_card_h + 8;\n",
+                  "        gfx_hit_add(g, bx, by, 136, 28, ACT_THEME_SET, tix);\n    }\n    y += t_card_h + 8;\nui_style_skip_grid:\n",
+                  "theme grid end")
+        # "当前主题：Google · 锁屏同步" is longer than the old short names: shrink before the chevron
+        s = _sub1(s, '    gfx_text_vcenter(g, FONT_UI, 12, 114, 113, buf, th->txt_muted, 255, ALIGN_LEFT);\n',
+                  '    fit_text_vc(g, FONT_UI, 12, 10, 114, 113, 168, buf, th->txt_muted, 255, ALIGN_LEFT);\n', "settings theme line")
+        um.write_text(s, encoding="utf-8")
+
+    # LCD language: English when the device has never chosen one
+    s = gf.read_text(encoding="utf-8")
+    if "never chosen" not in s:
+        s = _sub1(s, "            if (fscanf(fp, \"%d\", &v) == 1 && v >= 0 && v <= 2) g_lcd_lang = v;\n            fclose(fp);\n        }\n",
+                  "            if (fscanf(fp, \"%d\", &v) == 1 && v >= 0 && v <= 2) g_lcd_lang = v;\n            fclose(fp);\n"
+                  "        } else {\n            g_lcd_lang = 2;   /* never chosen: English */\n        }\n", "lang default")
+        gf.write_text(s, encoding="utf-8")
+
+    # keep the LCD language across upgrades, and one-time defaults: English + iOS (glass)
+    inst = ROOT / "boot-takeover" / "u60-install.sh.in"
+    s = inst.read_text(encoding="utf-8")
+    if "etc/u60-screen-lang" not in s:
+        s = _sub1(s, "\t\tetc/config/uhttpd \\\n", "\t\tetc/config/uhttpd \\\n\t\tetc/u60-screen-lang \\\n", "keep screen lang")
+        inst.write_text(s, encoding="utf-8")
+    ud = OVERLAY / "etc" / "uci-defaults" / "91-u60-ui-style"
+    ud.parent.mkdir(parents=True, exist_ok=True)
+    ud.write_text(f"""#!/bin/sh
+# One time per device: LCD in English with the iOS (glass) UI style. Later choices stick.
+mark=/data/openwrt-custom/state/.ui-style-ios-en
+[ -e "$mark" ] && exit 0
+mkdir -p /data/openwrt-custom/state
+echo 2 > /etc/u60-screen-lang
+conf=/data/openwrt-custom/state/screen.conf
+if [ -f "$conf" ] && grep -q '^theme=' "$conf"; then
+\tsed -i 's/^theme=.*/theme={UI_STYLE_DEFAULT_THEME}/' "$conf"
+else
+\techo 'theme={UI_STYLE_DEFAULT_THEME}' >> "$conf"
+fi
+touch "$mark"
+exit 0
+""", encoding="utf-8")
+    ud.chmod(0o755)
+
+    if shutil.which("gcc"):
+        inc_ft = ["/usr/include/freetype2"] if Path("/usr/include/freetype2").is_dir() else []
+        for src in [ns / "src" / "ui_main.c"] + ([ns / "src" / "gfx.c"] if inc_ft else []):
+            subprocess.run(["gcc", "-std=c11", "-fsyntax-only", "-Wall", "-Wextra", "-Wno-unused-parameter", "-D_GNU_SOURCE",
+                            f"-I{ns / 'include'}", *[f"-I{p}" for p in inc_ft], str(src)], check=True)
+    print(f"[OK] LCD UI styles: iOS / Google / Nothing with glass (themes {UI_STYLE_FIRST}..{UI_STYLE_FIRST + 5}), "
+          "English default, one-time iOS + English")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -5609,5 +5953,6 @@ if __name__ == "__main__":
     patch_keypad_glyph()
     patch_cover_locked_delete()
     patch_dhcp_force()
+    patch_ui_styles()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
