@@ -293,7 +293,8 @@ function decode_sms_pdu_summary(hex_str) {
 }
 
 // Persistent state across loop ticks
-let prev_rx = null, prev_tx = null, prev_net_ms = 0;
+let prev_rx = null, prev_tx = null, prev_net_ms = 0, prev_net_if = '';
+let g_last_rx_bps = 0, g_last_tx_bps = 0;
 let prev_cpu_total = 0, prev_cpu_idle = 0;
 let prev_iccid = null;
 let g_sim_ef_ticks = 0;
@@ -2704,13 +2705,19 @@ function build_full_state(ui_active) {
 	let wan_if = (env5g.iface == 'rmnet_eth0') ? 'rmnet_eth0' : 'rmnet_data0';
 	let rx_b = read_num(`/sys/class/net/${wan_if}/statistics/rx_bytes`, 0);
 	let tx_b = read_num(`/sys/class/net/${wan_if}/statistics/tx_bytes`, 0);
-	let rx_bps = 0, tx_bps = 0;
-	if (prev_rx != null && t_ms > prev_net_ms && rx_b >= prev_rx && tx_b >= prev_tx) {
+	// Rate over at least ~0.9 s: a shorter window (two reads close together) turns bursts
+	// into false peaks. A WAN interface switch restarts the window instead of mixing counters.
+	let rx_bps = g_last_rx_bps, tx_bps = g_last_tx_bps;
+	if (prev_rx == null || wan_if != prev_net_if || rx_b < prev_rx || tx_b < prev_tx || t_ms <= prev_net_ms) {
+		prev_rx = rx_b; prev_tx = tx_b; prev_net_ms = t_ms; prev_net_if = wan_if;
+		rx_bps = tx_bps = 0;
+	} else if ((t_ms - prev_net_ms) >= 900) {
 		let dt_s = (t_ms - prev_net_ms) / 1000.0;
 		rx_bps = int(((rx_b - prev_rx) * 8) / dt_s);
 		tx_bps = int(((tx_b - prev_tx) * 8) / dt_s);
+		prev_rx = rx_b; prev_tx = tx_b; prev_net_ms = t_ms;
 	}
-	prev_rx = rx_b; prev_tx = tx_b; prev_net_ms = t_ms;
+	g_last_rx_bps = rx_bps; g_last_tx_bps = tx_bps;
 	g_live_wan_bps = rx_bps + tx_bps;
 
 	let traf = update_traffic_state(rx_b, tx_b);

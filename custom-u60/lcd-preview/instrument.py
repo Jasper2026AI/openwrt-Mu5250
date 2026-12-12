@@ -17,17 +17,13 @@ old="""    int tw = gfx_text_width(font, size_px, utf8);
 assert old in g
 g=g.replace(old, old+"""    if (g_tlog) fprintf(g_tlog, "T %d %d %d %d %d %d|%s\\n", cx, baseline - size_px*78/100, cx + tw, baseline + size_px*22/100, size_px, g_lcd_raw, utf8);
 """)
-old="""    if (w <= 0 || h <= 0) return;
-    int ox = x + g->ox, oy = y + g->oy;
-    if (rad * 2 > w) rad = w / 2;"""
-assert old in g
-g=g.replace(old,"""    if (w <= 0 || h <= 0) return;
-    if (g_tlog) fprintf(g_tlog, "R %d %d %d %d\\n", x + g->ox, y + g->oy, x + g->ox + w, y + g->oy + h);
-    int ox = x + g->ox, oy = y + g->oy;
-    if (rad * 2 > w) rad = w / 2;""")
+i=g.index("void gfx_round_rect(gfx_ctx_t *g")
+old="    if (w <= 0 || h <= 0) return;\n"
+j=g.index(old,i)+len(old)
+g=g[:j]+"""    if (g_tlog) fprintf(g_tlog, "R %d %d %d %d\\n", x + g->ox, y + g->oy, x + g->ox + w, y + g->oy + h);\n"""+g[j:]
 old="""void gfx_glass_card(gfx_ctx_t *g, int x, int y, int w, int h, int rad, int active_blue)
 {
-    if (w <= 0 || h <= 0) return;"""
+"""
 assert old in g
 g=g.replace(old,old+"""
     if (g_tlog) fprintf(g_tlog, "R %d %d %d %d\\n", x + g->ox, y + g->oy, x + g->ox + w, y + g->oy + h);""")

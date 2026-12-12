@@ -10,8 +10,8 @@ B, OUT, LABEL = sys.argv[1], sys.argv[2], sys.argv[3]
 EXTRA = json.loads(sys.argv[4]) if len(sys.argv) > 4 else {}
 os.makedirs(OUT, exist_ok=True)
 
-PAGES = [(p, 0) for p in (0, 1, 2, 3, -1, -2, -5)]
-for sub in list(range(1, 24)) + [80, 81, 82]:
+PAGES = [(p, 0) for p in (0, 1, 2, 3, 4, -1, -2, -5)]
+for sub in list(range(1, 24)) + [80, 81, 82, 83]:
     for sc in (0, 380, 760):
         PAGES.append((sub + 10, sc))
 PAGES += [(-1, 0, {"U60_COVER_STYLE": str(cs)}) for cs in range(1, 5)]   # lock screen styles

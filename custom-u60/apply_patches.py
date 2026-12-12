@@ -2788,7 +2788,7 @@ LCD_EN_OVERRIDES = {
     "邻区": "Cells", "工具": "Tools", "频段 / 带宽": "Band / BW", "小区 / PCI": "Cell / PCI",
     "信号 dBm": "Signal dBm", "信号强度 dBm": "Signal dBm", "信噪比 dB": "SINR dB", "信号": "Signal",
     "电量": "Battery", "亮度": "Brightness", "移动数据": "Mobile Data", "已开启": "On", "直供": "Bypass",
-    "充电中": "Charging", "放电": "On battery", "台在线": "online", "Wi-Fi 终端": "Wi-Fi clients", "本月": "Month", "产品认证": "Certification", "融合屏幕黑边": "Blend into bezel",
+    "充电中": "Charging", "放电": "On battery", "台在线": "online", "Wi-Fi 终端": "Wi-Fi clients", "本月": "Month", "产品认证": "Certification", "消息推送": "Notifications", "网络控制": "Network", "电池温度": "Temperature", " 次循环": " cycles", "蜂窝网络": "Cellular", "游戏 · 工具": "Games · Tools", "峰值 ": "Peak ", "融合屏幕黑边": "Blend into bezel", "锁屏时钟": "Lock clock", "双行": "Stacked", "单行": "One line", "错位": "Offset", " 台在线": " online", "当前节点": "Current node", "全部节点": "All nodes", "最快节点": "Fastest nodes", "未测速": "Not tested", "点击下方“节点测速”": "Tap Test nodes below", "节点测速": "Test nodes", "出口 IP": "Exit IP", "规则": "Rule", "全局": "Global", "直连": "Direct", "可达 ": "Reachable ", "平均延迟": "Avg latency", "检测中…": "Testing…", "检测": "Test", "经 OpenClash": "via OpenClash", "蜂窝直连": "Cellular direct", "OpenClash 未运行": "OpenClash is off", "当前为蜂窝网络直连": "Traffic goes direct over cellular", "全部超时": "All timed out", "还没有检测": "Not tested yet", "点右上角“检测”": "Tap Test at the top", "正在检测…": "Testing…", "启动中…": "Starting…", "停止中…": "Stopping…", "网络延迟": "Latency", "表盘": "Dial", "默认": "Default",
     # Better-Speedtest page (upstream 3e7a65a): short labels, LCD only
     "上传": "Upload",
     "下载": "Download",
@@ -2851,12 +2851,12 @@ def _lcd_en_overrides(pairs):
 
 
 LAT_DEFAULTS = [
-    ("小红书", "https://www.xiaohongshu.com/favicon.ico"),
-    ("B站", "https://www.bilibili.com/favicon.ico"),
-    ("王者荣耀", "https://pvp.qq.com/favicon.ico"),
-    ("和平精英", "https://gp.qq.com/favicon.ico"),
+    ("Apple", "https://www.apple.com/library/test/success.html"),
     ("Google", "https://www.google.com/generate_204"),
-    ("YouTube", "https://www.youtube.com/generate_204"),
+    ("Telegram", "https://telegram.org/favicon.ico"),
+    ("GitHub", "https://github.com/favicon.ico"),
+    ("X", "https://x.com/favicon.ico"),
+    ("Polymarket", "https://polymarket.com/favicon.ico"),
 ]
 
 
@@ -5827,7 +5827,7 @@ UI_STYLE_CARD_C = r'''    /* 4a. UI style: Classic / iOS / Google / Nothing, gla
         int st_cur = (s->theme_idx >= UI_STYLE_FIRST_ID && s->theme_idx < UI_STYLE_FIRST_ID + 6)
                      ? 1 + (s->theme_idx - UI_STYLE_FIRST_ID) / 2 : 0;
         int gl_cur = st_cur ? ((s->theme_idx - UI_STYLE_FIRST_ID) & 1) : 1;
-        int st_h = st_cur ? 156 : 80;
+        int st_h = st_cur ? 222 : 80;
         gfx_glass_card(g, 10, y, 300, st_h, 16, 0);
         gfx_text_vcenter(g, FONT_UI, 13, 22, y + 22, "界面风格", th->txt_main, 255, ALIGN_LEFT);
         static const char *st_lbls[4] = { "经典", "iOS", "Google", "Nothing" };
@@ -5836,7 +5836,7 @@ UI_STYLE_CARD_C = r'''    /* 4a. UI style: Classic / iOS / Google / Nothing, gla
             int son = (st_cur == si);
             int tgt = si ? UI_STYLE_FIRST_ID + (si - 1) * 2 + gl_cur : (st_cur ? 70 : s->theme_idx);
             gfx_round_rect(g, sx, sy, 64, 28, 10, son ? th->accent : RGB(255, 255, 255), son ? 230 : 22,
-                           RGB(255, 255, 255), son ? 55 : 28);
+                           RGB(255, 255, 255), 32);
             fit_text_vc(g, FONT_UI, 12, 10, sx + 32, sy + 14, 58, st_lbls[si],
                         son ? RGB(255, 255, 255) : th->txt_sub, 255, ALIGN_CENTER);
             gfx_hit_add(g, sx, sy, 64, 28, ACT_THEME_SET, tgt);
@@ -5851,6 +5851,18 @@ UI_STYLE_CARD_C = r'''    /* 4a. UI style: Classic / iOS / Google / Nothing, gla
             gfx_text_vcenter(g, FONT_UI, 13, 22, gy + 16, "融合屏幕黑边", th->txt_main, 255, ALIGN_LEFT);
             gfx_ios_switch(g, 262, gy + 5, 38, 22, bz);
             gfx_hit_add(g, 164, gy, 146, 32, ACT_BEZEL_TOGGLE, 0);
+            gy += 36;
+            gfx_text_vcenter(g, FONT_UI, 13, 22, gy + 16, "锁屏时钟", th->txt_main, 255, ALIGN_LEFT);
+            static const char *ck_lbls[5] = { "默认", "双行", "单行", "错位", "表盘" };
+            int ck = sty_clock_kind();
+            for (int ci = 0; ci < 5; ci++) {
+                int cx = 20 + ci * 56, cy = gy + 32;
+                gfx_round_rect(g, cx, cy, 52, 30, 10, ci == ck ? th->accent : RGB(255, 255, 255), ci == ck ? 230 : 22,
+                               RGB(255, 255, 255), 32);
+                fit_text_vc(g, FONT_UI, 12, 10, cx + 26, cy + 15, 48, ck_lbls[ci],
+                            ci == ck ? RGB(255, 255, 255) : th->txt_sub, 255, ALIGN_CENTER);
+                gfx_hit_add(g, cx, cy, 52, 30, ACT_CLOCK_STYLE, ci);
+            }
         }
         y += st_h + 8;
         if (st_cur) goto ui_style_skip_grid;
@@ -6016,6 +6028,9 @@ def patch_ui_styles():
     if "etc/u60-screen-lang" not in s:
         s = _sub1(s, "\t\tetc/config/uhttpd \\\n", "\t\tetc/config/uhttpd \\\n\t\tetc/u60-screen-lang \\\n", "keep screen lang")
         inst.write_text(s, encoding="utf-8")
+    if "etc/u60-screen-clock" not in s:
+        s = _sub1(s, "\t\tetc/u60-screen-lang \\\n", "\t\tetc/u60-screen-lang \\\n\t\tetc/u60-screen-clock \\\n", "keep screen clock")
+        inst.write_text(s, encoding="utf-8")
     if "etc/u60-screen-bezel" not in s:
         s = _sub1(s, "\t\tetc/u60-screen-lang \\\n", "\t\tetc/u60-screen-lang \\\n\t\tetc/u60-screen-bezel \\\n", "keep screen bezel")
         inst.write_text(s, encoding="utf-8")
@@ -6040,13 +6055,425 @@ exit 0
 """, encoding="utf-8")
     ud.chmod(0o755)
 
+    print(f"[OK] LCD UI styles: iOS / Google / Nothing with glass (themes {UI_STYLE_FIRST}..{UI_STYLE_FIRST + 5}), "
+          "English default, one-time Google (glass)")
+
+
+# ---------------------------------------------------------------------------
+# 24. LCD round 2: English for dynamic data (speedtest nodes and messages,
+#     exit-IP geodata), and the layout fixes from the UI review.
+# ---------------------------------------------------------------------------
+DATA_EN_PAIRS = [
+    # exit-IP status (u60-ctl ip-check)
+    ("查询超时 / 无连接", "Timed out / no connection"),
+    ("无连接 / 不支持 IPv6", "No connection / no IPv6"),
+    ("当前网络未分配 IPv6", "No IPv6 assigned by network"),
+    ("OpenClash 未开启", "OpenClash off"),
+    ("查询超时", "Timed out"),
+    # better-speedtest progress messages
+    ("下载失败(403/0字节),换下一个", "download failed (403/0 bytes), trying next"),
+    ("上传失败(0字节),换下一个", "upload failed (0 bytes), trying next"),
+    ("下载失败(URL 失效/不可达?)", "download failed (URL dead or unreachable?)"),
+    ("下载失败(403/0字节)", "download failed (403/0 bytes)"),
+    ("上传失败(0字节)", "upload failed (0 bytes)"),
+    ("上传不支持(源不接受 POST)", "upload not supported (no POST)"),
+    ("下载源不支持上传,上传改用 ", "source has no upload, uploading via "),
+    ("无支持上传的源(CDN 源多不支持上传)", "No source supports upload"),
+    ("非中国大陆 → CDN/Speedtest.net 择优", "outside mainland China, best of CDN/Speedtest.net"),
+    ("所有就近节点测速失败(见上)", "All nearby nodes failed"),
+    ("cnspeed 用全量表(而非就近 mobilematch)", "cnspeed: full node list"),
+    ("并发请求 aapq / ipip 定位…", "Locating via aapq / ipip…"),
+    ("AT 运营商检测失败,继续定位", "Carrier check failed, locating anyway"),
+    ("个源、按实测吞吐择优…", "sources, picking the fastest…"),
+    ("正在定位运营商与就近节点…", "Finding carrier and nearby nodes…"),
+    ("定位失败,继续测速", "Location failed, testing anyway"),
+    ("下载和上传不能都跳过", "Cannot skip both download and upload"),
+    ("Speedtest.net 源获取失败: ", "Speedtest.net list failed: "),
+    ("Speedtest.net 源跳过(", "Speedtest.net skipped ("),
+    ("未返回新的定位信息", "returned no new location"),
+    ("该源不支持上传测试", "This source has no upload test"),
+    ("请求 cnspeed 定位…", "Locating via cnspeed…"),
+    ("使用手动定位覆盖", "Using manual location"),
+    ("检测 AT 运营商…", "Checking carrier…"),
+    ("无可用测速源", "No test source available"),
+    ("无候选节点", "No candidate nodes"),
+    ("AT 运营商: ", "Carrier: "),
+    ("定位完成: ", "Located: "),
+    ("定位失败: ", "location failed: "),
+    ("定位成功: ", "located: "),
+    ("全量表: ", "Full list: "),
+    ("就近节点: ", "Nearby nodes: "),
+    ("并发探测 ", "Probing "),
+    ("准备测速…", "Preparing test…"),
+    ("下载中", "downloading"),
+    ("上传中", "uploading"),
+    ("不可达", "unreachable"),
+    ("连接)", "conn)"),
+    (" 等 ", " + "),
+    # full-width punctuation
+    ("（", " ("), ("）", ")"), ("，", ", "), ("：", ": "), ("、", ", "), ("；", "; "),
+]
+
+DATA_EN_C = r'''
+/* ---- English for dynamic data: speedtest nodes and messages, exit-IP geodata ----
+ * Known messages first, then place names (phrase readings, usual English names),
+ * then any other hanzi as toneless pinyin, one capitalised word per run. */
+#include "u60_pinyin.h"
+typedef struct { const char *zh; const char *en; } u60_data_pair_t;
+static const u60_data_pair_t k_data_msg[] = {
+__DATA_PAIRS__
+};
+static const char *py_of(uint32_t cp)
+{
+    int lo = 0, hi = U60_PY_N - 1;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        if (k_u60_py[mid].cp == cp) return k_u60_py[mid].py;
+        if (k_u60_py[mid].cp < cp) lo = mid + 1; else hi = mid - 1;
+    }
+    return NULL;
+}
+static int is_word_end(char c)
+{
+    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == ')';
+}
+const char *gfx_data_en(const char *in)
+{
+    static char ring[4][256];
+    static int ri = 0;
+    if (!in || !*in || gfx_get_lang() != 2) return in;
+    int has_mb = 0;
+    for (const char *q = in; *q; q++) if ((unsigned char)*q >= 0x80) { has_mb = 1; break; }
+    if (!has_mb) return in;
+    char *out = ring[ri]; ri = (ri + 1) & 3;
+    size_t cap = sizeof(ring[0]), oi = 0;
+    int word_open = 0;             /* last thing written was a translated word */
+    const char *p = in;
+#define PUT_WORD(w) do { const char *w_ = (w); \
+        if (oi > 0 && is_word_end(out[oi - 1])) { if (oi + 1 < cap) out[oi++] = ' '; } \
+        while (*w_ && oi + 1 < cap) out[oi++] = *w_++; \
+        word_open = 1; } while (0)
+    while (*p && oi + 1 < cap) {
+        int hit = 0;
+        for (size_t i = 0; i < sizeof(k_data_msg) / sizeof(k_data_msg[0]); i++) {
+            size_t l = strlen(k_data_msg[i].zh);
+            if (!strncmp(p, k_data_msg[i].zh, l)) {
+                const char *e = k_data_msg[i].en;
+                if (*e != ' ' && *e != ')' && *e != ',' && oi > 0 && is_word_end(out[oi - 1])) out[oi++] = ' ';
+                for (; *e && oi + 1 < cap; e++) out[oi++] = *e;
+                p += l; hit = 1; word_open = 0;
+                break;
+            }
+        }
+        if (hit) continue;
+        for (int i = 0; i < U60_PLACE_N; i++) {
+            size_t l = strlen(k_u60_place[i].zh);
+            if (!strncmp(p, k_u60_place[i].zh, l)) {
+                PUT_WORD(k_u60_place[i].en);
+                p += l; hit = 1;
+                /* drop administrative suffixes right after a place name */
+                static const char *const suf[] = { "特别行政区", "维吾尔自治区", "壮族自治区", "回族自治区", "自治区", "省", "市" };
+                for (size_t k = 0; k < sizeof(suf) / sizeof(suf[0]); k++) {
+                    size_t sl = strlen(suf[k]);
+                    if (!strncmp(p, suf[k], sl)) { p += sl; break; }
+                }
+                break;
+            }
+        }
+        if (hit) continue;
+        const char *q = p;
+        uint32_t cp = next_utf8(&q);
+        const char *py = (cp >= 0x4E00 && cp <= 0x9FFF) ? py_of(cp) : NULL;
+        if (py) {
+            /* one capitalised word per run of hanzi */
+            int start = !word_open || oi == 0 || !(out[oi - 1] >= 'a' && out[oi - 1] <= 'z');
+            if (start && oi > 0 && is_word_end(out[oi - 1]) && oi + 1 < cap) out[oi++] = ' ';
+            for (int k = 0; py[k] && oi + 1 < cap; k++)
+                out[oi++] = (k == 0 && start) ? (char)(py[k] - 'a' + 'A') : py[k];
+            word_open = 1;
+            p = q;
+            continue;
+        }
+        if (cp >= 0x2E80) { p = q; continue; }       /* other CJK: drop */
+        if (word_open && is_word_end(*p) && *p != ')' && oi > 0 && is_word_end(out[oi - 1]) && oi + 1 < cap) out[oi++] = ' ';
+        word_open = 0;
+        while (p < q && oi + 1 < cap) out[oi++] = *p++;
+    }
+#undef PUT_WORD
+    out[oi] = 0;
+    /* collapse double spaces */
+    char *w = out;
+    for (char *r = out; *r; r++) if (!(*r == ' ' && (w == out || w[-1] == ' '))) *w++ = *r;
+    while (w > out && w[-1] == ' ') w--;
+    *w = 0;
+    return out;
+}
+'''
+
+
+def patch_ui_round2():
+    ns = ROOT / "native-screen"
+    gf = ns / "src" / "gfx.c"
+    gh = ns / "include" / "gfx.h"
+    um = ns / "src" / "ui_main.c"
+
+    # 24a. English for dynamic data
+    shutil.copy(ROOT / "custom-u60" / "u60_pinyin.h", ns / "include" / "u60_pinyin.h")
+    s = gf.read_text(encoding="utf-8")
+    if "gfx_data_en" not in s:
+        def cq(t):
+            return t.replace("\\", "\\\\").replace('"', '\\"')
+        pairs = sorted(DATA_EN_PAIRS, key=lambda kv: -len(kv[0].encode()))
+        body = "\n".join(f'    {{ "{cq(a)}", "{cq(b)}" }},' for a, b in pairs)
+        code = DATA_EN_C.replace("__DATA_PAIRS__", body)
+        s = _sub1(s, "/* User data (SMS bodies, senders) must never be translated: callers wrap it in\n",
+                  code.lstrip("\n") + "\n/* User data (SMS bodies, senders) must never be translated: callers wrap it in\n",
+                  "data_en insert")
+        gf.write_text(s, encoding="utf-8")
+    s = gh.read_text(encoding="utf-8")
+    if "gfx_data_en" not in s:
+        s = _sub1(s, "const char *gfx_tr_auto(const char *utf8, char *out, size_t cap);\n",
+                  "const char *gfx_tr_auto(const char *utf8, char *out, size_t cap);\n"
+                  "const char *gfx_data_en(const char *in);\n", "gfx.h data_en")
+        gh.write_text(s, encoding="utf-8")
+    s = um.read_text(encoding="utf-8")
+    if "gfx_data_en(" not in s:
+        for fld in ("st_meta", "st_node", "direct_v4_loc", "direct_v6_loc", "proxy_v4_loc", "proxy_v6_loc"):
+            n = s.count(f"s->{fld}[0] ? s->{fld} :")
+            assert n >= 1, fld
+            s = s.replace(f"s->{fld}[0] ? s->{fld} :", f"s->{fld}[0] ? gfx_data_en(s->{fld}) :")
+        s = _sub1(s, "utf8_fit_px(fit, sizeof(fit), s->st_meta, FONT_UI, 10, 116);",
+                  "utf8_fit_px(fit, sizeof(fit), gfx_data_en(s->st_meta), FONT_UI, 10, 116);", "st_meta fit")
+        um.write_text(s, encoding="utf-8")
+
+    # 24c. sub-pages under a UI style: chips (segmented choices) take the style's shape and
+    #      colours, toggle cards drop the blue "on" outline, small tap targets grow to 34 px
+    s = gf.read_text(encoding="utf-8")
+    if "gfx_hit_min_h" not in s:
+        s = _sub1(s, "void gfx_round_rect(gfx_ctx_t *g, int x, int y, int w, int h, int rad,\n"
+                     "                    gfx_col_t fill_col, int fill_a, gfx_col_t brd_col, int brd_a)\n"
+                     "{\n"
+                     "    if (w <= 0 || h <= 0) return;\n",
+                  "void gfx_round_rect(gfx_ctx_t *g, int x, int y, int w, int h, int rad,\n"
+                  "                    gfx_col_t fill_col, int fill_a, gfx_col_t brd_col, int brd_a)\n"
+                  "{\n"
+                  "    if (w <= 0 || h <= 0) return;\n"
+                  "    /* UI styles: the classic sub-page chips (white 22 / selected blue, thin white border) */\n"
+                  "    if (g_ui_style && h >= 18 && h <= 34 && w <= 170 && brd_col == RGB(255, 255, 255) &&\n"
+                  "        brd_a >= 26 && brd_a <= 60 && ((fill_col == RGB(255, 255, 255) && fill_a <= 26) || fill_a >= 200)) {\n"
+                  "        int sel = fill_a >= 200;\n"
+                  "        if (g_ui_style == 2) {          /* Google: pills, secondary container when selected */\n"
+                  "            rad = h / 2; brd_a = 0;\n"
+                  "            if (sel) { fill_col = RGB(8, 66, 160); fill_a = 255; } else { fill_col = RGB(255, 255, 255); fill_a = 18; }\n"
+                  "        } else if (g_ui_style == 1) {   /* iOS: rounded rects, system blue */\n"
+                  "            rad = 9; brd_a = 0;\n"
+                  "            if (sel) { fill_col = RGB(10, 132, 255); fill_a = 255; } else { fill_col = RGB(255, 255, 255); fill_a = 22; }\n"
+                  "        } else {                        /* Nothing: outlined pills, filled grey + white ring when selected */\n"
+                  "            rad = h / 2;\n"
+                  "            if (sel) { fill_col = RGB(64, 64, 64); fill_a = 255; brd_col = RGB(255, 255, 255); brd_a = 235; }\n"
+                  "            else { fill_a = 0; brd_col = RGB(255, 255, 255); brd_a = 80; }\n"
+                  "        }\n"
+                  "    }\n", "round_rect chip hook")
+        s = _sub1(s, "void gfx_glass_card(gfx_ctx_t *g, int x, int y, int w, int h, int rad, int active_blue)\n{\n",
+                  "void gfx_glass_card(gfx_ctx_t *g, int x, int y, int w, int h, int rad, int active_blue)\n{\n"
+                  "    if (g_ui_style) active_blue = 0;   /* styles show state with the control, not a blue outline */\n",
+                  "glass card no outline")
+        s = _sub1(s, "void gfx_hit_add(gfx_ctx_t *g, int x, int y, int w, int h, int action_id, int param)\n{\n",
+                  "int gfx_hit_min_h = 0;\n"
+                  "void gfx_hit_add(gfx_ctx_t *g, int x, int y, int w, int h, int action_id, int param)\n{\n"
+                  "    if (gfx_hit_min_h > 0 && h < gfx_hit_min_h && w <= 170) {\n"
+                  "        int d = gfx_hit_min_h - h;\n"
+                  "        y -= d / 2; h += d;\n"
+                  "    }\n", "hit min height")
+        gf.write_text(s, encoding="utf-8")
+    s = gh.read_text(encoding="utf-8")
+    if "gfx_hit_min_h" not in s:
+        s = _sub1(s, "const char *gfx_data_en(const char *in);\n",
+                  "const char *gfx_data_en(const char *in);\n"
+                  "extern int gfx_hit_min_h;   /* >0: small tap targets grow to this height (sub-page bodies) */\n",
+                  "gfx.h hit min")
+        gh.write_text(s, encoding="utf-8")
+    s = um.read_text(encoding="utf-8")
+    if "gfx_hit_min_h = " not in s:
+        s = _sub1(s, "    int end_y = 72;\n    switch (nv->subpage) {\n",
+                  "    int end_y = 72;\n"
+                  "    gfx_hit_min_h = (nv->subpage == SUB_GAMES || nv->subpage == SUB_NETMODE) ? 0 : 34;\n"
+                  "    switch (nv->subpage) {\n", "sub body hit min on")
+        s = _sub1(s, "    int max_sc = end_y - (GFX_H - 8);\n",
+                  "    gfx_hit_min_h = 0;\n    int max_sc = end_y - (GFX_H - 8);\n", "sub body hit min off")
+        um.write_text(s, encoding="utf-8")
+
+    # 24d. Wi-Fi page: every band shows its bandwidth, the second tile follows 6G when 6G
+    #      runs instead of 5G, and the header lists every running band
+    s = um.read_text(encoding="utf-8")
+    if "wf_hdr_buf" not in s:
+        s = _sub1(s, """        else if (s->wf_en[0] && s->wf_en[1]) hdr_st = "2.4G + 5G · 运行中";
+        else if (s->wf_en[0] && s->wf_en[2]) hdr_st = "2.4G + 6G · 运行中";
+        else if (s->wf_en[1] && s->wf_en[2]) hdr_st = "5G + 6G · 运行中";
+        else if (s->wf_en[1]) hdr_st = "5G · 运行中";
+        else if (s->wf_en[0]) hdr_st = "2.4G · 运行中";
+        else hdr_st = "6G · 运行中";
+""", """        else {
+            static char wf_hdr_buf[48];
+            static const char *const bn[3] = { "2.4G", "5G", "6G" };
+            size_t o = 0;
+            wf_hdr_buf[0] = 0;
+            for (int b = 0; b < 3; b++)
+                if (s->wf_en[b])
+                    o += (size_t)snprintf(wf_hdr_buf + o, sizeof(wf_hdr_buf) - o, "%s%s", o ? " + " : "", bn[b]);
+            snprintf(wf_hdr_buf + o, sizeof(wf_hdr_buf) - o, " · 运行中");
+            hdr_st = wf_hdr_buf;
+        }
+""", "wifi header bands")
+        s = _sub1(s, """        if (b < 2) {
+            int on = s->wf_en[b];
+            int busy = ms_before(now_ms, s->wf_pend_until[b]);
+            char bsub[20];
+            if (busy) snprintf(bsub, sizeof(bsub), "配置中");
+            else if (!on) snprintf(bsub, sizeof(bsub), "已关闭");
+            else if (b == 1 && s->wf_bw[1] > 0) snprintf(bsub, sizeof(bsub), "%dM", s->wf_bw[1]);
+            else snprintf(bsub, sizeof(bsub), "已启用");
+
+            gfx_glass_card(g, cx, 222, cw, 48, 14, on);
+            gfx_text_vcenter(g, FONT_UI, 14, cx + 10, 236, bnames[b], th->txt_main, 255, ALIGN_LEFT);
+""", """        if (b < 2) {
+            int bi = (b == 1 && s->wf_en[2] && !s->wf_en[1]) ? 2 : b;   /* tile 2 is 6G while 6G runs */
+            int on = s->wf_en[bi];
+            int busy = ms_before(now_ms, s->wf_pend_until[bi]);
+            char bsub[20];
+            if (busy) snprintf(bsub, sizeof(bsub), "配置中");
+            else if (!on) snprintf(bsub, sizeof(bsub), "已关闭");
+            else if (s->wf_bw[bi] > 0) snprintf(bsub, sizeof(bsub), "%dM", s->wf_bw[bi]);
+            else snprintf(bsub, sizeof(bsub), "已开启");
+
+            gfx_glass_card(g, cx, 222, cw, 48, 14, on);
+            gfx_text_vcenter(g, FONT_UI, 14, cx + 10, 236, bnames[bi], th->txt_main, 255, ALIGN_LEFT);
+""", "wifi band tile")
+        s = _sub1(s, "            gfx_hit_add(g, cx, 222, cw, 48, ACT_WIFI_BAND, b);\n",
+                  "            gfx_hit_add(g, cx, 222, cw, 48, ACT_WIFI_BAND, bi);\n", "wifi band tile hit")
+        um.write_text(s, encoding="utf-8")
+
+    # 24e. Lost & Found: the owner's note in bold and larger (lock-screen card and full view)
+    s = um.read_text(encoding="utf-8")
+    if "lost note bold" not in s:
+        s = _sub1(s, "    int n = s->lost_note[0] ? lost_wrap(s->lost_note, FONT_UI, 14, 256, lines, 3) : 0;\n",
+                  "    int n = s->lost_note[0] ? lost_wrap(s->lost_note, FONT_UI, 17, 264, lines, 3) : 0;\n",
+                  "lost modal wrap")
+        s = _sub1(s, "    int ny = 352 - (n - 1) * 11;          /* block of n lines centred on y = 352 (QR ends at 292, footer at 418) */\n"
+                     "    gfx_lang_raw(1);\n"
+                     "    for (int i = 0; i < n; i++)\n"
+                     "        gfx_text_vcenter(g, FONT_UI, 14, 160, ny + i * 22, lines[i], th->txt_main, 255, ALIGN_CENTER);\n",
+                  "    int ny = 354 - (n - 1) * 13;          /* block of n lines centred on y = 354 (QR ends at 292, footer at 418) */\n"
+                  "    gfx_lang_raw(1);\n"
+                  "    for (int i = 0; i < n; i++) {        /* lost note bold: drawn twice, 1 px apart */\n"
+                  "        gfx_text_vcenter(g, FONT_UI, 17, 160, ny + i * 26, lines[i], th->txt_main, 255, ALIGN_CENTER);\n"
+                  "        gfx_text_vcenter(g, FONT_UI, 17, 161, ny + i * 26, lines[i], th->txt_main, 255, ALIGN_CENTER);\n"
+                  "    }\n", "lost modal note")
+        s = _sub1(s, "        int n = lost_wrap(s->lost_note, FONT_UI, 12, 228, lines, 2);\n"
+                     "        gfx_lang_raw(1);\n"
+                     "        for (int i = 0; i < n; i++)\n"
+                     "            gfx_text_vcenter(g, FONT_UI, 12, 66, 337 + i * 20, lines[i], th->txt_main, 250, ALIGN_LEFT);\n",
+                  "        int n = lost_wrap(s->lost_note, FONT_UI, 14, 226, lines, 2);\n"
+                  "        gfx_lang_raw(1);\n"
+                  "        for (int i = 0; i < n; i++) {\n"
+                  "            gfx_text_vcenter(g, FONT_UI, 14, 66, 338 + i * 20, lines[i], th->txt_main, 255, ALIGN_LEFT);\n"
+                  "            gfx_text_vcenter(g, FONT_UI, 14, 67, 338 + i * 20, lines[i], th->txt_main, 255, ALIGN_LEFT);\n"
+                  "        }\n", "lost card note")
+        um.write_text(s, encoding="utf-8")
+
+    # 24f. wording: battery cycles, and English labels from the review
+    s = um.read_text(encoding="utf-8")
+    if "次循环" not in s:
+        s = _sub1(s, '"%d%% · %d 次", s->bat_health_pct, s->bat_cycles);',
+                  '"%d%% · %d 次循环", s->bat_health_pct, s->bat_cycles);', "battery cycles")
+        um.write_text(s, encoding="utf-8")
+
+    # 24g. page dots: a 16 px bar for the current page, in the carousel order
+    s = um.read_text(encoding="utf-8")
+    if "g_page_order" not in s:
+        s = _sub1(s, "    int dot_w = 4, act_w = 14, gap = 6;\n", "    int dot_w = 5, act_w = 16, gap = 6;\n", "page dots size")
+        s = _sub1(s, "        gfx_round_rect(g, x, y, w, 4, 2, c, a, 0, 0);\n", "        gfx_round_rect(g, x, y, w, 5, 2, c, a, 0, 0);\n",
+                  "page dots height")
+        um.write_text(s, encoding="utf-8")
+
+    # 24h. main carousel: Network · Latency · OpenClash · Home · Wi-Fi (ids 0 1 2 stay as they were,
+    #      3 = OpenClash, 4 = Latency; swiping follows g_page_order)
+    s = um.read_text(encoding="utf-8")
+    if "g_page_order" not in s:
+        s = _sub1(s, "#define NUM_PAGES 3\n",
+                  "#define NUM_PAGES 5\n"
+                  "#define PAGE_OPENCLASH 3\n"
+                  "#define PAGE_LATENCY   4\n"
+                  "/* left to right; ids keep their old meaning (0 network, 1 home, 2 Wi-Fi) */\n"
+                  "static const int g_page_order[NUM_PAGES] = { 0, PAGE_LATENCY, PAGE_OPENCLASH, 1, 2 };\n"
+                  "static int page_step(int page, int dir)\n"
+                  "{\n"
+                  "    int pos = 0;\n"
+                  "    for (int i = 0; i < NUM_PAGES; i++) if (g_page_order[i] == page) { pos = i; break; }\n"
+                  "    pos = (pos + (dir > 0 ? 1 : NUM_PAGES - 1)) % NUM_PAGES;\n"
+                  "    return g_page_order[pos];\n"
+                  "}\n", "num pages")
+        s = _sub1(s, "    for (int i = 0; i < NUM_PAGES; i++) {\n"
+                     "        int w = (i == active_page) ? act_w : dot_w;\n"
+                     "        gfx_col_t c = (i == active_page) ? th->txt_main : th->txt_muted;\n"
+                     "        int a = (i == active_page) ? 245 : 95;\n",
+                  "    for (int k = 0; k < NUM_PAGES; k++) {\n"
+                  "        int i = g_page_order[k];\n"
+                  "        int w = (i == active_page) ? act_w : dot_w;\n"
+                  "        gfx_col_t c = (i == active_page) ? th->txt_main : th->txt_muted;\n"
+                  "        int a = (i == active_page) ? 245 : 95;\n", "page dots order")
+        s = _sub1(s, "    case 1: draw_page_home(g, s, th); break;\n",
+                  "    case 1: draw_page_home(g, s, th); break;\n"
+                  "    case PAGE_OPENCLASH: sty_page_openclash(g, s, now_ms, th); break;\n"
+                  "    case PAGE_LATENCY: sty_page_latency(g, s, now_ms, th); break;\n",
+                  "main page cases")
+        s = _sub1(s, "                ? ((nv->page + 1) % NUM_PAGES)\n"
+                     "                : ((nv->page + NUM_PAGES - 1) % NUM_PAGES);\n",
+                  "                ? page_step(nv->page, 1)\n"
+                  "                : page_step(nv->page, -1);\n", "drag neighbour page")
+        s = _sub1(s, "                        nv.page = (nv.page + 1) % NUM_PAGES;\n"
+                     "                    else if (dx > 58 || (fast && dx > 0))\n"
+                     "                        nv.page = (nv.page + NUM_PAGES - 1) % NUM_PAGES;\n",
+                  "                        nv.page = page_step(nv.page, 1);\n"
+                  "                    else if (dx > 58 || (fast && dx > 0))\n"
+                  "                        nv.page = page_step(nv.page, -1);\n", "swipe release")
+        s = _sub1(s, "                        if (sdx < 0) nv.page = (nv.page + 1) % NUM_PAGES;\n"
+                     "                        else if (sdx > 0) nv.page = (nv.page + NUM_PAGES - 1) % NUM_PAGES;\n",
+                  "                        if (sdx < 0) nv.page = page_step(nv.page, 1);\n"
+                  "                        else if (sdx > 0) nv.page = page_step(nv.page, -1);\n", "swipe fling")
+        s = _sub1(s, "        int is_game = (i == 2 || i == 3);\n", "        int is_game = 0;   /* default targets have no games */\n",
+                  "latency no game thresholds")
+        s = _sub1(s, "    ACT_BEZEL_TOGGLE,\n", "    ACT_BEZEL_TOGGLE,\n    ACT_CLOCK_STYLE,\n", "clock act enum")
+        s = _sub1(s, "    case ACT_BEZEL_TOGGLE:\n", "    case ACT_CLOCK_STYLE:\n        sty_clock_set(param);\n        break;\n"
+                  "    case ACT_BEZEL_TOGGLE:\n", "clock act handler")
+        um.write_text(s, encoding="utf-8")
+
+    # 24b. latency page: default targets follow LAT_DEFAULTS (section 10d)
+    s = um.read_text(encoding="utf-8")
+    if '"Apple", "Google", "Telegram"' not in s:
+        s = _sub1(s, '        "小红书", "B站", "王者荣耀", "和平精英", "Google", "YouTube"\n',
+                  "        " + ", ".join(f'"{n}"' for n, _ in LAT_DEFAULTS) + "\n", "latency names")
+        s = _sub1(s, "        RGB(251, 113, 133), /* 小红书 */\n"
+                     "        RGB(56, 189, 248),  /* B站 */\n"
+                     "        RGB(251, 191, 36),  /* 王者荣耀 */\n"
+                     "        RGB(52, 211, 153),  /* 和平精英 */\n"
+                     "        RGB(96, 165, 250),  /* Google */\n"
+                     "        RGB(248, 113, 113), /* YouTube */\n",
+                  "        RGB(174, 174, 178), /* Apple */\n"
+                  "        RGB(96, 165, 250),  /* Google */\n"
+                  "        RGB(42, 171, 238),  /* Telegram */\n"
+                  "        RGB(163, 113, 247), /* GitHub */\n"
+                  "        RGB(236, 236, 240), /* X */\n"
+                  "        RGB(99, 132, 255),  /* Polymarket */\n", "latency colours")
+        um.write_text(s, encoding="utf-8")
+
+    # syntax check of the patched screen sources (sections 23 and 24)
     if shutil.which("gcc"):
         inc_ft = ["/usr/include/freetype2"] if Path("/usr/include/freetype2").is_dir() else []
         for src in [ns / "src" / "ui_main.c"] + ([ns / "src" / "gfx.c"] if inc_ft else []):
             subprocess.run(["gcc", "-std=c11", "-fsyntax-only", "-Wall", "-Wextra", "-Wno-unused-parameter", "-D_GNU_SOURCE",
                             f"-I{ns / 'include'}", *[f"-I{p}" for p in inc_ft], str(src)], check=True)
-    print(f"[OK] LCD UI styles: iOS / Google / Nothing with glass (themes {UI_STYLE_FIRST}..{UI_STYLE_FIRST + 5}), "
-          "English default, one-time Google (glass)")
+    print("[OK] LCD round 2: English data, latency targets")
 
 
 if __name__ == "__main__":
@@ -6071,5 +6498,6 @@ if __name__ == "__main__":
     patch_cover_locked_delete()
     patch_dhcp_force()
     patch_ui_styles()
+    patch_ui_round2()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")

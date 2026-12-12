@@ -9,9 +9,30 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- LCD carousel gets two pages: Network · Latency · OpenClash · Home · Wi-Fi.
+  - OpenClash: on/off switch, current node with group and delay, rule / global / direct, the three fastest nodes (tap to switch), node test and exit IP.
+  - Latency: average, reachable count and route, six targets with quality.
+- Default latency targets: Apple, Google, Telegram, GitHub, X, Polymarket. Targets changed in LuCI are kept.
+- Lock clock styles (Display → UI style → Lock clock, kept across upgrades): default, stacked, one line, offset, dial.
+- LCD default UI style is now Google (glass). The first boot of this build switches the LCD to it once; a style chosen afterwards sticks.
+- English LCD: speedtest nodes and messages and exit-IP locations are shown in English (known places and messages, pinyin for the rest).
+- Live speed: the rate is measured over at least 0.9 s and restarts when the WAN interface changes, so short reads no longer inflate peaks. The Google home bar follows the live value and shows the recent peak.
+- Wi-Fi page: 2.4G and 5G both show their bandwidth; the header lists every running band, and the second tile becomes 6G when 6G runs instead of 5G.
+- Network page: the Auto / 5G only / 4G shortcuts and the tool buttons share one style, as they all open a page.
+- Lost & Found: the owner's note is larger and bold.
+- UI review fixes:
+  - Sub-page choice buttons follow the style, and small tap targets are at least 34 px tall.
+  - Toggle cards lose the blue outline.
+  - Shade: the Apps tile reads "Games · Tools", and the list fades out at the bottom.
+  - iOS lock rings: labels sit under the rings.
+  - Google: lock screen centred, lock icon inline with the hint, one icon colour in settings, Wi-Fi glyph in the clients card.
+  - Nothing: darker label on the white card.
+  - Larger page dots.
+  - English wording: Notifications, Network, Temperature, cycles, "1 online".
+
+### build-42 (2026-12-11)
 - LCD "Blend into bezel" switch (Display → UI style, on by default, kept across upgrades): on draws the iOS / Google / Nothing styles on pure black; off brings back the coloured glow wallpapers behind the glass, full screen. The edge fade to black is gone, so the whole screen is usable again.
 - LCD pull-down shade (UI styles): the brightness drag area now matches the slider. Before, it covered the lower toggles (bypass power, apps, settings), so taps there changed the brightness.
-- LCD default UI style is now Google (glass). The first boot of this build switches the LCD to it once; a style chosen afterwards sticks.
 - LCD settings: tapping the certification row opens a full-size CCC mark with the CMIIT ID, in every UI style and in Classic.
 
 ### build-41 (2026-12-11)
@@ -176,9 +197,30 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 小屏左右滑动新增两页，顺序为：网络 · 延迟 · OpenClash · 首页 · Wi-Fi。
+  - OpenClash 页：开关、当前节点（策略组、延迟）、规则 / 全局 / 直连、最快的 3 个节点（点击切换）、节点测速和出口 IP。
+  - 延迟页：平均延迟、可达数量和线路，六个目标的延迟与评级。
+- 默认延迟目标改为 Apple、Google、Telegram、GitHub、X、Polymarket，在 LuCI 里改过的目标保留。
+- 锁屏时钟样式（显示设置 → 界面风格 → 锁屏时钟，升级后保留）：默认、双行、单行、错位、表盘。
+- 小屏默认界面风格改为 Google（玻璃）。这个版本首次开机时切换一次，之后自己选的风格会保留。
+- 英文小屏：测速节点、测速提示和出口 IP 归属地显示为英文（常见地名和提示有固定译名，其余转拼音）。
+- 实时网速：至少按 0.9 秒计算速率，WAN 接口切换时重新计算，不会再因读取间隔太短而虚高。Google 首页进度条跟随实时值，并标出最近的峰值。
+- Wi-Fi 页：2.4G 和 5G 都显示频宽；顶部列出所有在运行的频段；开 6G 而不是 5G 时，第二个开关块显示 6G。
+- 网络页：自动 / 仅 5G / 4G 和工具按钮改为同一种样式，它们都只是打开页面。
+- 失物招领：机主留言改为更大的粗体。
+- 界面评审修改：
+  - 二级页面的选择按钮跟随风格，小按钮点击区域至少 34 像素高。
+  - 开关卡片去掉蓝色描边。
+  - 下拉菜单：“应用”副标题改为“游戏 · 工具”，通知列表底部渐隐。
+  - iOS 锁屏圆环：文字移到圆环下方。
+  - Google：锁屏居中，小锁与“上滑解锁”同一行，设置页图标统一颜色，终端卡片加 Wi-Fi 图标。
+  - Nothing：白色卡片上的标签加深。
+  - 翻页圆点加大。
+  - 英文用词：Notifications、Network、Temperature、cycles、“1 online”。
+
+### build-42（2026-12-11）
 - 小屏新增“融合屏幕黑边”开关（显示设置 → 界面风格，默认开启，升级后保留）：开启时 iOS / Google / Nothing 风格用纯黑底色；关闭时恢复玻璃后面的彩色光晕壁纸，铺满全屏。去掉了四周渐变到黑色的处理，可视范围恢复完整。
 - 小屏下拉菜单（界面风格）：亮度拖动区域和滑条对齐。之前拖动区域盖住了下面一排按钮（直供电、应用、设置），点这些按钮会误调亮度。
-- 小屏默认界面风格改为 Google（玻璃）。这个版本首次开机时切换一次，之后自己选的风格会保留。
 - 小屏设置：点“产品认证”一行可打开完整的 CCC 标志和 CMIIT ID，所有界面风格和经典界面都有。
 
 ### build-41（2026-12-11）
