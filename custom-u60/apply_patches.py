@@ -5683,11 +5683,12 @@ def patch_dhcp_force():
 #     dotted bars and dotted rings; Google gets wavy progress bars, Material switches and
 #     rounder cards; iOS gets green switches. The Display page gets a "UI style" card
 #     (Classic / iOS / Google / Nothing + glass switch); the theme grid lists only the
-#     classic themes. Defaults: LCD language English, and a one-time switch to English +
-#     iOS (glass) on the first boot of this firmware.
+#     classic themes. Defaults: LCD language English, and a one-time switch to the
+#     Google (glass) style on the first boot of this firmware (plus English on devices that
+#     never had the earlier English + iOS switch).
 # ---------------------------------------------------------------------------
 UI_STYLE_FIRST = 64 + 7          # 71
-UI_STYLE_DEFAULT_THEME = UI_STYLE_FIRST + 1   # iOS · glass
+UI_STYLE_DEFAULT_THEME = UI_STYLE_FIRST + 3   # Google · glass
 
 UI_STYLE_HELPERS_C = f'''#define UI_STYLE_FIRST {UI_STYLE_FIRST}
 /* 0 classic, 1 iOS, 2 Google, 3 Nothing */
@@ -6009,7 +6010,7 @@ def patch_ui_styles():
                   "        } else {\n            g_lcd_lang = 2;   /* never chosen: English */\n        }\n", "lang default")
         gf.write_text(s, encoding="utf-8")
 
-    # keep the LCD language across upgrades, and one-time defaults: English + iOS (glass)
+    # keep the LCD language across upgrades, and one-time defaults: English + Google (glass)
     inst = ROOT / "boot-takeover" / "u60-install.sh.in"
     s = inst.read_text(encoding="utf-8")
     if "etc/u60-screen-lang" not in s:
@@ -6021,18 +6022,20 @@ def patch_ui_styles():
     ud = OVERLAY / "etc" / "uci-defaults" / "91-u60-ui-style"
     ud.parent.mkdir(parents=True, exist_ok=True)
     ud.write_text(f"""#!/bin/sh
-# One time per device: LCD in English with the iOS (glass) UI style. Later choices stick.
-mark=/data/openwrt-custom/state/.ui-style-ios-en
+# One time per device: LCD switches to the Google (glass) UI style. Later choices stick.
+# English is set only where the earlier one-time English + iOS switch never ran.
+st=/data/openwrt-custom/state
+mark=$st/.ui-style-google
 [ -e "$mark" ] && exit 0
-mkdir -p /data/openwrt-custom/state
-echo 2 > /etc/u60-screen-lang
+mkdir -p "$st"
+[ -e "$st/.ui-style-ios-en" ] || echo 2 > /etc/u60-screen-lang
 conf=/data/openwrt-custom/state/screen.conf
 if [ -f "$conf" ] && grep -q '^theme=' "$conf"; then
 \tsed -i 's/^theme=.*/theme={UI_STYLE_DEFAULT_THEME}/' "$conf"
 else
 \techo 'theme={UI_STYLE_DEFAULT_THEME}' >> "$conf"
 fi
-touch "$mark"
+touch "$mark" "$st/.ui-style-ios-en"
 exit 0
 """, encoding="utf-8")
     ud.chmod(0o755)
@@ -6043,7 +6046,7 @@ exit 0
             subprocess.run(["gcc", "-std=c11", "-fsyntax-only", "-Wall", "-Wextra", "-Wno-unused-parameter", "-D_GNU_SOURCE",
                             f"-I{ns / 'include'}", *[f"-I{p}" for p in inc_ft], str(src)], check=True)
     print(f"[OK] LCD UI styles: iOS / Google / Nothing with glass (themes {UI_STYLE_FIRST}..{UI_STYLE_FIRST + 5}), "
-          "English default, one-time iOS + English")
+          "English default, one-time Google (glass)")
 
 
 if __name__ == "__main__":
