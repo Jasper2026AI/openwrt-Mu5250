@@ -264,6 +264,14 @@ static const char *sty_sinr_word(const u60_state_t *s)
 
 /* speed number + unit as one string pair */
 static void sty_speed(long bps, int mb_s, char *v, size_t vc, char *u, size_t uc) { fmt_speed_parts(bps, mb_s, v, vc, u, uc); }
+/* live download vs. the peak of the last ~96 s, both in kbps (the history is sampled every 2 s,
+ * so the live value is folded in: the bar never lags the number above it) */
+static int sty_rx_peak_kbps(const u60_state_t *s)
+{
+    int cur = (int)(s->rx_bps / 1000), vmax = cur > 100 ? cur : 100;
+    for (int i = 0; i < HIST_LEN; i++) if (s->rx_hist[i] > vmax) vmax = s->rx_hist[i];
+    return vmax;
+}
 
 /* ============================================================================
  * LOCK SCREEN
@@ -370,6 +378,83 @@ static void sty_cover_tail(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t
     gfx_hit_add(g, 40, 416, 240, 60, ACT_EXIT_COVER, 0);
 }
 
+/* ============================================================================
+ * LOCK CLOCK STYLES (Display → UI style → Lock clock), kept in /etc/u60-screen-clock
+ * 0 the style's own, 1 stacked, 2 one line, 3 overlapping, 4 dial
+ * ============================================================================ */
+static int g_lock_clock = -1;
+static int sty_clock_kind(void)
+{
+    if (g_lock_clock < 0) {
+        int v = 0;
+        FILE *fp = fopen("/etc/u60-screen-clock", "r");
+        if (fp) { if (fscanf(fp, "%d", &v) != 1) v = 0; fclose(fp); }
+        g_lock_clock = (v >= 0 && v <= 4) ? v : 0;
+    }
+    return g_lock_clock;
+}
+static void sty_clock_set(int k)
+{
+    if (k < 0 || k > 4) return;
+    g_lock_clock = k;
+    FILE *fp = fopen("/etc/u60-screen-clock", "w");
+    if (fp) { fprintf(fp, "%d\n", k); fclose(fp); }
+}
+
+static void sty_clock_dial(gfx_ctx_t *g, float cx, float cy, float r, gfx_col_t face, gfx_col_t hand, gfx_col_t accent)
+{
+    time_t now = time(NULL);
+    struct tm tmv;
+    localtime_r(&now, &tmv);
+    gfx_ring_arc(g, cx, cy, r, 2.0f, 0.0f, 360.0f, face, 90);
+    for (int i = 0; i < 60; i++) {
+        float a = (float)i * 6.0f * 3.14159265f / 180.0f;
+        float r0 = (i % 5) ? r - 7.0f : r - 13.0f;
+        gfx_line_aa(g, cx + sinf(a) * r0, cy - cosf(a) * r0, cx + sinf(a) * (r - 3.0f), cy - cosf(a) * (r - 3.0f),
+                    (i % 5) ? 1.2f : 2.6f, face, (i % 5) ? 120 : 235);
+    }
+    float hm = ((float)(tmv.tm_hour % 12) + (float)tmv.tm_min / 60.0f) * 30.0f * 3.14159265f / 180.0f;
+    float mm = (float)tmv.tm_min * 6.0f * 3.14159265f / 180.0f;
+    gfx_line_aa(g, cx, cy, cx + sinf(hm) * r * 0.52f, cy - cosf(hm) * r * 0.52f, 6.0f, hand, 255);
+    gfx_line_aa(g, cx, cy, cx + sinf(mm) * r * 0.80f, cy - cosf(mm) * r * 0.80f, 4.0f, hand, 255);
+    gfx_disc(g, cx, cy, 6.0f, accent, 255);
+}
+
+/* lock screen with a chosen clock: centred date and info, clock, then the usual notifications */
+static void sty_cover_custom(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, int card_dx, const gfx_theme_t *th, int ck)
+{
+    char hm[16], date_s[40], buf[96], fit[96], tv[16], tu[8];
+    int st = sty_of(g);
+    fmt_clock(hm, sizeof(hm), date_s, sizeof(date_s));
+    sty_cover_statusbar(g, s, th);
+    gfx_col_t c1 = C_WHITE, c2 = C_WHITE, acc = IOS_ORANGE;
+    if (st == STY_GOOGLE) { c1 = M3_ONPRIC; c2 = M3_PRI; acc = M3_PRI; }
+    else if (st == STY_NOTHING) acc = C_RED;
+    sty_bold_vc(g, FONT_UI, 17, 160, 50, date_s, th->txt_main, ALIGN_CENTER);
+    fmt_bytes_parts(s->today_bytes, tv, sizeof(tv), tu, sizeof(tu));
+    snprintf(buf, sizeof(buf), "%s · %s · 今日 %s %s", norm_rat_label(s), clean_carrier(s), tv, tu);
+    utf8_fit_px(fit, sizeof(fit), buf, FONT_UI, 12, 280);
+    gfx_text_vcenter(g, FONT_UI, 12, 160, 72, fit, th->txt_sub, 240, ALIGN_CENTER);
+    int fnt = (st == STY_NOTHING) ? FONT_NUM : FONT_UI;
+    char hh[4] = { hm[0], hm[1], 0, 0 }, mi[4] = { hm[3], hm[4], 0, 0 };
+    if (ck == 1) {
+        sty_bold(g, fnt, 96, 160, 178, hh, c1, ALIGN_CENTER);
+        sty_bold(g, fnt, 96, 160, 274, mi, c2, ALIGN_CENTER);
+    } else if (ck == 2) {
+        sty_bold(g, fnt, 80, 160, 196, hm, c1, ALIGN_CENTER);
+    } else if (ck == 3) {          /* overlapping: hours up-left, minutes down-right in the accent */
+        sty_bold(g, fnt, 96, 132, 170, hh, c1, ALIGN_CENTER);
+        gfx_text_base(g, fnt, 96, 192, 250, mi, st == STY_NOTHING ? C_RED : c2, 225, ALIGN_CENTER);
+    } else {
+        sty_clock_dial(g, 160.0f, 188.0f, 94.0f, th->txt_main, c1, acc);
+    }
+    int n = sty_cover_notif(g, nv, s, hm, card_dx, th);
+    if (n == 0 && !s->lost_active) gfx_text_vcenter(g, FONT_UI, 12, 160, 330, "没有新通知", th->txt_muted, 235, ALIGN_CENTER);
+    sty_cover_tail(g, s, th);
+    gfx_text_vcenter(g, FONT_UI, 12, 160, 446, "上滑解锁", th->txt_sub, 235, ALIGN_CENTER);
+    if (st == STY_IOS) gfx_round_rect(g, 100, 462, 120, 5, 3, C_WHITE, 235, 0, 0);
+}
+
 static void sty_cover_ios(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, int card_dx, const gfx_theme_t *th)
 {
     char hm[16], date_s[40], buf[64], v[24], u[12];
@@ -391,13 +476,16 @@ static void sty_cover_ios(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, int 
     wd[1].frac = (float)s->bat_pct / 100.0f; wd[1].val = bv; wd[1].unit = "%";
     wd[2].frac = (float)traf / 100.0f;      wd[2].val = tv; wd[2].unit = tu;
     wd[3].frac = cl > 0 ? (cl > 8 ? 1.0f : (float)cl / 8.0f) : 0.02f; wd[3].val = cv; wd[3].unit = "终端";
+    char tl[16];
+    snprintf(tl, sizeof(tl), "今日 %s", tu);
+    wd[0].unit = "信号"; wd[1].unit = "电量"; wd[2].unit = tl;
     for (int i = 0; i < 4; i++) {
         float cx = 64.0f + (float)i * 64.0f, cy = 210.0f;
         gfx_disc(g, cx, cy, 26.0f, C_BLACK, 60);
         gfx_ring_arc(g, cx, cy, 25.0f, 4.0f, 0.0f, 360.0f, C_WHITE, 55);
         gfx_ring_arc(g, cx, cy, 25.0f, 4.0f, 0.0f, wd[i].frac * 360.0f, C_WHITE, 245);
-        sty_bold_vc(g, FONT_UI, 15, (int)cx, (int)cy - 3, wd[i].val, C_WHITE, ALIGN_CENTER);
-        gfx_text_vcenter(g, FONT_UI, 9, (int)cx, (int)cy + 11, wd[i].unit, C_WHITE, 200, ALIGN_CENTER);
+        sty_bold_vc(g, FONT_UI, 15, (int)cx, (int)cy, wd[i].val, C_WHITE, ALIGN_CENTER);
+        gfx_text_vcenter(g, FONT_UI, 11, (int)cx, (int)cy + 40, wd[i].unit, th->txt_sub, 240, ALIGN_CENTER);
     }
     (void)buf; (void)v; (void)u;
 
@@ -412,12 +500,12 @@ static void sty_cover_google(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, i
     char hm[16], date_s[40], buf[96], tv[16], tu[8];
     fmt_clock(hm, sizeof(hm), date_s, sizeof(date_s));
     sty_cover_statusbar(g, s, th);
-    gfx_text_vcenter(g, FONT_UI, 17, 20, 48, date_s, th->txt_main, 255, ALIGN_LEFT);
+    gfx_text_vcenter(g, FONT_UI, 17, 160, 48, date_s, th->txt_main, 255, ALIGN_CENTER);
     fmt_bytes_parts(s->today_bytes, tv, sizeof(tv), tu, sizeof(tu));
     snprintf(buf, sizeof(buf), "%s · %s · 今日 %s %s", norm_rat_label(s), clean_carrier(s), tv, tu);
     char fit[96];
     utf8_fit_px(fit, sizeof(fit), buf, FONT_UI, 13, 280);
-    gfx_text_vcenter(g, FONT_UI, 13, 20, 70, fit, th->txt_sub, 245, ALIGN_LEFT);
+    gfx_text_vcenter(g, FONT_UI, 13, 160, 70, fit, th->txt_sub, 245, ALIGN_CENTER);
 
     char hh[4] = { hm[0], hm[1], 0, 0 }, mm[4] = { hm[3], hm[4], 0, 0 };
     sty_bold(g, FONT_UI, 96, 160, 174, hh, M3_ONPRIC, ALIGN_CENTER);
@@ -428,10 +516,15 @@ static void sty_cover_google(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, i
         gfx_text_vcenter(g, FONT_UI, 12, 160, 300, "没有新通知", th->txt_muted, 235, ALIGN_CENTER);
     }
     sty_cover_tail(g, s, th);
-    /* lock glyph + hint */
-    gfx_round_rect(g, 153, 418, 14, 11, 3, th->txt_sub, 240, 0, 0);
-    gfx_ring_arc(g, 160.0f, 418.0f, 5.5f, 1.8f, -90.0f, 180.0f, th->txt_sub, 240);
-    gfx_text_vcenter(g, FONT_UI, 12, 160, 446, "上滑解锁", th->txt_sub, 235, ALIGN_CENTER);
+    /* lock glyph inline with the hint, well below the Lost & Found pill (386..412) */
+    {
+        char hb[48];
+        int tw = gfx_text_width(FONT_UI, 12, gfx_tr_auto("上滑解锁", hb, sizeof(hb)));
+        int lx = 160 - (tw + 18) / 2;
+        gfx_round_rect(g, lx, 445, 11, 9, 2, th->txt_sub, 240, 0, 0);
+        gfx_ring_arc(g, (float)lx + 5.5f, 445.0f, 4.2f, 1.6f, -90.0f, 180.0f, th->txt_sub, 240);
+        gfx_text_vcenter(g, FONT_UI, 12, lx + 18, 448, "上滑解锁", th->txt_sub, 235, ALIGN_LEFT);
+    }
 }
 
 static void sty_cover_nothing(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, int card_dx, const gfx_theme_t *th)
@@ -484,6 +577,8 @@ static void sty_cover_nothing(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, 
 
 static int sty_draw_cover(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, int card_dx, const gfx_theme_t *th)
 {
+    int ck = sty_of(g) ? sty_clock_kind() : 0;
+    if (ck) { sty_cover_custom(g, nv, s, card_dx, th, ck); return 1; }
     switch (sty_of(g)) {
     case STY_IOS:     sty_cover_ios(g, nv, s, card_dx, th); return 1;
     case STY_GOOGLE:  sty_cover_google(g, nv, s, card_dx, th); return 1;
@@ -571,7 +666,7 @@ static void sty_home_ios(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t *
         snprintf(buf, sizeof(buf), "%s · %s", s->clients[0].band[0] ? s->clients[0].band : "--", s->clients[0].ip);
         utf8_fit_px(v1, sizeof(v1), buf, FONT_UI, 11, 160);
         gfx_text_vcenter(g, FONT_UI, 11, 64, 373, v1, th->txt_muted, 245, ALIGN_LEFT);
-        snprintf(buf, sizeof(buf), "%d 终端", s->client_n);
+        snprintf(buf, sizeof(buf), "%d 台在线", s->client_n);
         sty_bold_vc(g, FONT_UI, 14, 292, 362, buf, th->txt_main, ALIGN_RIGHT);
     } else {
         sty_bold_vc(g, FONT_UI, 14, 64, 362, "暂无终端连接", th->txt_sub, ALIGN_LEFT);
@@ -616,10 +711,13 @@ static void sty_home_google(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_
     snprintf(buf, sizeof(buf), "↓ 下行 %s", u1);
     gfx_text_vcenter(g, FONT_UI, 11, 28, 186, buf, RGB(184, 206, 245), 255, ALIGN_LEFT);
     gfx_text_vcenter(g, FONT_UI, 11, 26 + w1 + 14, 186, "↑ 上行", RGB(184, 206, 245), 255, ALIGN_LEFT);
-    int vmax = 100;
-    for (int i = 0; i < HIST_LEN; i++) if (s->rx_hist[i] > vmax) vmax = s->rx_hist[i];
-    float frac = (float)s->rx_hist[HIST_LEN - 1] / (float)vmax;
-    sty_wave_line(g, 28, 204, 264, frac < 0.08f ? 0.08f : frac, M3_PRI, RGB(52, 86, 150), 3.4f);
+    int vmax = sty_rx_peak_kbps(s);
+    float frac = (float)(s->rx_bps / 1000) / (float)vmax;
+    if (frac > 1.0f) frac = 1.0f;
+    sty_wave_line(g, 28, 204, 196, frac < 0.08f ? 0.08f : frac, M3_PRI, RGB(52, 86, 150), 3.4f);
+    sty_speed((long)vmax * 1000L, s->unit_mb_s, v2, sizeof(v2), u2, sizeof(u2));
+    snprintf(buf, sizeof(buf), "峰值 %s", v2);
+    gfx_text_vcenter(g, FONT_UI, 11, 292, 204, buf, RGB(184, 206, 245), 245, ALIGN_RIGHT);
 
     /* month data: wavy ring */
     sty_card(g, 10, 228, 146, 152, 24, M3_SC, 0);
@@ -637,6 +735,9 @@ static void sty_home_google(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_
     sty_card(g, 164, 228, 146, 72, 24, M3_TERC, sty_glass(g) ? 120 : 255);
     gfx_hit_add(g, 164, 228, 146, 72, ACT_OPEN_SUB, SUB_CLIENTS);
     sty_cookie(g, 196.0f, 264.0f, 18.0f, M3_TER);
+    gfx_ring_arc(g, 196.0f, 271.0f, 11.0f, 2.4f, -48.0f, 96.0f, M3_TERC, 255);
+    gfx_ring_arc(g, 196.0f, 271.0f, 6.0f, 2.4f, -48.0f, 96.0f, M3_TERC, 255);
+    gfx_disc(g, 196.0f, 271.0f, 2.0f, M3_TERC, 255);
     snprintf(v1, sizeof(v1), "%d", s->client_n);
     gfx_text_base(g, FONT_UI, 24, 224, 266, v1, M3_ONTERC, 255, ALIGN_LEFT);
     gfx_text_vcenter(g, FONT_UI, 11, 224, 282, "Wi-Fi 终端", M3_ONTERC, 235, ALIGN_LEFT);
@@ -685,15 +786,14 @@ static void sty_home_nothing(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme
     gfx_text_base(g, FONT_NUM, 52, 26, 172, v1, C_WHITE, 255, ALIGN_LEFT);
     gfx_text_vcenter(g, FONT_UI, 12, 294, 104, "上行", th->txt_muted, 245, ALIGN_RIGHT);
     gfx_text_base(g, FONT_NUM, 26, 294, 146, v2, th->txt_muted, 255, ALIGN_RIGHT);
-    int vmax = 100;
-    for (int i = 0; i < HIST_LEN; i++) if (s->rx_hist[i] > vmax) vmax = s->rx_hist[i];
-    int lit = s->rx_hist[HIST_LEN - 1] * 10 / vmax;
+    int vmax = sty_rx_peak_kbps(s);
+    int lit = (int)(s->rx_bps / 1000) * 10 / vmax;
     sty_dots(g, 222, 170, 10, lit < 1 ? 1 : lit, 5.0f, 2.2f, C_RED);
 
     /* signal (white card) */
     gfx_round_rect(g, 12, 198, 144, 112, 22, RGB(242, 242, 242), sty_glass(g) ? 225 : 255, 0, 0);
     gfx_hit_add(g, 12, 198, 144, 112, ACT_GOTO_PAGE, 0);
-    gfx_text_vcenter(g, FONT_UI, 12, 26, 216, "信号 dBm", RGB(102, 102, 102), 255, ALIGN_LEFT);
+    gfx_text_vcenter(g, FONT_UI, 12, 26, 216, "信号 dBm", RGB(72, 72, 72), 255, ALIGN_LEFT);
     snprintf(v1, sizeof(v1), "%d", s->registered ? s->rsrp : 0);
     gfx_text_base(g, FONT_NUM, 34, 26, 266, s->registered ? v1 : "--", C_BLACK, 255, ALIGN_LEFT);
     snprintf(buf, sizeof(buf), "%s · %s", s->band[0] ? s->band : "--", sty_sig_word(s));
@@ -773,28 +873,28 @@ static void sty_net_rows(gfx_ctx_t *g, const u60_state_t *s, int y, int row_h, c
     }
 }
 
+/* Network-mode shortcuts: all three open the network-mode page, so none is highlighted */
 static void sty_segment(gfx_ctx_t *g, const u60_state_t *s, int y, const gfx_theme_t *th)
 {
-    int st = sty_of(g), mi;
-    sty_mode_label(s, &mi);
+    int st = sty_of(g);
+    (void)s;
     static const char *lb[3] = { "自动", "仅 5G", "4G" };
     if (st == STY_IOS) {
         sty_card(g, 14, y, 292, 30, 9, RGB(28, 28, 30), 0);
-        gfx_round_rect(g, 16 + mi * 96, y + 2, 96, 26, 7, RGB(99, 99, 102), 255, 0, 0);
+        for (int i = 1; i < 3; i++) gfx_fill_rect(g, 14 + i * 97, y + 7, 1, 16, RGB(72, 72, 76), 255);
         for (int i = 0; i < 3; i++)
-            gfx_text_vcenter(g, FONT_UI, 13, 64 + i * 96, y + 15, lb[i], i == mi ? C_WHITE : th->txt_muted, 255, ALIGN_CENTER);
+            gfx_text_vcenter(g, FONT_UI, 13, 63 + i * 97, y + 15, lb[i], th->txt_main, 255, ALIGN_CENTER);
     } else if (st == STY_GOOGLE) {
         for (int i = 0; i < 3; i++) {
             int bx = 10 + i * 101, bw = 98;
-            int on = (i == mi);
-            gfx_round_rect(g, bx, y, bw, 38, 19, on ? M3_PRI : M3_SCH, 255, 0, 0);
-            gfx_text_vcenter(g, FONT_UI, 13, bx + bw / 2, y + 19, lb[i], on ? M3_ONPRI : th->txt_sub, 255, ALIGN_CENTER);
+            gfx_round_rect(g, bx, y, bw, 38, 19, M3_SCH, 255, 0, 0);
+            gfx_text_vcenter(g, FONT_UI, 13, bx + bw / 2, y + 19, lb[i], th->txt_main, 255, ALIGN_CENTER);
         }
     } else {
         for (int i = 0; i < 3; i++) {
-            int bx = 12 + i * 100, on = (i == mi);
-            gfx_round_rect(g, bx, y, 96, 34, 17, on ? RGB(242, 242, 242) : RGB(27, 27, 27), 255, C_WHITE, on ? 0 : 30);
-            gfx_text_vcenter(g, FONT_UI, 13, bx + 48, y + 17, lb[i], on ? C_BLACK : th->txt_main, 255, ALIGN_CENTER);
+            int bx = 12 + i * 100;
+            gfx_round_rect(g, bx, y, 96, 34, 17, RGB(27, 27, 27), 255, C_WHITE, 40);
+            gfx_text_vcenter(g, FONT_UI, 13, bx + 48, y + 17, lb[i], th->txt_main, 255, ALIGN_CENTER);
         }
     }
     gfx_hit_add(g, 10, y - 4, 300, 42, ACT_OPEN_SUB, SUB_NETMODE);
@@ -836,7 +936,7 @@ static void sty_net_google(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t
 {
     char rs[32], sn[32], bd[48], ce[32], ap[48], v[24];
     sty_net_values(s, rs, sn, bd, ce, ap, 32);
-    gfx_text_vcenter(g, FONT_UI, 22, 20, 52, "网络", th->txt_main, 255, ALIGN_LEFT);
+    gfx_text_vcenter(g, FONT_UI, 22, 20, 52, "蜂窝网络", th->txt_main, 255, ALIGN_LEFT);
     char cr[48];
     utf8_fit_px(cr, sizeof(cr), clean_carrier(s), FONT_UI, 12, 120);
     int cw = gfx_text_width(FONT_UI, 12, cr) + 24;
@@ -865,8 +965,8 @@ static void sty_net_google(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_t
     static const int bp[3] = { SUB_NBR, SUB_BANDLOCK, SUB_NETCTL };
     for (int i = 0; i < 3; i++) {
         int bx = 10 + i * 101;
-        gfx_round_rect(g, bx, 372, 98, 40, 20, i == 0 ? M3_PRI : M3_SECC, 255, 0, 0);
-        gfx_text_vcenter(g, FONT_UI, 13, bx + 49, 392, bl[i], i == 0 ? M3_ONPRI : M3_ONSECC, 255, ALIGN_CENTER);
+        gfx_round_rect(g, bx, 372, 98, 40, 20, M3_SECC, 255, 0, 0);
+        gfx_text_vcenter(g, FONT_UI, 13, bx + 49, 392, bl[i], M3_ONSECC, 255, ALIGN_CENTER);
         gfx_hit_add(g, bx, 368, 98, 48, ACT_OPEN_SUB, bp[i]);
     }
 }
@@ -875,7 +975,7 @@ static void sty_net_nothing(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_
 {
     char rs[32], sn[32], bd[48], ce[32], ap[48], v[24], cr[48];
     sty_net_values(s, rs, sn, bd, ce, ap, 32);
-    gfx_text_vcenter(g, FONT_UI, 22, 18, 50, "网络", th->txt_main, 255, ALIGN_LEFT);
+    gfx_text_vcenter(g, FONT_UI, 22, 18, 50, "蜂窝网络", th->txt_main, 255, ALIGN_LEFT);
     snprintf(v, sizeof(v), "%s", s->band[0] ? s->band : "--");
     utf8_fit_px(cr, sizeof(cr), clean_carrier(s), FONT_UI, 12, 150);
     char line[96];
@@ -907,8 +1007,8 @@ static void sty_net_nothing(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme_
     static const int bp[3] = { SUB_NBR, SUB_BANDLOCK, SUB_NETCTL };
     for (int i = 0; i < 3; i++) {
         int bx = 12 + i * 100;
-        gfx_round_rect(g, bx, 406, 96, 36, 18, i == 0 ? RGB(242, 242, 242) : RGB(27, 27, 27), 255, C_WHITE, i == 0 ? 0 : 40);
-        gfx_text_vcenter(g, FONT_UI, 13, bx + 48, 424, bl[i], i == 0 ? C_BLACK : th->txt_main, 255, ALIGN_CENTER);
+        gfx_round_rect(g, bx, 406, 96, 36, 18, RGB(27, 27, 27), 255, C_WHITE, 40);
+        gfx_text_vcenter(g, FONT_UI, 13, bx + 48, 424, bl[i], th->txt_main, 255, ALIGN_CENTER);
         gfx_hit_add(g, bx, 402, 96, 44, ACT_OPEN_SUB, bp[i]);
     }
 }
@@ -1116,8 +1216,7 @@ static int sty_draw_shade(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, uint
         gfx_hit_add(g, 238, 84, 72, 44, ACT_OPEN_SUB, SUB_BATTERY);
     } else {
         sty_shade_toggle(g, 10, 32, 148, 46, data_on, ICON_DATA, 0, "移动数据", data_on ? "已开启" : "已关闭", ACT_DATA_TOGGLE, th);
-        snprintf(buf, sizeof(buf), "%d 终端", s->client_n);
-        sty_shade_toggle(g, 162, 32, 148, 46, 1, ICON_TOOLS, 0, "应用", buf, ACT_SHADE_OPEN_TOOLS, th);
+        sty_shade_toggle(g, 162, 32, 148, 46, 1, ICON_TOOLS, 0, "应用", "游戏 · 工具", ACT_SHADE_OPEN_TOOLS, th);
         sty_shade_toggle(g, 10, 82, 148, 46, s->airplane_mode, ICON_AIRPLANE, 0, "飞行模式", s->airplane_mode ? "已开启" : "关闭", ACT_AIRPLANE_TOGGLE, th);
         sty_shade_toggle(g, 162, 82, 148, 46, rc > 0, ICON_REV_CHG, 0, "反向供电",
                          rc == 2 ? "18W 快充" : (rc == 1 ? "已开启" : "关闭"), ACT_REV_CHG_CYCLE, th);
@@ -1136,9 +1235,231 @@ static int sty_draw_shade(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, uint
     }
     sty_shade_notifs(g, nv, s, hm, vis_h, th);
     gfx_set_clip(g, 0, 0, GFX_W, vis_h);
+    /* fade the list out above the handle so a cut-off card reads as "more below" */
+    for (int k = 0; k < 22; k++) gfx_fill_rect(g, 0, 436 + k, GFX_W, 1, C_BLACK, 20 + k * 10);
+    gfx_fill_rect(g, 0, 458, GFX_W, 22, C_BLACK, 240);
     gfx_round_rect(g, 132, 466, 56, 5, 2, th->txt_sub, 175, 0, 0);
     gfx_hit_add(g, 80, 452, 160, 28, ACT_CLOSE_SHADE, 0);
     return 1;
+}
+
+/* ============================================================================
+ * MAIN PAGES: OPENCLASH AND LATENCY (carousel: Network · Latency · OpenClash · Home · Wi-Fi)
+ * Drawn for every UI style and for Classic.
+ * ============================================================================ */
+static void pg_title(gfx_ctx_t *g, const char *t, const gfx_theme_t *th)
+{
+    int st = sty_of(g);
+    if (st == STY_IOS) sty_bold(g, FONT_UI, 28, 20, 64, t, th->txt_main, ALIGN_LEFT);
+    else if (st == STY_GOOGLE) gfx_text_vcenter(g, FONT_UI, 22, 20, 52, t, th->txt_main, 255, ALIGN_LEFT);
+    else if (st == STY_NOTHING) gfx_text_vcenter(g, FONT_UI, 22, 18, 50, t, th->txt_main, 255, ALIGN_LEFT);
+    else gfx_text_vcenter(g, FONT_UI, 20, 14, 47, t, th->txt_main, 255, ALIGN_LEFT);
+}
+static int pg_top(const gfx_ctx_t *g) { return sty_of(g) == STY_IOS ? 80 : 72; }
+static void pg_card(gfx_ctx_t *g, int x, int y, int w, int h)
+{
+    int st = sty_of(g);
+    if (st == STY_IOS) sty_surf(g, x, y, w, h, 16);
+    else if (st == STY_GOOGLE) sty_card(g, x, y, w, h, 24, M3_SC, 0);
+    else if (st == STY_NOTHING) sty_surf(g, x, y, w, h, 22);
+    else gfx_glass_card(g, x, y, w, h, 16, 0);
+}
+static gfx_col_t pg_accent(const gfx_ctx_t *g, const gfx_theme_t *th)
+{
+    int st = sty_of(g);
+    return st == STY_IOS ? IOS_BLUE : (st == STY_GOOGLE ? M3_PRI : (st == STY_NOTHING ? C_WHITE : th->accent));
+}
+/* a tappable button; sel = filled with the accent */
+static void pg_button(gfx_ctx_t *g, int x, int y, int w, int h, const char *t, int sel, int act, int prm, const gfx_theme_t *th)
+{
+    int st = sty_of(g);
+    gfx_col_t fill, txt;
+    int rad = h / 2, brd_a = 0;
+    if (st == STY_GOOGLE) { fill = sel ? M3_PRI : M3_SECC; txt = sel ? M3_ONPRI : M3_ONSECC; }
+    else if (st == STY_NOTHING) { fill = sel ? RGB(242, 242, 242) : RGB(27, 27, 27); txt = sel ? C_BLACK : th->txt_main; brd_a = sel ? 0 : 40; }
+    else if (st == STY_IOS) { fill = sel ? IOS_BLUE : RGB(58, 58, 62); txt = C_WHITE; rad = 10; }
+    else { fill = sel ? th->accent : RGB(255, 255, 255); txt = sel ? C_WHITE : th->txt_main; rad = 12; }
+    gfx_round_rect(g, x, y, w, h, rad, fill, (st == 0 && !sel) ? 26 : 255, C_WHITE, brd_a);
+    fit_text_vc(g, FONT_UI, 13, 11, x + w / 2, y + h / 2, w - 12, t, txt, 255, ALIGN_CENTER);
+    if (act) gfx_hit_add(g, x, y - 2, w, h + 4, act, prm);
+}
+static gfx_col_t pg_ms_col(int ms, const gfx_theme_t *th)
+{
+    if (ms <= 0) return th->bad;
+    return ms <= 150 ? th->ok : (ms <= 300 ? th->warn : th->bad);
+}
+static const char *pg_ms_word(int ms)
+{
+    if (ms <= 0) return "超时";
+    return ms <= 80 ? "极佳" : (ms <= 150 ? "良好" : (ms <= 300 ? "一般" : "较差"));
+}
+
+static void sty_page_openclash(gfx_ctx_t *g, const u60_state_t *s, uint32_t now_ms, const gfx_theme_t *th)
+{
+    char buf[96], fit[96];
+    int st = sty_of(g);
+    int busy = ms_before(now_ms, s->oc_pend_until);
+    gfx_col_t acc = pg_accent(g, th);
+    pg_title(g, "OpenClash", th);
+    /* on/off switch in the title row */
+    int ty = st == STY_IOS ? 42 : (st == STY_GOOGLE ? 40 : (st == STY_NOTHING ? 38 : 36));
+    if (busy) gfx_text_vcenter(g, FONT_UI, 11, 252, ty + 12, s->oc_running ? "启动中…" : "停止中…", th->txt_sub, 240, ALIGN_RIGHT);
+    gfx_ios_switch(g, 258, ty + 1, 44, 24, s->oc_running);
+    gfx_hit_add(g, 240, ty - 6, 76, 38, ACT_OC_TOGGLE, 0);
+
+    int y = pg_top(g);
+    /* current node */
+    pg_card(g, 10, y, 300, 112);
+    gfx_hit_add(g, 10, y, 300, 112, ACT_OPEN_SUB, SUB_OPENCLASH);
+    if (!s->oc_running) {
+        gfx_text_vcenter(g, FONT_UI, 15, 160, y + 42, "OpenClash 未运行", th->txt_main, 255, ALIGN_CENTER);
+        gfx_text_vcenter(g, FONT_UI, 12, 160, y + 68, "当前为蜂窝网络直连", th->txt_sub, 240, ALIGN_CENTER);
+    } else {
+        gfx_text_vcenter(g, FONT_UI, 12, 24, y + 20, "当前节点", th->txt_sub, 240, ALIGN_LEFT);
+        int dly = 0;
+        for (int i = 0; i < s->oc_node_n; i++) if (!strcmp(s->oc_nodes[i], s->oc_now)) { dly = s->oc_delays[i]; break; }
+        gfx_lang_raw(1);
+        utf8_fit_px(fit, sizeof(fit), s->oc_now[0] ? s->oc_now : "--", FONT_UI, 18, 270);
+        sty_bold_vc(g, FONT_UI, 18, 24, y + 48, fit, th->txt_main, ALIGN_LEFT);
+        gfx_lang_raw(0);
+        if (s->oc_group[0]) {
+            gfx_lang_raw(1);
+            utf8_fit_px(fit, sizeof(fit), s->oc_group, FONT_UI, 12, 150);
+            gfx_text_vcenter(g, FONT_UI, 12, 24, y + 74, fit, th->txt_sub, 240, ALIGN_LEFT);
+            gfx_lang_raw(0);
+        }
+        if (dly > 0) {
+            snprintf(buf, sizeof(buf), "%d", dly);
+            int w = gfx_text_base(g, FONT_NUM, 26, 270, y + 100, buf, pg_ms_col(dly, th), 255, ALIGN_RIGHT);
+            (void)w;
+            gfx_text_base(g, FONT_UI, 12, 296, y + 100, "ms", th->txt_sub, 240, ALIGN_RIGHT);
+            gfx_text_vcenter(g, FONT_UI, 11, 24, y + 94, pg_ms_word(dly), pg_ms_col(dly, th), 255, ALIGN_LEFT);
+        } else {
+            gfx_text_vcenter(g, FONT_UI, 11, 296, y + 94, "未测速", th->txt_muted, 235, ALIGN_RIGHT);
+        }
+    }
+    y += 120;
+
+    /* proxy mode: a real choice, so the current one is highlighted */
+    static const char *const om[3] = { "rule", "global", "direct" };
+    static const char *const oml[3] = { "规则", "全局", "直连" };
+    for (int i = 0; i < 3; i++)
+        pg_button(g, 10 + i * 101, y, 98, 40, oml[i], !strcmp(s->oc_mode[0] ? s->oc_mode : "rule", om[i]),
+                  ACT_OC_MODE, i, th);
+    y += 50;
+
+    /* fastest nodes */
+    int idx[3] = { -1, -1, -1 };
+    for (int i = 0; i < s->oc_node_n; i++) {
+        int d = s->oc_delays[i];
+        if (d <= 0) continue;
+        for (int k = 0; k < 3; k++) {
+            if (idx[k] < 0 || d < s->oc_delays[idx[k]]) {
+                for (int m = 2; m > k; m--) idx[m] = idx[m - 1];
+                idx[k] = i;
+                break;
+            }
+        }
+    }
+    int rows = 0;
+    for (int k = 0; k < 3; k++) if (idx[k] >= 0) rows++;
+    int ch = 34 + (rows ? rows * 40 : 40);
+    pg_card(g, 10, y, 300, ch);
+    gfx_text_vcenter(g, FONT_UI, 12, 24, y + 18, "最快节点", th->txt_sub, 240, ALIGN_LEFT);
+    gfx_text_vcenter(g, FONT_UI, 12, 282, y + 18, "全部节点", acc, 255, ALIGN_RIGHT);
+    gfx_chevron_right(g, 292.0f, (float)(y + 18), 3.6f, acc, 255);
+    gfx_hit_add(g, 180, y, 130, 34, ACT_OPEN_SUB, SUB_OPENCLASH);
+    if (!rows) {
+        gfx_text_vcenter(g, FONT_UI, 12, 160, y + 54, s->oc_running ? "点击下方“节点测速”" : "--", th->txt_muted, 235, ALIGN_CENTER);
+    }
+    for (int k = 0; k < 3; k++) {
+        if (idx[k] < 0) continue;
+        int ry = y + 34 + k * 40;
+        int i = idx[k], sel = !strcmp(s->oc_now, s->oc_nodes[i]);
+        if (k) gfx_fill_rect(g, 24, ry, 272, 1, st == STY_GOOGLE ? M3_SCHH : RGB(70, 70, 76), 200);
+        gfx_disc(g, 28.0f, (float)(ry + 20), 3.5f, sel ? acc : th->txt_muted, sel ? 255 : 110);
+        gfx_lang_raw(1);
+        utf8_fit_px(fit, sizeof(fit), s->oc_nodes[i], FONT_UI, 13, 190);
+        gfx_text_vcenter(g, FONT_UI, 13, 40, ry + 20, fit, th->txt_main, 255, ALIGN_LEFT);
+        gfx_lang_raw(0);
+        snprintf(buf, sizeof(buf), "%d ms", s->oc_delays[i]);
+        gfx_text_vcenter(g, FONT_UI, 13, 296, ry + 20, buf, pg_ms_col(s->oc_delays[i], th), 255, ALIGN_RIGHT);
+        gfx_hit_add(g, 10, ry, 300, 40, ACT_OC_NODE, i);
+    }
+    y += ch + 10;
+
+    if (y + 40 <= 456) {
+        pg_button(g, 10, y, 146, 40, "节点测速", 0, ACT_OC_TEST, 0, th);
+        pg_button(g, 164, y, 146, 40, "出口 IP", 0, ACT_OPEN_SUB, SUB_IPCHECK, th);
+    }
+}
+
+static void sty_page_latency(gfx_ctx_t *g, const u60_state_t *s, uint32_t now_ms, const gfx_theme_t *th)
+{
+    static const char *const def_names[LATENCY_ITEM_CNT] = { "Apple", "Google", "Telegram", "GitHub", "X", "Polymarket" };
+    char buf[96];
+    int st = sty_of(g);
+    int busy = s->lat_loading && ms_before(now_ms, s->lat_pend_until);
+    pg_title(g, "网络延迟", th);
+    int ty = st == STY_IOS ? 40 : (st == STY_GOOGLE ? 38 : (st == STY_NOTHING ? 36 : 34));
+    pg_button(g, 230, ty, 80, 30, busy ? "检测中…" : "检测", !busy, busy ? 0 : ACT_LATENCY_REFRESH, 0, th);
+
+    int ok = 0, done = 0, sum = 0;
+    for (int i = 0; i < LATENCY_ITEM_CNT; i++)
+        if (s->lat_done[i]) { done++; if (s->lat_ms[i] > 0) { ok++; sum += s->lat_ms[i]; } }
+    int avg = ok ? (sum + ok / 2) / ok : 0;
+
+    int y = pg_top(g);
+    pg_card(g, 10, y, 300, 76);
+    gfx_hit_add(g, 10, y, 300, 76, ACT_OPEN_SUB, SUB_LATENCY);
+    if (ok) {
+        snprintf(buf, sizeof(buf), "%d", avg);
+        int w = gfx_text_base(g, FONT_NUM, 34, 24, y + 46, buf, pg_ms_col(avg, th), 255, ALIGN_LEFT);
+        gfx_text_base(g, FONT_UI, 13, 30 + w, y + 46, "ms", th->txt_sub, 240, ALIGN_LEFT);
+        gfx_text_vcenter(g, FONT_UI, 11, 24, y + 62, "平均延迟", th->txt_sub, 240, ALIGN_LEFT);
+    } else {
+        gfx_text_vcenter(g, FONT_UI, 15, 24, y + 30, done ? "全部超时" : (busy ? "正在检测…" : "还没有检测"), th->txt_main, 255, ALIGN_LEFT);
+        gfx_text_vcenter(g, FONT_UI, 11, 24, y + 54, "点右上角“检测”", th->txt_sub, 235, ALIGN_LEFT);
+    }
+    snprintf(buf, sizeof(buf), "可达 %d/%d", ok, LATENCY_ITEM_CNT);
+    gfx_text_vcenter(g, FONT_UI, 13, 296, y + 26, buf, th->txt_main, 255, ALIGN_RIGHT);
+    int oc_used = (done || busy) ? s->lat_oc_on : s->oc_running;
+    gfx_text_vcenter(g, FONT_UI, 11, 296, y + 50, oc_used ? "经 OpenClash" : "蜂窝直连", th->txt_sub, 240, ALIGN_RIGHT);
+    y += 84;
+
+    int th_h = (456 - y - 2 * 8) / 3;
+    if (th_h > 100) th_h = 100;
+    for (int i = 0; i < LATENCY_ITEM_CNT; i++) {
+        int cx = 10 + (i % 2) * 154, cy = y + (i / 2) * (th_h + 8);
+        int ms = s->lat_ms[i], d = s->lat_done[i];
+        pg_card(g, cx, cy, 146, th_h);
+        gfx_hit_add(g, cx, cy, 146, th_h, ACT_OPEN_SUB, SUB_LATENCY);
+        int custom = s->lat_names[i][0] != 0;
+        gfx_lang_raw(custom);
+        fit_text_vc(g, FONT_UI, 13, 11, cx + 14, cy + 18, 118, custom ? s->lat_names[i] : def_names[i], th->txt_main, 255, ALIGN_LEFT);
+        gfx_lang_raw(0);
+        if (busy && !d) {
+            gfx_spinner(g, (float)(cx + 128), (float)(cy + 18), 4.6f, 1.5f, now_ms, pg_accent(g, th));
+        }
+        if (d && ms > 0) {
+            snprintf(buf, sizeof(buf), "%d", ms);
+            int w = gfx_text_base(g, FONT_NUM, 24, cx + 14, cy + th_h - 22, buf, th->txt_main, 255, ALIGN_LEFT);
+            gfx_text_base(g, FONT_UI, 11, cx + 18 + w, cy + th_h - 22, "ms", th->txt_sub, 240, ALIGN_LEFT);
+        } else {
+            gfx_text_base(g, FONT_UI, 16, cx + 14, cy + th_h - 22, d ? "超时" : "--", d ? th->bad : th->txt_muted, 255, ALIGN_LEFT);
+        }
+        if (d) {
+            gfx_col_t qc = pg_ms_col(ms, th);
+            gfx_text_vcenter(g, FONT_UI, 11, cx + 132, cy + th_h - 28, pg_ms_word(ms), qc, 255, ALIGN_RIGHT);
+            float fr = ms <= 0 ? 0.0f : (ms >= 400 ? 0.1f : 1.0f - (float)ms / 440.0f);
+            if (st == STY_GOOGLE) sty_wave_line(g, cx + 14, cy + th_h - 10, 118, fr < 0.06f ? 0.06f : fr, qc, M3_SCHH, 2.6f);
+            else if (st == STY_NOTHING) sty_dots(g, cx + 14, cy + th_h - 10, 14, (int)(fr * 14.0f + 0.5f), 4.0f, 4.4f, qc);
+            else {
+                gfx_round_rect(g, cx + 14, cy + th_h - 12, 118, 4, 2, C_WHITE, 30, 0, 0);
+                gfx_round_rect(g, cx + 14, cy + th_h - 12, (int)(118.0f * (fr < 0.06f ? 0.06f : fr)), 4, 2, qc, 255, 0, 0);
+            }
+        }
+    }
 }
 
 /* ============================================================================
@@ -1197,7 +1518,7 @@ static int sty_draw_settings(gfx_ctx_t *g, const u60_state_t *s, const gfx_theme
             int ry = y + (i - a) * row_h, cy = ry + row_h / 2;
             if (st == STY_GOOGLE) {
                 if (i > a) gfx_fill_rect(g, 70, ry, 224, 1, M3_SCHH, 255);
-                sty_badge(g, 22, cy - 18, 36, r[i].col, r[i].icon);
+                sty_badge(g, 22, cy - 18, 36, M3_PRI, r[i].icon);
                 gfx_text_vcenter(g, FONT_UI, 15, 70, cy - 8, r[i].title, th->txt_main, 255, ALIGN_LEFT);
                 utf8_fit_px(buf, sizeof(buf), r[i].sub, FONT_UI, 12, 200);
                 gfx_text_vcenter(g, FONT_UI, 12, 70, cy + 10, buf, th->txt_sub, 245, ALIGN_LEFT);
