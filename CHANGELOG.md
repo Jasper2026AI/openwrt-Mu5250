@@ -11,6 +11,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ### Next build
 - LCD "Blend into bezel" switch (Display → UI style, on by default, kept across upgrades): on draws the iOS / Google / Nothing styles on pure black; off brings back the coloured glow wallpapers behind the glass, full screen. The edge fade to black is gone, so the whole screen is usable again.
 - LCD pull-down shade (UI styles): the brightness drag area now matches the slider. Before, it covered the lower toggles (bypass power, apps, settings), so taps there changed the brightness.
+- LCD default UI style is now Google (glass). The first boot of this build switches the LCD to it once; a style chosen afterwards sticks.
 - LCD settings: tapping the certification row opens a full-size CCC mark with the CMIIT ID, in every UI style and in Classic.
 
 ### build-41 (2026-12-11)
@@ -177,6 +178,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ### 下一个版本
 - 小屏新增“融合屏幕黑边”开关（显示设置 → 界面风格，默认开启，升级后保留）：开启时 iOS / Google / Nothing 风格用纯黑底色；关闭时恢复玻璃后面的彩色光晕壁纸，铺满全屏。去掉了四周渐变到黑色的处理，可视范围恢复完整。
 - 小屏下拉菜单（界面风格）：亮度拖动区域和滑条对齐。之前拖动区域盖住了下面一排按钮（直供电、应用、设置），点这些按钮会误调亮度。
+- 小屏默认界面风格改为 Google（玻璃）。这个版本首次开机时切换一次，之后自己选的风格会保留。
 - 小屏设置：点“产品认证”一行可打开完整的 CCC 标志和 CMIIT ID，所有界面风格和经典界面都有。
 
 ### build-41（2026-12-11）
