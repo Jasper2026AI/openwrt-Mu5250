@@ -484,7 +484,7 @@ def patch_u60_ctl():
 \t\tif (length(groups) >= 48) break;
 \t\tif (gn == 'GLOBAL' && cur_mode != 'global') continue;
 \t\tlet gobj = prx[gn];
-\t\tif (gobj && (gobj.type == 'Selector' || gobj.type == 'URLTest' || gobj.type == 'Fallback') && type(gobj.all) == 'array') {
+\t\tif (gobj && (gobj.type == 'Selector' || gobj.type == 'URLTest' || gobj.type == 'Fallback' || gobj.type == 'Smart') && type(gobj.all) == 'array') {
 \t\t\tpush(groups, { name: '' + gn, now: '' + (gobj.now || '') });
 \t\t\tseen[gn] = 1;
 \t\t}
@@ -493,7 +493,7 @@ def patch_u60_ctl():
 \t\tif (length(groups) >= 48) break;
 \t\tif (seen[k] || (k == 'GLOBAL' && cur_mode != 'global')) continue;
 \t\tlet gobj = prx[k];
-\t\tif (gobj && (gobj.type == 'Selector' || gobj.type == 'URLTest' || gobj.type == 'Fallback') && type(gobj.all) == 'array') {
+\t\tif (gobj && (gobj.type == 'Selector' || gobj.type == 'URLTest' || gobj.type == 'Fallback' || gobj.type == 'Smart') && type(gobj.all) == 'array') {
 \t\t\tpush(groups, { name: '' + k, now: '' + (gobj.now || '') });
 \t\t}
 \t}
@@ -716,7 +716,7 @@ def patch_mobile_console():
     # Include Selector + URLTest + Fallback in YAML GLOBAL.all order
     s = s.replace(
         "p.type === 'Selector'",
-        "['Selector','URLTest','Fallback'].includes(p.type)",
+        "['Selector','URLTest','Fallback','Smart'].includes(p.type)",
         1,
     )
     old_rank = "const rank = (nm) => nm === '默认代理' ? 0 : (nm === 'Proxy' || nm === '节点选择' ? 1 : (nm === 'GLOBAL' ? 99 : 10));"
