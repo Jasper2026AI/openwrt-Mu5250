@@ -4414,5 +4414,81 @@
 [
 "Nothing 风格 · 纯黑底色与烟灰玻璃卡片",
 "Nothing style · pitch black with smoked glass cards"
+],
+[
+"设备识别码与网络测速",
+"Device IMEI & Speed Test"
+],
+[
+"管理基带 NV 识别码（自动备份出厂值）及机身 320×480 小屏 Better-Speedtest 默认测速参数。",
+"Manage the modem NV IMEI (factory value backed up automatically) and the default Better-Speedtest settings of the 320×480 screen."
+],
+[
+"网络测速引擎 (Better-Speedtest)",
+"Speed Test Engine (Better-Speedtest)"
+],
+[
+"机身小屏与网页后台共用 Better-Speedtest 核心（支持全球网测、Ookla、多源 CDN 上下行、延迟与抖动测试）。",
+"The screen and the web UI share one Better-Speedtest core (Global test, Ookla, multi-source CDN download and upload, latency and jitter)."
+],
+[
+"打开网页测速面板",
+"Open web speed test"
+],
+[
+"小屏默认测速源",
+"Screen speed test source"
+],
+[
+"全球网测 (推荐)",
+"Global test (recommended)"
+],
+[
+"自动择优",
+"Auto (fastest)"
+],
+[
+"国内 / 全球 CDN",
+"China / global CDN"
+],
+[
+"小屏测速方向",
+"Screen test direction"
+],
+[
+"下载 + 上传 (上下行)",
+"Download + upload"
+],
+[
+"仅测下载",
+"Download only"
+],
+[
+"仅测上传",
+"Upload only"
+],
+[
+"单向测速时长",
+"Duration per direction"
+],
+[
+"5 秒 (快速)",
+"5 s (quick)"
+],
+[
+"10 秒 (标准)",
+"10 s (standard)"
+],
+[
+"已恢复默认测速参数（全球网测 · 上下行 · 10 秒）",
+"Speed test defaults restored (Global test · download + upload · 10 s)"
+],
+[
+"测速参数已保存并同步至机身小屏",
+"Speed test settings saved and synced to the screen"
+],
+[
+"显示 ",
+"Showing "
 ]
 ]

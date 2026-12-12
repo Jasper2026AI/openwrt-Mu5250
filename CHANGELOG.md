@@ -13,6 +13,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - OpenClash: on/off switch, current node with group and delay, rule / global / direct, the three fastest nodes (tap to switch), node test and exit IP.
   - Latency: average, reachable count and route, six targets with quality.
 - Default latency targets: Apple, Google, Telegram, GitHub, X, Polymarket. Targets changed in LuCI are kept.
+- LuCI SMS & Tools → IMEI & Speedtest: the speed test card and page title are fully English in English mode (they were half translated).
 - Lock clock styles (Display → UI style → Lock clock, kept across upgrades): default, stacked, one line, offset, dial.
 - LCD default UI style is now Google (glass). The first boot of this build switches the LCD to it once; a style chosen afterwards sticks.
 - English LCD: speedtest nodes and messages and exit-IP locations are shown in English (known places and messages, pinyin for the rest).
@@ -201,6 +202,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - OpenClash 页：开关、当前节点（策略组、延迟）、规则 / 全局 / 直连、最快的 3 个节点（点击切换）、节点测速和出口 IP。
   - 延迟页：平均延迟、可达数量和线路，六个目标的延迟与评级。
 - 默认延迟目标改为 Apple、Google、Telegram、GitHub、X、Polymarket，在 LuCI 里改过的目标保留。
+- LuCI 短信与工具 → IMEI 与测速：英文模式下测速卡片和页面标题完整显示英文（之前只翻了一半）。
 - 锁屏时钟样式（显示设置 → 界面风格 → 锁屏时钟，升级后保留）：默认、双行、单行、错位、表盘。
 - 小屏默认界面风格改为 Google（玻璃）。这个版本首次开机时切换一次，之后自己选的风格会保留。
 - 英文小屏：测速节点、测速提示和出口 IP 归属地显示为英文（常见地名和提示有固定译名，其余转拼音）。
