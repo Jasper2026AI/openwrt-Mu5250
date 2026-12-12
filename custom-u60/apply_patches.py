@@ -6493,6 +6493,33 @@ def patch_luci_max_content():
     print("[OK] LuCI: raise HTTP_MAX_CONTENT to 2 MB on boot (92-u60-luci-max-content)")
 
 
+def patch_openclash_dns_preserve():
+    """Preserve user YAML DNS anti-leak settings (respect-rules: true / custom proxied DoH)
+    instead of letting upstream openclash_custom_overwrite.sh force AliDNS/DNSPod."""
+    ow = OVERLAY / "etc" / "openclash" / "custom" / "openclash_custom_overwrite.sh"
+    if not ow.is_file():
+        return
+    s = ow.read_text(encoding="utf-8")
+    old = (
+        '      ruby_edit "$CONFIG_FILE" "[\'dns\'][\'respect-rules\']" "false"\n'
+        '      ruby_edit "$CONFIG_FILE" "[\'dns\'][\'default-nameserver\']" "[\'223.5.5.5\', \'119.29.29.29\', \'2400:3200::1\']"\n'
+        '      ruby_edit "$CONFIG_FILE" "[\'dns\'][\'direct-nameserver\']" "[\'https://dns.alidns.com/dns-query\', \'https://doh.pub/dns-query\', \'223.5.5.5\', \'119.29.29.29\']"\n'
+        '      ruby_edit "$CONFIG_FILE" "[\'dns\'][\'nameserver\']" "[\'https://dns.alidns.com/dns-query\', \'https://doh.pub/dns-query\', \'223.5.5.5\', \'119.29.29.29\']"'
+    )
+    new = (
+        '      if ! grep -qE \'^[[:space:]]*respect-rules:[[:space:]]*true\' "$CONFIG_FILE" 2>/dev/null; then\n'
+        '         ruby_edit "$CONFIG_FILE" "[\'dns\'][\'respect-rules\']" "false"\n'
+        '         ruby_edit "$CONFIG_FILE" "[\'dns\'][\'default-nameserver\']" "[\'223.5.5.5\', \'119.29.29.29\', \'2400:3200::1\']"\n'
+        '         ruby_edit "$CONFIG_FILE" "[\'dns\'][\'direct-nameserver\']" "[\'https://dns.alidns.com/dns-query\', \'https://doh.pub/dns-query\', \'223.5.5.5\', \'119.29.29.29\']"\n'
+        '         ruby_edit "$CONFIG_FILE" "[\'dns\'][\'nameserver\']" "[\'https://dns.alidns.com/dns-query\', \'https://doh.pub/dns-query\', \'223.5.5.5\', \'119.29.29.29\']"\n'
+        '      fi'
+    )
+    if "respect-rules:[[:space:]]*true" not in s:
+        s = _sub1(s, old, new, "openclash_custom_overwrite.sh DNS block")
+        ow.write_text(s, encoding="utf-8")
+    print("[OK] OpenClash: preserve YAML DNS when respect-rules: true is set")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -6517,5 +6544,6 @@ if __name__ == "__main__":
     patch_ui_styles()
     patch_ui_round2()
     patch_luci_max_content()
+    patch_openclash_dns_preserve()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
