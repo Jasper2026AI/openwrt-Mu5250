@@ -6476,6 +6476,23 @@ def patch_ui_round2():
     print("[OK] LCD round 2: English data, latency targets")
 
 
+LUCI_MAX_CONTENT_UCI = """#!/bin/sh
+# U60 Pro: raise LuCI HTTP_MAX_CONTENT from 100 KB to 2 MB so large OpenClash YAMLs upload/save in web UI
+if [ -f /usr/share/ucode/luci/http.uc ]; then
+	sed -i 's/HTTP_MAX_CONTENT = .*;/HTTP_MAX_CONTENT = 2097152;/' /usr/share/ucode/luci/http.uc
+fi
+exit 0
+"""
+
+
+def patch_luci_max_content():
+    ud = OVERLAY / "etc" / "uci-defaults" / "92-u60-luci-max-content"
+    ud.parent.mkdir(parents=True, exist_ok=True)
+    ud.write_text(LUCI_MAX_CONTENT_UCI, encoding="utf-8")
+    ud.chmod(0o755)
+    print("[OK] LuCI: raise HTTP_MAX_CONTENT to 2 MB on boot (92-u60-luci-max-content)")
+
+
 if __name__ == "__main__":
     patch_config()
     install_liquid_theme()
@@ -6499,5 +6516,6 @@ if __name__ == "__main__":
     patch_dhcp_force()
     patch_ui_styles()
     patch_ui_round2()
+    patch_luci_max_content()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
