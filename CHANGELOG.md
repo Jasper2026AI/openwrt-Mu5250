@@ -9,11 +9,23 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- OpenClash on the LCD and in /u60/: Smart proxy groups (for example `TW01_SMART`) are listed with the other groups.
+- OpenClash DNS: when your YAML sets `respect-rules: true`, the fork's overwrite script no longer forces `respect-rules: false` and the AliDNS / DNSPod nameservers, so the DNS setup in your YAML survives restarts and upgrades. The domestic speed test `fake-ip-filter` entries are still added.
+
+### build-46 (2026-12-13)
+- LuCI accepts forms and uploads up to 2 MB (was 100 KB), so large OpenClash YAML files upload and save in the web UI. A first-boot script (`/etc/uci-defaults/92-u60-luci-max-content`) raises `HTTP_MAX_CONTENT` in LuCI's `http.uc`.
+
+### build-45 (2026-12-13)
+- LuCI Liquid theme: dropdowns near the bottom of a page (for example OpenClash "GitHub Address Proxy") open in full instead of a squashed strip.
+
+### build-44 (2026-12-12)
+- LuCI SMS & Tools → IMEI & Speedtest: the speed test card and page title are fully English in English mode (they were half translated).
+
+### build-43 (2026-12-12)
 - LCD carousel gets two pages: Network · Latency · OpenClash · Home · Wi-Fi.
   - OpenClash: on/off switch, current node with group and delay, rule / global / direct, the three fastest nodes (tap to switch), node test and exit IP.
   - Latency: average, reachable count and route, six targets with quality.
 - Default latency targets: Apple, Google, Telegram, GitHub, X, Polymarket. Targets changed in LuCI are kept.
-- LuCI SMS & Tools → IMEI & Speedtest: the speed test card and page title are fully English in English mode (they were half translated).
 - Lock clock styles (Display → UI style → Lock clock, kept across upgrades): default, stacked, one line, offset, dial.
 - LCD default UI style is now Google (glass). The first boot of this build switches the LCD to it once; a style chosen afterwards sticks.
 - English LCD: speedtest nodes and messages and exit-IP locations are shown in English (known places and messages, pinyin for the rest).
@@ -198,11 +210,23 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 小屏和 /u60/ 的 OpenClash：Smart 类型策略组（例如 `TW01_SMART`）也会列出来。
+- OpenClash DNS：YAML 里设置了 `respect-rules: true` 时，覆写脚本不再强制改成 `respect-rules: false` 和阿里 / 腾讯 DNS，重启或升级后仍按你 YAML 里的 DNS 设置走。国内测速域名的 `fake-ip-filter` 仍会加上。
+
+### build-46（2026-12-13）
+- LuCI 表单和上传上限从 100 KB 放宽到 2 MB，大体积 OpenClash YAML 可以在网页里上传和保存。由首次开机脚本（`/etc/uci-defaults/92-u60-luci-max-content`）修改 LuCI `http.uc` 里的 `HTTP_MAX_CONTENT`。
+
+### build-45（2026-12-13）
+- LuCI Liquid 主题：页面底部的下拉框（例如 OpenClash 的“GitHub 代理地址”）能完整展开，不再被压扁。
+
+### build-44（2026-12-12）
+- LuCI 短信与工具 → IMEI 与测速：英文模式下测速卡片和页面标题完整显示英文（之前只翻了一半）。
+
+### build-43（2026-12-12）
 - 小屏左右滑动新增两页，顺序为：网络 · 延迟 · OpenClash · 首页 · Wi-Fi。
   - OpenClash 页：开关、当前节点（策略组、延迟）、规则 / 全局 / 直连、最快的 3 个节点（点击切换）、节点测速和出口 IP。
   - 延迟页：平均延迟、可达数量和线路，六个目标的延迟与评级。
 - 默认延迟目标改为 Apple、Google、Telegram、GitHub、X、Polymarket，在 LuCI 里改过的目标保留。
-- LuCI 短信与工具 → IMEI 与测速：英文模式下测速卡片和页面标题完整显示英文（之前只翻了一半）。
 - 锁屏时钟样式（显示设置 → 界面风格 → 锁屏时钟，升级后保留）：默认、双行、单行、错位、表盘。
 - 小屏默认界面风格改为 Google（玻璃）。这个版本首次开机时切换一次，之后自己选的风格会保留。
 - 英文小屏：测速节点、测速提示和出口 IP 归属地显示为英文（常见地名和提示有固定译名，其余转拼音）。
