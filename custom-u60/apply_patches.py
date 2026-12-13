@@ -2853,7 +2853,7 @@ def _lcd_en_overrides(pairs):
 LAT_DEFAULTS = [
     ("Apple", "https://www.apple.com/library/test/success.html"),
     ("Google", "https://www.google.com/generate_204"),
-    ("Telegram", "https://telegram.org/favicon.ico"),
+    ("Telegram", "http://91.108.56.130/api"),   # DC5 Singapore (MTProto HTTP transport, answers 404)
     ("GitHub", "https://github.com/favicon.ico"),
     ("X", "https://x.com/favicon.ico"),
     ("Polymarket", "https://polymarket.com/favicon.ico"),
@@ -3249,6 +3249,7 @@ def patch_lcd_polish():
                   "\tfor (let i = 0; i < 6; i++) {\n"
                   "\t\tlet nm = trim('' + (j[`n${i}`] ?? ''));\n"
                   "\t\tlet url = trim('' + (j[`u${i}`] ?? ''));\n"
+                  "\t\tif (url == 'https://telegram.org/favicon.ico') url = '';   // retired default: website in Europe, not the app's DC\n"
                   "\t\tpush(out, { name: nm || LAT_DEFAULTS[i].name, url: url || LAT_DEFAULTS[i].url, custom_name: nm != '', custom_url: url != '' });\n"
                   "\t}\n"
                   "\treturn out;\n"
@@ -3292,7 +3293,7 @@ def patch_lcd_polish():
                   "\tlet l_sites = lat_sites();\n"
                   "\tfor (let i = 0; i < 6; i++) {\n"
                   "\t\tlet u = replace(l_sites[i].url, /'/g, '');\n"
-                  "\t\tlet md = match(u, /generate_204/) ? 'get ' : 'head';\n"
+                  "\t\tlet md = match(u, /generate_204|^http:\\/\\//) ? 'get ' : 'head';\n"
                   "\t\tpush(lat_probes, `probe_url ${i} ${md} '${u}' &`);\n"
                   "\t}\n"
                   "\tworker_sh = replace(worker_sh, '__U60_LAT_PROBES__', join('\\n', lat_probes));\n"

@@ -17,6 +17,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - Wi-Fi repeater waits for the STA link before asking for an address; boot fixes for permissions and B-slot support; iOS home-screen web app safe area; voicemail marked read when played.
 - English for the new kernel modules, signaling and band locking texts (269 phrases).
 - Build fix: the updated procd patch from upstream called `ignore()` in `state.c` without including `libc-compat.h`, which fails with `-Werror` (build 50 failed there).
+- Latency page: Telegram is measured against its Singapore data centre (DC5, `http://91.108.56.130/api`) instead of the telegram.org website in Europe, which showed far higher latency than the app sees. A saved telegram.org target from earlier builds switches to the new default.
 
 ### build-48 (2026-12-13)
 - OpenClash on the LCD and in /u60/: Smart proxy groups (for example `TW01_SMART`) are listed with the other groups.
@@ -228,6 +229,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - Wi-Fi 中继等 STA 连接就绪后再获取地址；启动权限修复并支持 B 槽；iOS 主屏网页 App 底部安全区；语音信箱播放后标记已读。
 - 内核模块、信令和锁频新增文字的英文（269 条）。
 - 编译修复：上游更新的 procd 补丁在 `state.c` 里用了 `ignore()` 却没有引入 `libc-compat.h`，开启 `-Werror` 时编译失败（build 50 因此失败）。
+- 延迟页：Telegram 改为测新加坡数据中心（DC5，`http://91.108.56.130/api`），不再测欧洲的 telegram.org 官网，后者测出的延迟远高于 App 实际体验。之前保存过 telegram.org 的会自动换成新默认值。
 
 ### build-48（2026-12-13）
 - 小屏和 /u60/ 的 OpenClash：Smart 类型策略组（例如 `TW01_SMART`）也会列出来。
