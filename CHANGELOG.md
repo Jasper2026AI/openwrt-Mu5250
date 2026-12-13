@@ -16,6 +16,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - Band locking keeps bands that are not shown and the NSA band mask, and unlock / reset results are checked strictly.
   - Wi-Fi repeater waits for the STA link before asking for an address; boot fixes for permissions and B-slot support; iOS home-screen web app safe area; voicemail marked read when played.
 - English for the new kernel modules, signaling and band locking texts (269 phrases).
+- Build fix: the updated procd patch from upstream called `ignore()` in `state.c` without including `libc-compat.h`, which fails with `-Werror` (build 50 failed there).
 
 ### build-48 (2026-12-13)
 - OpenClash on the LCD and in /u60/: Smart proxy groups (for example `TW01_SMART`) are listed with the other groups.
@@ -226,6 +227,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - 锁频：保留未显示的频段和 NSA 频段设置，解锁和重置结果严格校验。
   - Wi-Fi 中继等 STA 连接就绪后再获取地址；启动权限修复并支持 B 槽；iOS 主屏网页 App 底部安全区；语音信箱播放后标记已读。
 - 内核模块、信令和锁频新增文字的英文（269 条）。
+- 编译修复：上游更新的 procd 补丁在 `state.c` 里用了 `ignore()` 却没有引入 `libc-compat.h`，开启 `-Werror` 时编译失败（build 50 因此失败）。
 
 ### build-48（2026-12-13）
 - 小屏和 /u60/ 的 OpenClash：Smart 类型策略组（例如 `TW01_SMART`）也会列出来。
