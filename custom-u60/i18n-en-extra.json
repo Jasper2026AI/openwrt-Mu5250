@@ -4490,5 +4490,1081 @@
 [
 "显示 ",
 "Showing "
+],
+[
+"TCP BBR 拥塞控制算法模块",
+"TCP BBR congestion control module"
+],
+[
+"nftables inet 表 FIB 路由反向路径匹配模块",
+"nftables inet FIB reverse-path match module"
+],
+[
+"MACVLAN 虚拟网络接口驱动",
+"MACVLAN virtual network interface driver"
+],
+[
+"Realtek RTL8152 / RTL8153 / RTL8156 USB 以太网卡驱动",
+"Realtek RTL8152 / RTL8153 / RTL8156 USB Ethernet driver"
+],
+[
+"USB 转串口核心框架驱动",
+"USB serial core driver"
+],
+[
+"USB 蜂窝通信模组串口传输层驱动",
+"USB cellular modem serial transport driver"
+],
+[
+"USB 蜂窝调制解调器与调试串口驱动",
+"USB cellular modem and debug serial driver"
+],
+[
+"Qualcomm WCN7851 Wi-Fi 7 (802.11be) 无线网卡主驱动",
+"Qualcomm WCN7851 Wi-Fi 7 (802.11be) main driver"
+],
+[
+"Qualcomm CNSS2 PCIe 无线总线与固件加载驱动",
+"Qualcomm CNSS2 PCIe wireless bus and firmware loader"
+],
+[
+"Qualcomm CNSS Netlink 用户态通信接口模块",
+"Qualcomm CNSS Netlink user-space interface module"
+],
+[
+"Qualcomm WCN7851 DMA 连续内存预分配池模块",
+"Qualcomm WCN7851 DMA contiguous memory pool module"
+],
+[
+"Qualcomm CNSS 无线公共辅助工具模块",
+"Qualcomm CNSS wireless common utilities module"
+],
+[
+"Qualcomm CNSS 平台 IPC QMI 固件服务模块",
+"Qualcomm CNSS platform IPC QMI firmware service module"
+],
+[
+"Qualcomm 无线射频校准 BDF 与固件分发服务模块",
+"Qualcomm RF calibration BDF and firmware service module"
+],
+[
+"Qualcomm WCN7851 蓝牙与 RPMh 休眠电源轨管理驱动",
+"Qualcomm WCN7851 Bluetooth and RPMh sleep power rail driver"
+],
+[
+"Qualcomm SDX75 IPAv5.5 硬件包加速转发核心驱动",
+"Qualcomm SDX75 IPAv5.5 hardware packet acceleration core driver"
+],
+[
+"Qualcomm GSI 通用软件接口 DMA 环形队列驱动",
+"Qualcomm GSI software interface DMA ring driver"
+],
+[
+"Qualcomm IPA 客户端硬件管道状态机驱动",
+"Qualcomm IPA client hardware pipe state machine driver"
+],
+[
+"Qualcomm IPA 网络设备接口管理模块",
+"Qualcomm IPA network device interface module"
+],
+[
+"Qualcomm IPA USB ECM / NCM 硬件卸载通道模块",
+"Qualcomm IPA USB ECM / NCM hardware offload module"
+],
+[
+"Qualcomm IPA USB RNDIS 硬件卸载通道模块",
+"Qualcomm IPA USB RNDIS hardware offload module"
+],
+[
+"Qualcomm QMAPv5 多路复用蜂窝数据网卡 (rmnet_data) 驱动",
+"Qualcomm QMAPv5 multiplexed cellular data (rmnet_data) driver"
+],
+[
+"Qualcomm RMNET 以太网帧桥接扩展模块",
+"Qualcomm RMNET Ethernet frame bridge extension"
+],
+[
+"Qualcomm RMNET 流量队列调度扩展模块",
+"Qualcomm RMNET traffic queue scheduling extension"
+],
+[
+"Qualcomm AudioReach SPF 语音处理框架核心驱动",
+"Qualcomm AudioReach SPF voice processing core driver"
+],
+[
+"Qualcomm Hexagon Q6 ADSP 音频处理器通信驱动",
+"Qualcomm Hexagon Q6 ADSP audio processor driver"
+],
+[
+"Qualcomm Q6 ADSP 子系统状态通知模块",
+"Qualcomm Q6 ADSP subsystem notification module"
+],
+[
+"Qualcomm Q6 进程域故障恢复 (PDR) 模块",
+"Qualcomm Q6 protection domain restart (PDR) module"
+],
+[
+"Qualcomm 通用包路由 (GPR) ADSP 语音协议驱动",
+"Qualcomm Generic Packet Router (GPR) ADSP voice driver"
+],
+[
+"Qualcomm 音频数据包字符设备通道驱动",
+"Qualcomm audio packet character device driver"
+],
+[
+"Qualcomm 音频平台资源与时钟管理模块",
+"Qualcomm audio platform resource and clock module"
+],
+[
+"Qualcomm 音频 DMA-BUF / ION 共享内存缓冲模块",
+"Qualcomm audio DMA-BUF / ION shared buffer module"
+],
+[
+"Qualcomm SDX75 板级 ASoC 音频声卡驱动",
+"Qualcomm SDX75 board ASoC sound card driver"
+],
+[
+"Qualcomm 平台音频路由映射模块",
+"Qualcomm platform audio routing module"
+],
+[
+"Qualcomm ADSP 固件镜像加载控制模块",
+"Qualcomm ADSP firmware loader module"
+],
+[
+"Qualcomm 音频子系统事件同步模块",
+"Qualcomm audio subsystem event sync module"
+],
+[
+"Qualcomm 音频占位桩驱动模块",
+"Qualcomm audio stub driver"
+],
+[
+"Sitronix I2C 电容触控屏驱动",
+"Sitronix I2C capacitive touchscreen driver"
+],
+[
+"Qualcomm TrustZone 安全监控调用 (SMC Invoke) 驱动",
+"Qualcomm TrustZone secure monitor call (SMC Invoke) driver"
+],
+[
+"Qualcomm AP 与基带处理器共享内存邮箱中断驱动",
+"Qualcomm AP-modem shared memory mailbox interrupt driver"
+],
+[
+"Qualcomm Crypto Engine v5.0 硬件加密引擎驱动",
+"Qualcomm Crypto Engine v5.0 hardware crypto driver"
+],
+[
+"Qualcomm 硬件加密字符设备接口驱动",
+"Qualcomm hardware crypto character device driver"
+],
+[
+"Qualcomm 硬件真随机数发生器 (QRNG) 驱动",
+"Qualcomm hardware random number generator (QRNG) driver"
+],
+[
+"Qualcomm 以太网 PHY 物理层驱动",
+"Qualcomm Ethernet PHY driver"
+],
+[
+"IPv4 / IPv6 无状态报文转换 (CLAT / XLAT) 模块",
+"IPv4 / IPv6 stateless translation (CLAT / XLAT) module"
+],
+[
+"Qualcomm SDX75 音频与平台动态可加载驱动模块",
+"Qualcomm SDX75 loadable audio and platform module"
+],
+[
+"Linux 内核可加载扩展模块",
+"Loadable Linux kernel module"
+],
+[
+"退出码 ",
+"Exit code "
+],
+[
+"命令执行失败",
+"Command failed"
+],
+[
+"操作未成功",
+"Operation did not succeed"
+],
+[
+"确认启用外部内核模块支持",
+"Enable external kernel module support"
+],
+[
+"确认恢复原厂引导分区镜像",
+"Restore the stock boot image"
+],
+[
+"系统将对当前活动引导槽位 ",
+"On the active boot slot "
+],
+[
+" 执行以下操作：",
+" the system will:"
+],
+[
+"备份当前未修改的原厂 boot 分区镜像至持久化存储，并执行解压与 SHA-256 完整性校验；",
+"Back up the unmodified stock boot image to persistent storage and verify its SHA-256 after unpacking;"
+],
+[
+"保持备用引导槽位 ",
+"Leave the standby boot slot "
+],
+[
+" 原厂状态不变，保留双槽回退能力；",
+" untouched, keeping A/B fallback;"
+],
+[
+"关闭内核模块强制验签参数 (sig_enforce = 0)，并将运行内核标识更新为 ",
+"Turn off kernel module signature enforcement (sig_enforce = 0) and tag the running kernel as "
+],
+[
+"-patched（保持模块 vermagic 不变以兼容全部原厂驱动）；",
+"-patched (module vermagic stays the same, so all stock drivers still load);"
+],
+[
+"完成 AVB_LE v3 RSA-2048 重签名与写入，并刷新块缓存执行全分区物理闪存回读 SHA-256 校验（若校验异常将自动回滚原厂备份）。",
+"Re-sign with AVB_LE v3 RSA-2048, write it, flush the block cache and read the whole partition back to verify its SHA-256 (the stock backup is restored automatically if the check fails)."
+],
+[
+"写入校验完成后，需重启设备以使新内核配置生效。",
+"Reboot the device after the write is verified for the new kernel settings to take effect."
+],
+[
+"系统将把已备份的原厂引导镜像写回当前活动槽位 ",
+"The system will write the backed-up stock boot image back to the active slot "
+],
+[
+"，并对全分区执行物理闪存回读 SHA-256 校验",
+", then read the whole partition back to verify its SHA-256"
+],
+[
+"（目标校验值：",
+" (expected: "
+],
+[
+"恢复并重启后，内核将回到原厂强制签名校验模式 (sig_enforce = Y)，未签名的外部模块将停止自动加载，已上传保存在持久化目录中的模块文件不会被删除。",
+"After restoring and rebooting, the kernel returns to stock signature enforcement (sig_enforce = Y). Unsigned external modules stop loading at boot; uploaded module files in persistent storage are kept."
+],
+[
+"正在备份、重签名并校验闪存...",
+"Backing up, re-signing and verifying flash..."
+],
+[
+"正在恢复原厂镜像并校验...",
+"Restoring the stock image and verifying..."
+],
+[
+"外部模块支持已写入并通过全分区 SHA-256 回读校验 (",
+"External module support written and verified by a full-partition SHA-256 read-back ("
+],
+[
+"已恢复原厂 boot 分区并通过全分区 SHA-256 回读校验 (",
+"Stock boot partition restored and verified by a full-partition SHA-256 read-back ("
+],
+[
+"确认重启设备",
+"Confirm reboot"
+],
+[
+"设备将同步文件系统并重启以加载更新后的引导分区镜像，预计耗时约 45 至 65 秒。",
+"The device will sync file systems and reboot to load the updated boot image. This takes about 45 to 65 seconds."
+],
+[
+"稍后重启",
+"Later"
+],
+[
+"正在执行重启...",
+"Rebooting..."
+],
+[
+"重启指令已下发，请等待约 1 分钟后刷新页面重新连接。",
+"Reboot sent. Wait about 1 minute, then refresh the page to reconnect."
+],
+[
+"重启指令下发失败：",
+"Reboot failed: "
+],
+[
+"立即重启",
+"Reboot now"
+],
+[
+"仅支持上传 .ko 格式的 Linux 内核模块文件",
+"Only Linux kernel module files (.ko) can be uploaded"
+],
+[
+"正在上传并校验模块 ABI 与符号 CRC：",
+"Uploading and checking module ABI and symbol CRCs: "
+],
+[
+"文件上传失败 (HTTP ",
+"Upload failed (HTTP "
+],
+[
+"安装完成",
+"Installed"
+],
+[
+"校验未通过：",
+"Check failed: "
+],
+[
+"模块安装失败：",
+"Module installation failed: "
+],
+[
+"正在提取内核头文件与符号表...",
+"Extracting kernel headers and symbol table..."
+],
+[
+"SDK 归档包已生成并开始下载（",
+"SDK archive generated, download started ("
+],
+[
+"，导出符号 ",
+", exported symbols "
+],
+[
+" 项）",
+" items)"
+],
+[
+"导出 SDK 失败：",
+"SDK export failed: "
+],
+[
+"原厂签名校验（默认）",
+"Stock signature enforcement (default)"
+],
+[
+"已写入解锁配置 · 待重启生效",
+"Unlock written · reboot to apply"
+],
+[
+"已恢复原厂引导 · 待重启生效",
+"Stock boot restored · reboot to apply"
+],
+[
+"外部模块支持已启用（持久化）",
+"External module support enabled (persistent)"
+],
+[
+"临时内存引导态（未持久化）",
+"Temporary in-RAM boot state (not persistent)"
+],
+[
+"内核模块与签名策略管理",
+"Kernel Modules & Signature Policy"
+],
+[
+"管理 Linux 5.15-perf 外部内核模块加载策略、BBR 拥塞控制参数、自定义 .ko 模块安装及本机编译 SDK 导出。",
+"Manage loading of external Linux 5.15-perf kernel modules, BBR congestion control, custom .ko installation and on-device SDK export."
+],
+[
+"恢复原厂引导镜像",
+"Restore stock boot image"
+],
+[
+"启用外部模块支持",
+"Enable external module support"
+],
+[
+"切换 TCP BBR (fq) 与 CUBIC (fq_codel)",
+"Switch between TCP BBR (fq) and CUBIC (fq_codel)"
+],
+[
+"需先启用外部模块支持并重启设备",
+"Enable external module support and reboot first"
+],
+[
+"已启用 TCP BBR 拥塞控制 (",
+"TCP BBR congestion control enabled ("
+],
+[
+"已切换至默认拥塞控制 (",
+"Switched to the default congestion control ("
+],
+[
+"设置拥塞控制失败：",
+"Setting congestion control failed: "
+],
+[
+"BBR 拥塞控制：已启用",
+"BBR congestion control: on"
+],
+[
+"启用 BBR 拥塞控制",
+"Enable BBR congestion control"
+],
+[
+"已重新扫描并同步扩展模块状态",
+"Modules rescanned and status synced"
+],
+[
+"刷新模块状态失败：",
+"Refreshing module status failed: "
+],
+[
+"重新扫描模块",
+"Rescan modules"
+],
+[
+"引导分区变更待生效：",
+"Boot partition change pending: "
+],
+[
+"当前运行内核为 ",
+"Running kernel is "
+],
+[
+"，闪存引导分区目标版本为 ",
+", boot partition on flash targets "
+],
+[
+"，请重启设备以应用更改。",
+". Reboot the device to apply the change."
+],
+[
+"立即重启设备",
+"Reboot device now"
+],
+[
+"运行内核版本",
+"Running kernel"
+],
+[
+"模块 ABI 基线：",
+"Module ABI baseline: "
+],
+[
+"模块签名校验策略",
+"Module signature policy"
+],
+[
+"sig_enforce = N（允许加载外部模块）",
+"sig_enforce = N (external modules allowed)"
+],
+[
+"sig_enforce = Y（强制原厂签名校验）",
+"sig_enforce = Y (stock signatures enforced)"
+],
+[
+"内核参数偏移：",
+"Kernel parameter offset: "
+],
+[
+"活动引导分区与硬件验签",
+"Active boot slot and hardware verification"
+],
+[
+"槽位 ",
+"Slot "
+],
+[
+"RSA-2048 校验通过",
+"RSA-2048 signature valid"
+],
+[
+"签名校验异常",
+"Signature check error"
+],
+[
+"备用引导槽位 ",
+"Standby boot slot "
+],
+[
+" 保持原厂未修改",
+" stays stock"
+],
+[
+"原厂引导分区备份",
+"Stock boot partition backup"
+],
+[
+"已备份并通过 SHA-256 校验",
+"Backed up, SHA-256 verified"
+],
+[
+"未创建（首次启用时自动生成）",
+"Not created yet (made automatically when first enabled)"
+],
+[
+"出厂 SHA-256：",
+"Stock SHA-256: "
+],
+[
+"当前分区处于未修改出厂状态",
+"Partition is in its unmodified stock state"
+],
+[
+"TCP 拥塞控制与队列算法",
+"TCP congestion control and queueing"
+],
+[
+"可用算法：",
+"Available: "
+],
+[
+"已加载模块统计",
+"Loaded modules"
+],
+[
+" 个（扩展模块 ",
+" (extension "
+],
+[
+" / 原厂驱动 ",
+" / stock "
+],
+[
+"常驻内存占用：",
+"Resident memory: "
+],
+[
+"支持点击选择或拖拽上传基于本机 SDK 编译的 .ko 文件。安装前自动执行 AArch64 ELF64 架构、Android GKI 模块结构布局及内核导出符号 CRC 完整性校验。",
+"Click or drag to upload a .ko built with the on-device SDK. Before installing, its AArch64 ELF64 format, Android GKI module layout and exported-symbol CRCs are checked."
+],
+[
+"上传并安装自定义内核模块 (.ko)",
+"Upload and install a custom kernel module (.ko)"
+],
+[
+"选择 .ko 文件上传",
+"Choose a .ko file to upload"
+],
+[
+"查看 SDK 编译说明",
+"View SDK build guide"
+],
+[
+"扩展模块列表（共 ",
+"Extension modules ("
+],
+[
+"用户模块存储路径：/data/openwrt-custom/kmods/extra/",
+"User module path: /data/openwrt-custom/kmods/extra/"
+],
+[
+"模块名称 / 文件名",
+"Module / file name"
+],
+[
+"功能描述与依赖项",
+"Description and dependencies"
+],
+[
+"文件大小",
+"File size"
+],
+[
+"加载状态",
+"Load state"
+],
+[
+"用户安装",
+"User installed"
+],
+[
+"系统预置",
+"Built in"
+],
+[
+"依赖模块：",
+"Depends on: "
+],
+[
+"已加载（引用 ",
+"Loaded (refs "
+],
+[
+"未加载",
+"Not loaded"
+],
+[
+"待启用支持",
+"Needs module support"
+],
+[
+" 已停用开机自启",
+" autostart disabled"
+],
+[
+" 已启用开机自启",
+" autostart enabled"
+],
+[
+"更新状态失败：",
+"Updating state failed: "
+],
+[
+"开机自启",
+"Autostart"
+],
+[
+"已停用",
+"Disabled"
+],
+[
+"已卸载模块：",
+"Module unloaded: "
+],
+[
+"卸载模块失败：",
+"Unloading module failed: "
+],
+[
+"卸载",
+"Unload"
+],
+[
+"已删除模块：",
+"Module deleted: "
+],
+[
+"删除模块失败：",
+"Deleting module failed: "
+],
+[
+" 项",
+" items"
+],
+[
+"原厂驱动",
+"Stock driver"
+],
+[
+"系统保护",
+"Protected"
+],
+[
+"占用中 (",
+"In use ("
+],
+[
+"未找到匹配的已加载模块",
+"No matching loaded module"
+],
+[
+"全部模块 (",
+"All modules ("
+],
+[
+"扩展模块 (",
+"Extension modules ("
+],
+[
+"原厂驱动 (",
+"Stock drivers ("
+],
+[
+"按模块名、描述或依赖项检索...",
+"Search by module name, description or dependency..."
+],
+[
+"模块名称",
+"Module"
+],
+[
+"功能描述",
+"Description"
+],
+[
+"内存占用",
+"Memory"
+],
+[
+"引用计数",
+"Ref count"
+],
+[
+"被依赖模块",
+"Used by"
+],
+[
+"导出本机内核模块编译环境 (SDK)",
+"Export on-device kernel module build environment (SDK)"
+],
+[
+"从当前运行内核实时提取完整内核头文件归档 (kheaders.tar.xz)、编译配置 (config.gz) 与全量导出符号 CRC 表 (Module.symvers)，无需厂商内核源码树即可构建完全匹配本机 ABI 的外部模块。",
+"Extracts the full kernel header archive (kheaders.tar.xz), build config (config.gz) and the exported-symbol CRC table (Module.symvers) from the running kernel, so external modules matching this device's ABI can be built without the vendor kernel source tree."
+],
+[
+"导出本机模块编译 SDK (.tar.gz)",
+"Export module build SDK (.tar.gz)"
+],
+[
+"构建环境要求：",
+"Build requirements: "
+],
+[
+"支持 Ubuntu / Debian Linux（推荐 ARM64 Linux、WSL2 或容器环境）。SDK 内置自动化构建脚本 ",
+"Ubuntu / Debian Linux (ARM64 Linux, WSL2 or a container recommended). The SDK includes a build script "
+],
+[
+"，自动配置 Clang / LLD 工具链、ARM64 PAC/BTI 指令保护及 Android GKI 结构体头文件。",
+" that sets up the Clang / LLD toolchain, ARM64 PAC/BTI protection and Android GKI structure headers."
+],
+[
+"1. 解压 SDK 并编译示例模块",
+"1. Unpack the SDK and build the example module"
+],
+[
+"# 如在 x86_64 主机交叉编译，请预先安装：sudo apt-get install -y gcc-aarch64-linux-gnu\n",
+"# To cross-compile on an x86_64 host, first install: sudo apt-get install -y gcc-aarch64-linux-gnu\n"
+],
+[
+"# 构建产物位于 example/hello_u60.ko，可直接在「扩展模块管理」页上传加载",
+"# The result is example/hello_u60.ko; upload it on the Extension modules tab to load it"
+],
+[
+"2. 编译自定义或第三方模块源码",
+"2. Build custom or third-party module source"
+],
+[
+"# 指定包含模块源码及 Kbuild Makefile (如 obj-m += your_mod.o) 的目录：\n",
+"# Point it at the directory with the module source and its Kbuild Makefile (e.g. obj-m += your_mod.o):\n"
+],
+[
+"# 注：编译文件系统类模块 (如 ntfs3、cifs) 时，需按 Android GKI 5.15 规范声明导入 VFS 命名空间：\n",
+"# Note: file system modules (e.g. ntfs3, cifs) must import the VFS namespace as required by Android GKI 5.15:\n"
+],
+[
+"使用说明、技术规范与免责声明",
+"Usage, technical notes and disclaimer"
+],
+[
+"一、兼容性与操作规范",
+"1. Compatibility and rules"
+],
+[
+"禁止直接安装 OpenWrt 官方源的二进制 kmod-* 软件包：",
+"Do not install binary kmod-* packages from the official OpenWrt feeds: "
+],
+[
+"OpenWrt 25.12 官方仓库中的 kmod-* 针对主线 Linux 6.x 内核构建，与本设备 Qualcomm SDX75 Android GKI Linux 5.15-perf 内核（启用 ANDROID_KABI_RESERVE 结构体扩展、MODVERSIONS 符号 CRC 校验及 ARM64 PAC/BTI）二进制接口不兼容。所有外部 .ko 模块均须通过本页导出的 SDK 编译。",
+"The kmod-* packages in the OpenWrt 25.12 feeds are built for mainline Linux 6.x and are not binary compatible with this device's Qualcomm SDX75 Android GKI Linux 5.15-perf kernel (ANDROID_KABI_RESERVE structure padding, MODVERSIONS symbol CRCs, ARM64 PAC/BTI). Every external .ko must be built with the SDK exported on this page."
+],
+[
+"A/B 双引导槽位安全规范：",
+"A/B boot slot safety: "
+],
+[
+"启用外部模块支持仅修改当前活动槽位（",
+"Enabling external module support only changes the boot partition of the active slot ("
+],
+[
+"）的引导分区并保留原厂签名校验链路，备用槽位（",
+") and keeps the stock signature chain; the standby slot ("
+],
+[
+"）保持原厂状态不变。请勿手动刷写备用槽位或强制切换槽位，以维持硬件级双槽恢复能力。",
+") stays stock. Do not flash the standby slot or force a slot switch by hand, so hardware A/B recovery keeps working."
+],
+[
+"卸载还原与官方固件更新 (FOTA)：",
+"Uninstalling and official firmware updates (FOTA): "
+],
+[
+"设备原厂增量系统更新会校验引导分区完整性。如需卸载定制系统回到原厂固件进行官方 OTA 升级，请先在本页执行「恢复原厂引导镜像」（或运行 u60-install.sh --uninstall 自动执行恢复），以确保引导分区 SHA-256 与出厂完全一致。",
+"Stock incremental updates check the boot partition. To remove this custom system and take an official OTA, first run “Restore stock boot image” on this page (or u60-install.sh --uninstall, which restores it automatically) so the boot partition SHA-256 matches the factory image."
+],
+[
+"原厂核心驱动保护机制：",
+"Stock core driver protection: "
+],
+[
+"为保障系统基础通信与电源管理稳定，系统默认禁止覆盖或卸载 wlan（Wi-Fi 7）、ipam（5G IPA 硬件转发）、rmnet_core（蜂窝数据通道）、spf_core_dlkm（VoNR 语音）及 btpower（休眠电源轨管理）等核心硬件驱动。",
+"To keep basic connectivity and power management stable, core drivers such as wlan (Wi-Fi 7), ipam (5G IPA hardware forwarding), rmnet_core (cellular data), spf_core_dlkm (VoNR voice) and btpower (sleep power rails) cannot be replaced or unloaded."
+],
+[
+"二、风险告知与免责声明",
+"2. Risks and disclaimer"
+],
+[
+"Linux 内核模块运行于处理器最高特权级（ARM64 EL1 内核态），可直接访问物理内存、硬件寄存器与网络协议栈。",
+"Linux kernel modules run at the highest privilege level (ARM64 EL1) and can access physical memory, hardware registers and the network stack directly."
+],
+[
+"系统提供的 ELF 架构校验、模块结构体布局核对、全量导出符号 CRC 预检、全分区物理闪存回读校验及启动看门狗仅能拦截二进制接口不匹配问题，无法消除第三方模块自身的空指针引用、死锁、内存越界或与硬件加速引擎冲突等逻辑缺陷。",
+"The ELF format check, structure layout check, exported-symbol CRC pre-check, full-partition flash read-back and boot watchdog only catch binary interface mismatches. They cannot prevent bugs in a third-party module itself, such as null pointer dereferences, deadlocks, out-of-bounds memory access or conflicts with hardware acceleration."
+],
+[
+"加载未经充分验证的第三方或自研内核模块可能导致内核异常重启（Kernel Panic）、无线与蜂窝网络中断、数据损坏或设备工作异常。",
+"Loading third-party or self-built kernel modules that are not well tested can cause kernel panics, Wi-Fi and cellular outages, data corruption or other faults."
+],
+[
+"启用外部模块支持以及编译、上传、加载自定义内核模块均属用户自愿执行的高级操作，由此引发的系统故障、数据损失、保修失效或业务中断风险均由操作者自行承担，本项目作者与贡献者不承担任何直接或间接责任。",
+"Enabling external module support and building, uploading or loading custom kernel modules are advanced operations you choose to do. You bear any resulting system failure, data loss, voided warranty or service interruption; the authors and contributors of this project accept no direct or indirect liability."
+],
+[
+"读取内核模块管理状态失败",
+"Failed to read kernel module state"
+],
+[
+"扩展模块管理 (",
+"Extension modules ("
+],
+[
+"已加载模块列表 (",
+"Loaded modules ("
+],
+[
+"模块编译 SDK",
+"Module build SDK"
+],
+[
+"使用说明与免责声明",
+"Usage and disclaimer"
+],
+[
+"注意：请勿通过 apk / opkg 安装 OpenWrt 官方仓库的 Linux 6.x kmod-* 软件包，外部模块须使用本机 5.15-perf SDK 编译。加载第三方内核模块前请阅读相关规范与免责声明。",
+"Note: do not install Linux 6.x kmod-* packages from the official OpenWrt feeds with apk / opkg; external modules must be built with this device's 5.15-perf SDK. Read the rules and disclaimer before loading third-party kernel modules."
+],
+[
+"阅读说明与免责声明",
+"Read usage and disclaimer"
+],
+[
+"5G NR 解锁未确认",
+"5G NR unlock not confirmed"
+],
+[
+"5G NR 解锁未获确认",
+"5G NR unlock not confirmed"
+],
+[
+"5G NR 频段（自动保留未展示频段与独立 NSA 偏好）",
+"5G NR bands (bands not shown and the separate NSA preference are kept)"
+],
+[
+"LTE 解锁未确认",
+"LTE unlock not confirmed"
+],
+[
+"LTE 解锁未获确认",
+"LTE unlock not confirmed"
+],
+[
+"NAS 安全头 (SHT)",
+"NAS security header (SHT)"
+],
+[
+"SHT=2 加密",
+"SHT=2 ciphered"
+],
+[
+"SHT=4 新上下文加密",
+"SHT=4 ciphered, new context"
+],
+[
+"仅 RRC 空口",
+"RRC air interface only"
+],
+[
+"仅抓取 4G LTE 制式信令（LTE RRC + EMM/ESM），屏蔽 5G NR 噪声。",
+"Captures 4G LTE signaling only (LTE RRC + EMM/ESM) and filters out 5G NR."
+],
+[
+"仅抓取 4G/5G RRC 空口信令（B821/B0C0），减少非空口轮询占用。",
+"Captures 4G/5G RRC air-interface signaling only (B821/B0C0), with less polling of other channels."
+],
+[
+"仅抓取 5G NR 制式信令（NR RRC + 5GMM/5GSM），屏蔽 4G LTE 噪声。",
+"Captures 5G NR signaling only (NR RRC + 5GMM/5GSM) and filters out 4G LTE."
+],
+[
+"仅抓取独立 NAS 钩子（B80A/B80B/B800/B0EC/B0ED/B0E2/B0E3）以防被 RRC 覆写；注意：仅随 rrcSetupComplete/ULInformationTransfer 携带且未单独触发 NAS 钩子的 NAS 需用全量模式抓取",
+"Captures only the separate NAS hooks (B80A/B80B/B800/B0EC/B0ED/B0E2/B0E3) so RRC cannot overwrite them. Note: NAS carried only inside rrcSetupComplete/ULInformationTransfer without its own NAS hook needs the full mode."
+],
+[
+"仅抓取独立 NAS 钩子（B80A/B80B/B800/B0EC/B0ED/B0E2/B0E3）以防被 RRC 覆写；注意：仅随 rrcSetupComplete/ULInformationTransfer 携带的 NAS 需用全量模式抓取",
+"Captures only the separate NAS hooks (B80A/B80B/B800/B0EC/B0ED/B0E2/B0E3) so RRC cannot overwrite them. Note: NAS carried only inside rrcSetupComplete/ULInformationTransfer needs the full mode."
+],
+[
+"仅捕获 4G LTE（LTE RRC + EMM/ESM），排除 5G 干扰",
+"Captures 4G LTE only (LTE RRC + EMM/ESM), without 5G"
+],
+[
+"仅捕获 4G/5G RRC 空口信令（B821/B0C0），减少非空口轮询开销",
+"Captures 4G/5G RRC air-interface signaling only (B821/B0C0), with less polling"
+],
+[
+"仅捕获 5G NR（NR RRC + 5GMM/5GSM），排除 4G 干扰",
+"Captures 5G NR only (NR RRC + 5GMM/5GSM), without 4G"
+],
+[
+"仅明文 NAS",
+"Plain NAS only"
+],
+[
+"仅明文 NAS（防覆写）",
+"Plain NAS only (no overwrite)"
+],
+[
+"仅核心网 NAS（无 PCI）",
+"Core network NAS only (no PCI)"
+],
+[
+"全部 PCI",
+"All PCIs"
+],
+[
+"全量 RRC + NAS",
+"Full RRC + NAS"
+],
+[
+"后端返回格式异常",
+"Unexpected response format from the backend"
+],
+[
+"导出 PCAPNG",
+"Export PCAPNG"
+],
+[
+"已受理恢复默认全频段与解锁指令，正在刷新驻留状态...",
+"Restore of all default bands and unlock accepted, refreshing the camping state..."
+],
+[
+"已受理解除小区锁定指令，正在等待基带刷新驻留状态...",
+"Cell unlock accepted, waiting for the modem to refresh the camping state..."
+],
+[
+"已受理解除物理小区锁定指令，正在等待基带刷新驻留状态...",
+"Physical cell unlock accepted, waiting for the modem to refresh the camping state..."
+],
+[
+"已导出 Wireshark PCAP 文件",
+"Wireshark PCAP file exported"
+],
+[
+"已导出 Wireshark PCAP",
+"Wireshark PCAP exported"
+],
+[
+"已导出 Wireshark PCAPNG 文件（含包注释）",
+"Wireshark PCAPNG file exported (with packet comments)"
+],
+[
+"已导出 Wireshark PCAPNG（含注释）",
+"Wireshark PCAPNG exported (with comments)"
+],
+[
+"已导出带解码结果的 JSONL 文件",
+"JSONL file with decoded results exported"
+],
+[
+"已导出解码 JSONL",
+"Decoded JSONL exported"
+],
+[
+"已解密",
+"Decrypted"
+],
+[
+"当前尚未读取到基带现有频段掩码，已停止套用以免覆盖原有频段偏好。请等待状态刷新后再试。",
+"The modem's current band masks have not been read yet, so nothing was applied to avoid overwriting your band preferences. Try again after the status refreshes."
+],
+[
+"恢复默认全频段或解除小区锁定失败",
+"Restoring all default bands or unlocking the cell failed"
+],
+[
+"恢复默认配置失败：",
+"Restoring defaults failed: "
+],
+[
+"操作未获基带确认",
+"Not confirmed by the modem"
+],
+[
+"最高频全量采集 4G/5G RRC 与 NAS。",
+"Captures all 4G/5G RRC and NAS at the highest rate."
+],
+[
+"最高频全量采集 4G/5G RRC 与 NAS；高速信令突发时 RRC 可能覆盖共享槽位中的同毫秒明文 NAS。",
+"Captures all 4G/5G RRC and NAS at the highest rate; during fast signaling bursts RRC can overwrite plain NAS from the same millisecond in the shared slot."
+],
+[
+"最高频抓取全部 4G/5G RRC 与 NAS",
+"Captures all 4G/5G RRC and NAS at the highest rate"
+],
+[
+"最高频抓取全部 4G/5G RRC 与 NAS（高速突发下 RRC 可能覆盖共享槽位中的明文 NAS）",
+"Captures all 4G/5G RRC and NAS at the highest rate (in fast bursts RRC can overwrite plain NAS in the shared slot)"
+],
+[
+"未收到后端确认响应",
+"No confirmation from the backend"
+],
+[
+"未收到解除锁定确认",
+"Unlock not confirmed"
+],
+[
+"模式 ",
+"Mode "
+],
+[
+"正在发送恢复默认全频段与解除小区锁定指令...",
+"Restoring all default bands and unlocking the cell..."
+],
+[
+"正在发送解除物理小区锁定指令...",
+"Unlocking the physical cell..."
+],
+[
+"每一类工作制式请至少保留一个可用频段（若只需纯 5G SA 或纯 4G，请在上方切换首选网络制式）",
+"Keep at least one band for each RAT in use (for 5G SA only or 4G only, change the preferred network mode above)"
+],
+[
+"消息序号",
+"Message #"
+],
+[
+"解除物理小区锁定未获确认",
+"Physical cell unlock not confirmed"
+],
+[
+"说明：信令抓取期间以最高频无休眠轮询 SDX75 ZTE QMI zlog 通道及专槽，捕获 4G/5G RRC 与 NAS 信令；原始字节落盘至 /tmp/u60-signaling.jsonl 后由常驻 pycrate 引擎解码并缓存。可通过上方「采集模式」切换全量 / 仅明文 NAS / 仅 RRC / 单制式以降低共享槽位覆写或精简输出。",
+"Note: while capturing, the SDX75 ZTE QMI zlog channel and dedicated slots are polled at the highest rate without sleeping to capture 4G/5G RRC and NAS signaling. Raw bytes are written to /tmp/u60-signaling.jsonl, then decoded and cached by the resident pycrate engine. Use Capture mode above to switch between full / plain NAS only / RRC only / single RAT to reduce shared-slot overwrites or trim the output."
+],
+[
+"请检查会话权限",
+"Check your session permissions"
+],
+[
+"部分频段列表基线缺漏，无法安全合并未展示频段，请刷新页面后再试。",
+"Some band list baselines are missing, so bands not shown cannot be merged safely. Refresh the page and try again."
+],
+[
+"采集模式",
+"Capture mode"
+],
+[
+"频段勾选未发生变更，已保持基带现有 LTE / SA / NSA 频段偏好",
+"Band selection unchanged; the modem's current LTE / SA / NSA band preferences are kept"
+],
+[
+"频段掩码写入失败",
+"Writing band masks failed"
+],
+[
+"频段配置未发生变更，无需写入",
+"Band settings unchanged, nothing to write"
+],
+[
+"默认频段恢复未确认",
+"Default band restore not confirmed"
+],
+[
+"（含 ",
+" (incl. "
 ]
 ]
