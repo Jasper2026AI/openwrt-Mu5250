@@ -11,6 +11,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ### Next build
 - Latency page: Telegram is measured against its Singapore data centre (DC5, `http://91.108.56.130/api`) instead of the telegram.org website in Europe, which showed far higher latency than the app sees. A saved telegram.org target from earlier builds switches to the new default.
 - Speed Test page is now in English: the menu entry, all labels, buttons, settings and status messages. The backend log and node names stay as reported. The Kernel modules menu entry is in English too.
+- Latency page: X is measured against its static CDN (`https://abs.twimg.com/favicon.ico`, about 140 ms through the proxy) instead of x.com (about 220 ms). A saved x.com target from earlier builds switches to the new default.
 
 ### build-51 (2026-12-13)
 - Upstream sync to 6053dcd (Jack-bin183/openwrt-Mu5250):
@@ -226,6 +227,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ### 下一个版本
 - 延迟页：Telegram 改为测新加坡数据中心（DC5，`http://91.108.56.130/api`），不再测欧洲的 telegram.org 官网，后者测出的延迟远高于 App 实际体验。之前保存过 telegram.org 的会自动换成新默认值。
 - 网络测速页面支持英文：菜单名、所有标签、按钮、设置和状态提示。后端日志和节点名称按原样显示。“内核模块管理”菜单项也改为英文。
+- 延迟页：X 改为测其静态 CDN（`https://abs.twimg.com/favicon.ico`，走代理约 140 ms），不再测 x.com（约 220 ms）。之前保存过 x.com 的会自动换成新默认值。
 
 ### build-51（2026-12-13）
 - 同步上游 6053dcd（Jack-bin183/openwrt-Mu5250）：

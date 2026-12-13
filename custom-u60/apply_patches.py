@@ -2939,7 +2939,7 @@ LAT_DEFAULTS = [
     ("Google", "https://www.google.com/generate_204"),
     ("Telegram", "http://91.108.56.130/api"),   # DC5 Singapore (MTProto HTTP transport, answers 404)
     ("GitHub", "https://github.com/favicon.ico"),
-    ("X", "https://x.com/favicon.ico"),
+    ("X", "https://abs.twimg.com/favicon.ico"),   # X static CDN edge; x.com goes to the origin
     ("Polymarket", "https://polymarket.com/favicon.ico"),
 ]
 
@@ -3333,7 +3333,7 @@ def patch_lcd_polish():
                   "\tfor (let i = 0; i < 6; i++) {\n"
                   "\t\tlet nm = trim('' + (j[`n${i}`] ?? ''));\n"
                   "\t\tlet url = trim('' + (j[`u${i}`] ?? ''));\n"
-                  "\t\tif (url == 'https://telegram.org/favicon.ico') url = '';   // retired default: website in Europe, not the app's DC\n"
+                  "\t\tif (url == 'https://telegram.org/favicon.ico' || url == 'https://x.com/favicon.ico') url = '';   // retired defaults\n"
                   "\t\tpush(out, { name: nm || LAT_DEFAULTS[i].name, url: url || LAT_DEFAULTS[i].url, custom_name: nm != '', custom_url: url != '' });\n"
                   "\t}\n"
                   "\treturn out;\n"
