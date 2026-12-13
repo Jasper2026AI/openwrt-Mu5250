@@ -9,6 +9,10 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- Latency page: Telegram is measured against its Singapore data centre (DC5, `http://91.108.56.130/api`) instead of the telegram.org website in Europe, which showed far higher latency than the app sees. A saved telegram.org target from earlier builds switches to the new default.
+- Speed Test page is now in English: the menu entry, all labels, buttons, settings and status messages. The backend log and node names stay as reported. The Kernel modules menu entry is in English too.
+
+### build-51 (2026-12-13)
 - Upstream sync to 6053dcd (Jack-bin183/openwrt-Mu5250):
   - Signaling capture: high-rate 4G/5G RRC and NAS capture with capture modes (all / plain NAS / RRC / NR / LTE), SHT labels, optional local NAS decryption with your own keys, JSONL and Wireshark PCAP / PCAPNG export (community PR 36). Polling backs off when the link is quiet.
   - New LuCI page Services → Kernel modules: load external 5.15 .ko modules (BBR + fq, r8152 USB Ethernet, USB serial and others), install your own .ko and export an on-device SDK. Enabling it re-signs the boot partition of the active slot after a stock backup; it stays off until you turn it on.
@@ -17,7 +21,6 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - Wi-Fi repeater waits for the STA link before asking for an address; boot fixes for permissions and B-slot support; iOS home-screen web app safe area; voicemail marked read when played.
 - English for the new kernel modules, signaling and band locking texts (269 phrases).
 - Build fix: the updated procd patch from upstream called `ignore()` in `state.c` without including `libc-compat.h`, which fails with `-Werror` (build 50 failed there).
-- Latency page: Telegram is measured against its Singapore data centre (DC5, `http://91.108.56.130/api`) instead of the telegram.org website in Europe, which showed far higher latency than the app sees. A saved telegram.org target from earlier builds switches to the new default.
 
 ### build-48 (2026-12-13)
 - OpenClash on the LCD and in /u60/: Smart proxy groups (for example `TW01_SMART`) are listed with the other groups.
@@ -221,6 +224,10 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 延迟页：Telegram 改为测新加坡数据中心（DC5，`http://91.108.56.130/api`），不再测欧洲的 telegram.org 官网，后者测出的延迟远高于 App 实际体验。之前保存过 telegram.org 的会自动换成新默认值。
+- 网络测速页面支持英文：菜单名、所有标签、按钮、设置和状态提示。后端日志和节点名称按原样显示。“内核模块管理”菜单项也改为英文。
+
+### build-51（2026-12-13）
 - 同步上游 6053dcd（Jack-bin183/openwrt-Mu5250）：
   - 信令抓取：4G/5G RRC 与 NAS 高频采集，可选采集模式（全部 / 仅明文 NAS / RRC / NR / LTE），标注 SHT，可用自己的密钥本地解密 NAS，支持导出 JSONL 和 Wireshark PCAP / PCAPNG（社区 PR 36）。信令空闲时自动降低轮询频率。
   - LuCI 新增“服务 → 内核模块管理”：加载外部 5.15 内核模块（BBR + fq、r8152 USB 网卡、USB 串口等），可安装自己编译的 .ko，并导出本机 SDK。启用时会先备份原厂 boot，再重新签名当前槽位的 boot 分区；不手动开启就不会改动。
@@ -229,7 +236,6 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - Wi-Fi 中继等 STA 连接就绪后再获取地址；启动权限修复并支持 B 槽；iOS 主屏网页 App 底部安全区；语音信箱播放后标记已读。
 - 内核模块、信令和锁频新增文字的英文（269 条）。
 - 编译修复：上游更新的 procd 补丁在 `state.c` 里用了 `ignore()` 却没有引入 `libc-compat.h`，开启 `-Werror` 时编译失败（build 50 因此失败）。
-- 延迟页：Telegram 改为测新加坡数据中心（DC5，`http://91.108.56.130/api`），不再测欧洲的 telegram.org 官网，后者测出的延迟远高于 App 实际体验。之前保存过 telegram.org 的会自动换成新默认值。
 
 ### build-48（2026-12-13）
 - 小屏和 /u60/ 的 OpenClash：Smart 类型策略组（例如 `TW01_SMART`）也会列出来。

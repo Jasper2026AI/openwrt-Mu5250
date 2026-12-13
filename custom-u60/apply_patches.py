@@ -218,6 +218,7 @@ def install_u60_i18n():
             ("机身屏幕与移动端", "Screen & Mobile UI"),
             ("Wi-Fi 7 无线网络", "Wi-Fi 7 Wireless"),
             ("无线中继 (WISP)", "Wireless Repeater (WISP)"),
+            ("内核模块管理", "Kernel Modules"),
         ]
         for cn, en in menu_map:
             s = s.replace(f'"{cn}"', f'"{en}"')
@@ -279,6 +280,8 @@ def install_u60_i18n():
     # 3d. Compile native LuCI .lmo catalogs (zh-cn & zh-tw) for menu + Overview + 15_u60 + flash.js
     zh_cn_map = {
         "Online Update": "在线更新",
+        "Kernel Modules": "内核模块管理",
+        "Speed Test": "网络测速",
         "Lost Device & SIM Lock": "防丢与 SIM 卡锁",
         "Cellular & Modem": "蜂窝与基带",
         "Cellular Overview": "蜂窝状态总览",
@@ -318,6 +321,8 @@ def install_u60_i18n():
     }
     zh_tw_map = {
         "Online Update": "線上更新",
+        "Kernel Modules": "核心模組管理",
+        "Speed Test": "網路測速",
         "Lost Device & SIM Lock": "防丟與 SIM 卡鎖",
         "Cellular & Modem": "行動網路與基頻",
         "Cellular Overview": "行動網路總覽",
@@ -2532,6 +2537,85 @@ def patch_installer():
 def _sub1(s, old, new, what):
     assert old in s, f"Could not locate {what}"
     return s.replace(old, new, 1)
+
+
+
+# ---------------------------------------------------------------------------
+# 9z. Speed test page (upstream luci-app-speedtest Lua template): English menu title and
+#     runtime translation through u60-tr.js. The page is a plain .htm, so the translator is
+#     loaded with L.require and run over the panel's text, placeholders and labels, then
+#     kept on with a MutationObserver. Backend log and node names are data and stay as is.
+# ---------------------------------------------------------------------------
+SPEEDTEST_TR_JS = r"""<script>
+(function () {
+	if (!window.L || !L.require) return;
+	L.require('u60-tr').then(function () {
+		var api = window._u60_tr_api;
+		if (!api || api.getMode() === 'cn') return;
+		var en = api.getMode() === 'en', HZ = /[\u4e00-\u9fff]/;
+		var root = document.getElementById('BETTER_SPEEDTEST_panel') || document.getElementById('maincontent') || document.body;
+		function raw(n) {
+			var el = n.nodeType === 1 ? n : n.parentElement;
+			return !el || !!el.closest('script,style,textarea,pre,code,[translate="no"]');
+		}
+		function whole(n) {   /* node slot: shows the source name before a test, a node name after */
+			var el = n.nodeType === 1 ? n : n.parentElement;
+			return !!el && el.id === 'BETTER_SPEEDTEST_ns';
+		}
+		function t(v) {
+			var o = api.tr(v);
+			return (en && HZ.test(o)) ? v : o;   /* half-translated data (node names) stays as it is */
+		}
+		function attrs(el) {
+			['placeholder', 'title', 'aria-label'].forEach(function (a) {
+				var v = el.getAttribute(a);
+				if (v && HZ.test(v)) { var o = t(v); if (o !== v) el.setAttribute(a, o); }
+			});
+		}
+		function walk(n) {
+			if (n.nodeType === 3) {
+				if (HZ.test(n.data) && (!raw(n) || whole(n))) { var o = t(n.data); if (o !== n.data) n.data = o; }
+				return;
+			}
+			if (n.nodeType !== 1 || (raw(n) && !whole(n))) return;
+			attrs(n);
+			for (var c = n.firstChild; c; c = c.nextSibling) walk(c);
+		}
+		walk(root);
+		document.title = t(document.title);
+		new MutationObserver(function (ms) {
+			ms.forEach(function (m) {
+				if (m.type === 'childList') m.addedNodes.forEach(walk);
+				else if (m.type === 'characterData') walk(m.target);
+				else if (m.type === 'attributes') attrs(m.target);
+			});
+		}).observe(root, { childList: true, subtree: true, characterData: true,
+		                   attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
+	}).catch(function () {});
+})();
+</script>
+"""
+
+
+def patch_speedtest_i18n():
+    ctl = OVERLAY / "usr" / "lib" / "lua" / "luci" / "controller" / "speedtest.lua"
+    if ctl.is_file():
+        s = ctl.read_text(encoding="utf-8")
+        if '_("网络测速")' in s:
+            ctl.write_text(_sub1(s, '_("网络测速")', '_("Speed Test")', "speedtest menu title"), encoding="utf-8")
+    htm = OVERLAY / "usr" / "lib" / "lua" / "luci" / "view" / "speedtest" / "index.htm"
+    if not htm.is_file():
+        print("[SKIP] speedtest page not present")
+        return
+    s = htm.read_text(encoding="utf-8")
+    if "_u60_tr_api" not in s:
+        s = _sub1(s, '<div class="st-logbody" id="BETTER_SPEEDTEST_logbody">',
+                  '<div class="st-logbody" id="BETTER_SPEEDTEST_logbody" translate="no">', "speedtest log raw")
+        s = _sub1(s, '<span class="st-ns" id="BETTER_SPEEDTEST_ns">',
+                  '<span class="st-ns" id="BETTER_SPEEDTEST_ns" translate="no">', "speedtest node raw")
+        s = _sub1(s, "</script>\n<%+footer%>", "</script>\n" + SPEEDTEST_TR_JS + "<%+footer%>", "speedtest tr hook")
+        htm.write_text(s, encoding="utf-8")
+    print("[OK] speed test page: English menu title + runtime translation")
 
 
 def patch_sms_raw_and_i18n():
@@ -6530,6 +6614,7 @@ if __name__ == "__main__":
     patch_tproxy_table354()
     patch_native_screen()
     patch_sms_raw_and_i18n()
+    patch_speedtest_i18n()
     patch_lcd_polish()
     patch_obsidian_themes()
     patch_cover_styles()

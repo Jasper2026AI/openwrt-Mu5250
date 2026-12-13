@@ -5566,5 +5566,349 @@
 [
 "（含 ",
 " (incl. "
+],
+[
+"测速源和节点选择",
+"Source and node"
+],
+[
+"全球网测",
+"Global test"
+],
+[
+"中科大（官网）",
+"USTC (website)"
+],
+[
+"停止测速",
+"Stop test"
+],
+[
+"正在停止…",
+"Stopping…"
+],
+[
+"打开中科大测速",
+"Open USTC speed test"
+],
+[
+"开始测速",
+"Start test"
+],
+[
+"下载",
+"Download"
+],
+[
+"不可用",
+"Unavailable"
+],
+[
+"测速完成",
+"Test complete"
+],
+[
+"已完成 · 上传不可用",
+"Done · upload unavailable"
+],
+[
+"已完成",
+"Done"
+],
+[
+"正在定位网络…",
+"Locating network…"
+],
+[
+"测速状态暂不可用",
+"Test status unavailable"
+],
+[
+"测速无结果，详见日志",
+"No result, see the log"
+],
+[
+"后端连接失败",
+"Backend connection failed"
+],
+[
+"中国科学技术大学测速网站",
+"USTC speed test website"
+],
+[
+"自动 · 由测速引擎选择",
+"Auto · chosen by the test engine"
+],
+[
+"打开官网，在当前浏览器的网络路径上测速",
+"Opens the website and tests over this browser’s network path"
+],
+[
+"全球网测 / CDN / Ookla",
+"Global test / CDN / Ookla"
+],
+[
+"测速启动失败",
+"Test failed to start"
+],
+[
+"正在停止测速…",
+"Stopping the test…"
+],
+[
+"停止请求失败",
+"Stop request failed"
+],
+[
+"已停止",
+"Stopped"
+],
+[
+"定位中…",
+"Locating…"
+],
+[
+"未取得定位结果",
+"No location result"
+],
+[
+"已定位",
+"Located"
+],
+[
+"定位完成",
+"Location done"
+],
+[
+"定位失败",
+"Location failed"
+],
+[
+"全球网测 · 就近",
+"Global test · nearby"
+],
+[
+"全球网测 · 全量",
+"Global test · full list"
+],
+[
+"中科大",
+"USTC"
+],
+[
+"节点列表不可用",
+"Node list unavailable"
+],
+[
+"由测速引擎自动选择",
+"Chosen automatically by the test engine"
+],
+[
+"使用中科大官网",
+"Use the USTC website"
+],
+[
+"打开官方网页测速",
+"Open the official web test"
+],
+[
+"加载节点",
+"Load nodes"
+],
+[
+"加载中…",
+"Loading…"
+],
+[
+"海外",
+"Overseas"
+],
+[
+"当前节点列表为空",
+"The node list is empty"
+],
+[
+"节点省份",
+"Node province"
+],
+[
+"全部省份",
+"All provinces"
+],
+[
+"筛选城市或运营商",
+"Filter by city or carrier"
+],
+[
+"筛选节点",
+"Filter nodes"
+],
+[
+"节点列表加载失败",
+"Failed to load the node list"
+],
+[
+"上下行",
+"Download + upload"
+],
+[
+"仅下载",
+"Download only"
+],
+[
+"仅上传",
+"Upload only"
+],
+[
+"指定节点",
+"Fixed node"
+],
+[
+"主色",
+"Accent colour"
+],
+[
+"测速盘",
+"Gauge"
+],
+[
+"纯数字",
+"Numbers only"
+],
+[
+"数字动画",
+"Number animation"
+],
+[
+"滚动",
+"Rolling"
+],
+[
+"平滑",
+"Smooth"
+],
+[
+"多源并发",
+"Parallel sources"
+],
+[
+"未取得版本",
+"Version not found"
+],
+[
+"版本暂不可用",
+"Version unavailable"
+],
+[
+"就绪",
+"Ready"
+],
+[
+"测速服务暂不可用",
+"Speed test service unavailable"
+],
+[
+"网络测速",
+"Speed Test"
+],
+[
+"峰值",
+"Peak"
+],
+[
+"准备中…",
+"Preparing…"
+],
+[
+"上传",
+"Upload"
+],
+[
+"延迟",
+"Latency"
+],
+[
+"抖动",
+"Jitter"
+],
+[
+"尚未测速",
+"Not tested yet"
+],
+[
+"吞吐曲线",
+"Throughput"
+],
+[
+"定位",
+"Locate"
+],
+[
+"日志",
+"Log"
+],
+[
+"测速",
+"Speed test"
+],
+[
+"布局与显示",
+"Layout and display"
+],
+[
+"测速参数",
+"Test settings"
+],
+[
+"测速核心",
+"Test engine"
+],
+[
+"读取版本中…",
+"Reading version…"
+],
+[
+"软件包管理",
+"Package manager"
+],
+[
+"自动 · 全球网测择优",
+"Auto · fastest Global test node"
+],
+[
+"自动 · CDN择优",
+"Auto · fastest CDN"
+],
+[
+"自动 · Ookla择优",
+"Auto · fastest Ookla node"
+],
+[
+"自动 · 自动择优",
+"Auto · fastest"
+],
+[
+"自动 · 中科大（官网）择优",
+"Auto · USTC (website)"
+],
+[
+"已选节点：",
+"Selected node: "
+],
+[
+"测速源：",
+"Source: "
+],
+[
+"可留空，自动择优",
+"Optional; the fastest is picked automatically"
+],
+[
+"测速参数无效",
+"Invalid test settings"
+],
+[
+"内核模块管理",
+"Kernel Modules"
 ]
 ]
