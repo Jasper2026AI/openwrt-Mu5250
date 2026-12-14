@@ -5910,5 +5910,9 @@
 [
 "内核模块管理",
 "Kernel Modules"
+],
+[
+"已保存拨号 APN；未确认可安全写入的默认数据配置，未修改基带 CID。",
+"Dial APN saved. The modem's default data profile could not be confirmed as safe to write, so its CID was left unchanged."
 ]
 ]

@@ -9,6 +9,14 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- Upstream sync to 56fd3a4 (Jack-bin183/openwrt-Mu5250):
+  - APN: a manual APN no longer locks you out after a SIM swap, eSIM switch or MBN refresh. The modem's default data profile is only written after it is read back and verified; IMS / SOS / emergency profiles are never touched (community PR 42).
+  - Dual-stack WDS: IPv4 and IPv6 sessions start and stop in order, and a restart waits for the old sessions to close before redialling (community PR 43).
+  - Ethernet PDP type: dial parameters are fixed and AT data activation is guarded (community PR 44).
+  - Upstream's own fix for the procd `libc-compat.h` build error replaces ours, and a changed procd patch now forces a procd rebuild.
+- English for the new APN message.
+
+### build-52 (2026-12-14)
 - Latency page: Telegram is measured against its Singapore data centre (DC5, `http://91.108.56.130/api`) instead of the telegram.org website in Europe, which showed far higher latency than the app sees. A saved telegram.org target from earlier builds switches to the new default.
 - Speed Test page is now in English: the menu entry, all labels, buttons, settings and status messages. The backend log and node names stay as reported. The Kernel modules menu entry is in English too.
 - Latency page: X is measured against its static CDN (`https://abs.twimg.com/favicon.ico`, about 140 ms through the proxy) instead of x.com (about 220 ms). A saved x.com target from earlier builds switches to the new default.
@@ -225,6 +233,14 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 同步上游 56fd3a4（Jack-bin183/openwrt-Mu5250）：
+  - APN：换 SIM 卡、切换 eSIM 或 MBN 刷新后，手动 APN 不会再导致无法联网。基带默认数据配置只在回读校验通过后才写入，IMS / SOS / 紧急呼叫配置不会被改动（社区 PR 42）。
+  - 双栈 WDS：IPv4 和 IPv6 会话按顺序启动和关闭，重启时等旧会话关闭后再重拨（社区 PR 43）。
+  - Ethernet 类型 PDP：修正拨号参数，并为 AT 数据激活加了防护（社区 PR 44）。
+  - procd `libc-compat.h` 编译问题改用上游自己的修复，procd 补丁变化时会强制重新编译 procd。
+- 新增 APN 提示的英文。
+
+### build-52（2026-12-14）
 - 延迟页：Telegram 改为测新加坡数据中心（DC5，`http://91.108.56.130/api`），不再测欧洲的 telegram.org 官网，后者测出的延迟远高于 App 实际体验。之前保存过 telegram.org 的会自动换成新默认值。
 - 网络测速页面支持英文：菜单名、所有标签、按钮、设置和状态提示。后端日志和节点名称按原样显示。“内核模块管理”菜单项也改为英文。
 - 延迟页：X 改为测其静态 CDN（`https://abs.twimg.com/favicon.ico`，走代理约 140 ms），不再测 x.com（约 220 ms）。之前保存过 x.com 的会自动换成新默认值。
