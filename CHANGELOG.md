@@ -9,6 +9,17 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- Upstream sync to c79f8eb (Jack-bin183/openwrt-Mu5250), mostly signaling capture:
+  - 4G LTE signaling is read from the DCI plaintext queue: no 1016-byte truncation and no QMI polling. A new "4G LTE only" capture mode uses only that queue.
+  - Sturdier DIAG capture: safer start and stop, zlog recovery after bursts, large RRC messages assembled correctly, duplicate records removed.
+  - Polling policy for signaling capture: Power saving / Balanced / Performance (1500 / 750 / 250 µs idle wait), or your own value from 0 to 5000 µs. Polling speeds up for six seconds after each re-registration.
+  - New stats in the Signaling and Neighbors pages: DIAG observed vs. matched, header-only records, slot and poll interval P99, ring queue drops, per-log counters.
+  - Neighbors and signaling capture no longer fight over the DIAG channel: while capture runs, neighbor measurement and full scan wait and the page says why (community PR 46).
+  - Modem daemon timers use the monotonic clock, so a clock jump (NTP sync, time zone) no longer stalls or floods traffic saving, USB rebind, charge policy and battery reads.
+  - /u60/ app cache key bumped so phones load the new app.js.
+- English for the 53 new signaling and neighbor strings in LuCI and /u60/.
+
+### build-53 (2026-12-14)
 - Upstream sync to 56fd3a4 (Jack-bin183/openwrt-Mu5250):
   - APN: a manual APN no longer locks you out after a SIM swap, eSIM switch or MBN refresh. The modem's default data profile is only written after it is read back and verified; IMS / SOS / emergency profiles are never touched (community PR 42).
   - Dual-stack WDS: IPv4 and IPv6 sessions start and stop in order, and a restart waits for the old sessions to close before redialling (community PR 43).
@@ -233,6 +244,17 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 同步上游 c79f8eb（Jack-bin183/openwrt-Mu5250），以信令采集为主：
+  - 4G LTE 信令改从 DCI 明文队列读取，不再有 1016 字节截断，也不占用 QMI 轮询。新增“仅 4G LTE”采集模式，只用这个队列。
+  - DIAG 采集更稳：启停更安全、突发后能恢复 zlog、大 RRC 消息能正确拼装、重复记录会去掉。
+  - 信令采集新增轮询策略：省电 / 均衡 / 高性能（空闲等待 1500 / 750 / 250 µs），也可自填 0–5000 µs。每次重新注册网络后自动加速轮询 6 秒。
+  - 信令页和邻区页新增统计：DIAG 观测与匹配数、仅日志头记录、槽间隔和轮询 P99、环队列丢弃、分日志计数。
+  - 邻区测量和信令采集不再抢 DIAG 通道：采集期间邻区测量和全频扫描会等待，页面会说明原因（社区 PR 46）。
+  - 基带守护进程的计时改用单调时钟，系统时间跳变（NTP 同步、改时区）不会再让流量保存、USB 重连、充电策略和电池读数卡住或狂刷。
+  - /u60/ 页面更新缓存版本号，手机会加载新的 app.js。
+- LuCI 和 /u60/ 新增的 53 条信令、邻区文字补齐英文。
+
+### build-53（2026-12-14）
 - 同步上游 56fd3a4（Jack-bin183/openwrt-Mu5250）：
   - APN：换 SIM 卡、切换 eSIM 或 MBN 刷新后，手动 APN 不会再导致无法联网。基带默认数据配置只在回读校验通过后才写入，IMS / SOS / 紧急呼叫配置不会被改动（社区 PR 42）。
   - 双栈 WDS：IPv4 和 IPv6 会话按顺序启动和关闭，重启时等旧会话关闭后再重拨（社区 PR 43）。

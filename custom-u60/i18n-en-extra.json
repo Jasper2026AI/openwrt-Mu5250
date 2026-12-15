@@ -5914,5 +5914,217 @@
 [
 "已保存拨号 APN；未确认可安全写入的默认数据配置，未修改基带 CID。",
 "Dial APN saved. The modem's default data profile could not be confirmed as safe to write, so its CID was left unchanged."
+],
+[
+"  ·  DIAG 观测 ",
+"  ·  DIAG observed "
+],
+[
+"  ·  全局槽间隔 P99 ",
+"  ·  Global slot interval P99 "
+],
+[
+"  ·  环队列丢弃 ",
+"  ·  Ring queue drops "
+],
+[
+"  ·  轮询 P99 ",
+"  ·  Poll P99 "
+],
+[
+"  ·  输出 ",
+"  ·  Output "
+],
+[
+" / 仅日志头 ",
+" / header only "
+],
+[
+" / 缺 0x",
+" / missing 0x"
+],
+[
+" · 信令采集期间不可全频扫描",
+" · Full scan is unavailable during signaling capture"
+],
+[
+" 条记录  ·  原始数据 ",
+" records  ·  Raw data "
+],
+[
+"专槽查询",
+"Dedicated slot query"
+],
+[
+"仅抓取 4G LTE 制式信令（纯 DCI 明文队列，无 1016 B 上限且零 QMI 轮询开销）。",
+"Capture 4G LTE signaling only (DCI plaintext queue only, no 1016 B limit and no QMI polling)."
+],
+[
+"仅抓取 4G/5G RRC 空口信令（5G ZLOG B821 + 4G DCI B0C0），减少非空口轮询占用。",
+"Capture 4G/5G RRC air-interface signaling only (5G ZLOG B821 + 4G DCI B0C0), with less non-air-interface polling."
+],
+[
+"仅抓取独立 NAS 钩子（5G B80A/B80B/B800 独占 ZLOG 防 RRC 覆写 + 4G DCI NAS）；仅随 NR rrcSetupComplete/ULInformationTransfer 携带的 NAS 需用全量模式",
+"Capture standalone NAS hooks only (5G B80A/B80B/B800 own the ZLOG so RRC cannot overwrite them, plus 4G DCI NAS). NAS carried only inside NR rrcSetupComplete/ULInformationTransfer needs the full mode"
+],
+[
+"仅抓取独立 NAS 钩子（5G B80A/B80B/B800 独占 ZLOG 防被 NR RRC 覆写 + 4G DCI NAS）；注：仅随 NR rrcSetupComplete/ULInformationTransfer 携带且未单触 NAS 钩子的消息需用全量模式。",
+"Capture standalone NAS hooks only (5G B80A/B80B/B800 own the ZLOG so NR RRC cannot overwrite them, plus 4G DCI NAS). Note: messages carried only inside NR rrcSetupComplete/ULInformationTransfer that never hit a NAS hook need the full mode."
+],
+[
+"仅捕获 4G LTE（纯 DCI 明文队列，无 1016 B 截断且零 QMI 轮询开销）",
+"4G LTE only (DCI plaintext queue only, no 1016 B truncation and no QMI polling)"
+],
+[
+"仅捕获 4G/5G RRC 空口信令（5G ZLOG B821 + 4G DCI B0C0），减少非空口轮询开销",
+"4G/5G RRC air-interface signaling only (5G ZLOG B821 + 4G DCI B0C0), with less non-air-interface polling"
+],
+[
+"仅日志头 · 未匹配",
+"Header only · unmatched"
+],
+[
+"信令采集期间不可全频扫描",
+"Full scan is unavailable during signaling capture"
+],
+[
+"信令采集正在使用 DIAG 通道，结束后将自动恢复邻区测量",
+"Signaling capture is using the DIAG channel. Neighbor measurement resumes when it ends"
+],
+[
+"信令采集正在使用 DIAG 通道，邻区测量暂不可用",
+"Signaling capture is using the DIAG channel, so neighbor measurement is unavailable for now"
+],
+[
+"信令采集结束后将自动恢复邻区测量。",
+"Neighbor measurement resumes automatically when signaling capture ends."
+],
+[
+"全局查询",
+"Global query"
+],
+[
+"全局槽间隔",
+"Global slot interval"
+],
+[
+"全量抓取 4G/5G RRC 与 NAS",
+"Full capture of 4G/5G RRC and NAS"
+],
+[
+"全量抓取 4G/5G RRC 与 NAS（4G 自动走 DCI 明文队列；5G 突发下 NR RRC 仍可能覆写共享槽内同毫秒明文 NAS）",
+"Full capture of 4G/5G RRC and NAS (4G uses the DCI plaintext queue automatically; in 5G bursts NR RRC may still overwrite plaintext NAS from the same millisecond in the shared slot)"
+],
+[
+"全量采集 4G/5G RRC 与 NAS。",
+"Full capture of 4G/5G RRC and NAS."
+],
+[
+"全量采集 4G/5G RRC 与 NAS（4G 自动走 DCI 明文队列，5G 走 QMI ZLOG + DIAG 漏包哨兵；5G 高速突发时 NR RRC 仍可能覆写共享槽内同毫秒明文 NAS）。",
+"Full capture of 4G/5G RRC and NAS (4G uses the DCI plaintext queue automatically, 5G uses QMI ZLOG with a DIAG loss sentinel; in fast 5G bursts NR RRC may still overwrite plaintext NAS from the same millisecond in the shared slot)."
+],
+[
+"全频扫描启动失败",
+"Full scan failed to start"
+],
+[
+"分段掩码 / 缺片",
+"Segment mask / missing"
+],
+[
+"分段缺片",
+"Missing segments"
+],
+[
+"匹配时差 DIAG − ZLOG（ms）P50 / P99：",
+"Match offset DIAG − ZLOG (ms) P50 / P99: "
+],
+[
+"单次 DIAG 回调观测峰值：",
+"Peak per DIAG callback: "
+],
+[
+"均衡",
+"Balanced"
+],
+[
+"已截断",
+"Truncated"
+],
+[
+"整轮查询",
+"Full round query"
+],
+[
+"日志 ID：ZLOG / DCI / AUX 明文 · 匹配 / 未匹配",
+"Log ID: ZLOG / DCI / AUX plaintext · matched / unmatched"
+],
+[
+"未匹配不等于空口丢包。",
+"Unmatched does not mean packets were lost over the air."
+],
+[
+"省电",
+"Power saving"
+],
+[
+"空闲等待留空跟随策略，填写 0–5000 的整数可覆盖默认值。0 为持续轮询，功耗和发热较高。",
+"Leave idle wait empty to follow the policy, or enter a whole number from 0 to 5000 to override it. 0 polls continuously, with higher power use and heat."
+],
+[
+"空闲等待需留空或填写 0–5000 的整数（µs）",
+"Idle wait must be empty or a whole number from 0 to 5000 (µs)"
+],
+[
+"空闲等待（µs）",
+"Idle wait (µs)"
+],
+[
+"等待 DIAG 通道释放...",
+"Waiting for the DIAG channel..."
+],
+[
+"经过等待的间隔",
+"Interval after waiting"
+],
+[
+"耗时 µs：P50 / P99 / 最大值（样本数）",
+"Time µs: P50 / P99 / max (samples)"
+],
+[
+"耗时分位取最近 1024 个样本；最大值和计数为全程。",
+"Percentiles use the last 1024 samples; max and count cover the whole run."
+],
+[
+"说明：LTE 优先使用 DCI，NR 读取共享最新槽和专槽。仅日志头表示 DIAG 观测未关联到 zlog 正文，可能由共享槽覆写或关联失败造成，不代表空口丢包。",
+"Note: LTE prefers DCI; NR reads the shared latest slot and the dedicated slots. Header only means a DIAG observation was not linked to a zlog body, usually because the shared slot was overwritten or linking failed. It does not mean packets were lost over the air."
+],
+[
+"轮询策略",
+"Polling policy"
+],
+[
+"连续轮询间隔",
+"Back-to-back poll interval"
+],
+[
+"采样间隔与分日志统计",
+"Sampling intervals and per-log stats"
+],
+[
+"高性能",
+"Performance"
+],
+[
+"默认 ",
+"Default "
+],
+[
+"默认 1500",
+"Default 1500"
+],
+[
+"（已匹配 ",
+" (matched "
 ]
 ]
