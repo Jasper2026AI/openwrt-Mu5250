@@ -6605,7 +6605,22 @@ def patch_openclash_dns_preserve():
     print("[OK] OpenClash: preserve YAML DNS when respect-rules: true is set")
 
 
+def _refuse_git_checkout():
+    """The patcher rewrites files in place. In a git checkout that means patched output in
+    the working tree, which then gets committed by mistake. Require --in-place there
+    (CI passes it); for local tests use tools/patch-test.sh, which patches a throwaway copy."""
+    import sys
+    if "--in-place" in sys.argv[1:] or not (ROOT / ".git").exists():
+        return
+    sys.exit(
+        "apply_patches.py changes files in place, and " + str(ROOT) + " is a git checkout.\n"
+        "Run tools/patch-test.sh to patch a temporary copy instead, or pass --in-place\n"
+        "if this checkout is a build tree (CI does this)."
+    )
+
+
 if __name__ == "__main__":
+    _refuse_git_checkout()
     patch_config()
     install_liquid_theme()
     install_u60_i18n()

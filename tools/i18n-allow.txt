@@ -1,0 +1,7 @@
+# Chinese strings that are meant to stay Chinese in English mode.
+# One JSON string per line, exactly as tools/i18n-check.js prints it.
+# Language names are shown in their own language.
+"简体中文"
+"繁體中文"
+# Code in the speed test page that strips province suffixes from node names (data).
+").replace(/(?:省|市|壮族自治区|回族自治区|维吾尔自治区|自治区)$/g, "

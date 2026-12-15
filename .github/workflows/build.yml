@@ -18,7 +18,8 @@ permissions:
 
 jobs:
   # Fast check (~2 min): screenshots of every LCD page in zh-CN / zh-TW / English plus an
-  # automatic overflow/overlap report. Informational only - it never blocks the firmware build.
+  # automatic overflow/overlap report, plus a check that every LuCI and /u60/ string has English.
+  # It never blocks the firmware build, but a missing translation turns this job red.
   lcd-preview:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -32,7 +33,7 @@ jobs:
           sudo apt-get install -y gcc pkg-config libfreetype-dev zlib1g-dev python3-pil fonts-noto-cjk fonts-roboto fontconfig
 
       - name: Apply patches
-        run: python3 custom-u60/apply_patches.py
+        run: python3 custom-u60/apply_patches.py --in-place
 
       - name: Render LCD pages and audit layout
         run: |
@@ -45,6 +46,20 @@ jobs:
           name: lcd-preview
           path: build/lcd-preview
           retention-days: 14
+
+      # Fails this job (not the firmware build) when a LuCI or /u60/ string stays Chinese in
+      # English mode, e.g. after an upstream merge. Fix: custom-u60/i18n-en-extra.json.
+      - name: Check English UI strings
+        run: |
+          set -o pipefail
+          {
+            echo '### English UI strings'
+            echo '```'
+            node tools/i18n-check.js
+          } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          rc=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
 
   build:
     runs-on: ubuntu-24.04
@@ -71,7 +86,7 @@ jobs:
 
       - name: Apply personal U60 Pro patches (Liquid, i18n, full OpenClash LCD, TPROXY)
         run: |
-          python3 custom-u60/apply_patches.py
+          python3 custom-u60/apply_patches.py --in-place
 
       - name: Pre-bundle OpenClash & Mihomo arm64 core
         env:
