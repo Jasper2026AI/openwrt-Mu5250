@@ -12,7 +12,17 @@ const ROOT = process.cwd();
 const OV = path.join(ROOT, 'rootfs-overlay');
 const LUCI_TR = path.join(OV, 'www/luci-static/resources/u60-tr.js');
 const APP_I18N = path.join(OV, 'www/u60/i18n.js');
-const HZ = /[一-鿿]/;
+const HZ = /[\u4e00-\u9fff]/;
+// Two translated pieces joined without a space ("ConfirmEnable"): a lowercase letter right
+// before an uppercase one, in a word the Chinese source did not already contain.
+// Names and units that are written this way on purpose.
+const CAMEL_OK = new Set(['eSIM', 'eSIMs', 'eUICC', 'QoS', 'IoT', 'WeCom', 'WeChat', 'DingTalk', 'ServerChan',
+	'PushPlus', 'mA', 'mAh', 'MeasGap', 'OpenClash', 'iPhone', 'iOS', 'macOS', 'GitHub', 'IPv4', 'IPv6',
+	'WiFi', 'LuCI', 'OpenWrt', 'TikTok', 'YouTube', 'PayPal', 'WhatsApp', 'LinkedIn', 'JavaScript']);
+function glued(src, out) {
+	return (out.match(/[A-Za-z0-9]*[a-z][A-Z][A-Za-z0-9]*/g) || [])
+		.filter(w => !src.includes(w) && !CAMEL_OK.has(w));
+}
 
 function luciToEN() {
 	const src = fs.readFileSync(LUCI_TR, 'utf8');
@@ -96,6 +106,7 @@ for (const g of groups) {
 			if (seen.has(s) || allow.has(s)) continue;
 			const o = g.tr(s);
 			if (HZ.test(o)) seen.set(s, path.relative(ROOT, f) + ': ' + o);
+			else if (glued(s, o).length) seen.set(s, path.relative(ROOT, f) + ': ' + o + '   [joined: ' + glued(s, o).join(', ') + ']');
 		}
 	}
 	console.log(`## ${g.name}: ${g.files.length} files, ${seen.size} untranslated`);
@@ -103,7 +114,7 @@ for (const g of groups) {
 	missing += seen.size;
 }
 if (missing) {
-	console.log(`\n${missing} string(s) stay Chinese in English mode.`);
+	console.log(`\n${missing} string(s) stay Chinese, or come out with words joined together, in English mode.`);
 	console.log('Add them to custom-u60/i18n-en-extra.json, or to tools/i18n-allow.txt if they are data.');
 	process.exit(1);
 }

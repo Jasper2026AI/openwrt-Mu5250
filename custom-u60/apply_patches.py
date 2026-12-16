@@ -2646,7 +2646,51 @@ def patch_sms_raw_and_i18n():
         add = [(a, b) for a, b in extra if a not in have]
         js = ",\n".join("\t\t[" + json.dumps(a, ensure_ascii=False) + ", " + json.dumps(b, ensure_ascii=False) + "]" for a, b in add)
         s = _sub1(s, "\t];\n\tEN_PHRASES.sort(", "\t,\n" + js + "\n\t];\n\tEN_PHRASES.sort(", "EN_PHRASES table")
+        # Exact entries upstream already has but that read wrong where they are used.
+        #   确认恢复: the kernel-module dialog restores the stock boot image, the band dialog
+        #   restores default bands - "Restore" fits both, "Confirm Reset" does not.
+        for zh, en_old, en_new in (("确认恢复", "Confirm Reset", "Restore"),):
+            old = "\t\t'%s': '%s'," % (zh, en_old)
+            if old in s:
+                s = s.replace(old, "\t\t'%s': '%s'," % (zh, en_new), 1)
         trf.write_text(s, encoding="utf-8")
+    # 9a2. Text that reaches the page without going through the views' wrapped E():
+    #      ui.showModal / ui.addNotification titles (LuCI builds those nodes itself) and the
+    #      browser's own alert / confirm / prompt boxes.
+    if "_u60_dialog_hooked" not in s:
+        s = _sub1(s, "\troot._u60_tr_api = { getLang: getLang, getMode: getMode, tr: tr, wrapE: wrapE };",
+                  "\tfunction trArg(v) {\n"
+                  "\t\treturn (getMode() !== 'cn' && typeof v === 'string' && /[\\u4e00-\\u9fff]/.test(v)) ? tr(v) : v;\n"
+                  "\t}\n"
+                  "\ttry {\n"
+                  "\t\tif (!root._u60_dialog_hooked) {\n"
+                  "\t\t\troot._u60_dialog_hooked = true;\n"
+                  "\t\t\t['alert', 'confirm', 'prompt'].forEach(function (k) {\n"
+                  "\t\t\t\tvar orig = root[k];\n"
+                  "\t\t\t\tif (typeof orig !== 'function') return;\n"
+                  "\t\t\t\troot[k] = function (msg) {\n"
+                  "\t\t\t\t\tvar a = Array.prototype.slice.call(arguments);\n"
+                  "\t\t\t\t\ta[0] = trArg(msg);\n"
+                  "\t\t\t\t\treturn orig.apply(root, a);\n"
+                  "\t\t\t\t};\n"
+                  "\t\t\t});\n"
+                  "\t\t\tif (root.L && L.require) L.require('ui').then(function (ui) {\n"
+                  "\t\t\t\t['showModal', 'addNotification'].forEach(function (k) {\n"
+                  "\t\t\t\t\tvar orig = ui[k];\n"
+                  "\t\t\t\t\tif (typeof orig !== 'function') return;\n"
+                  "\t\t\t\t\tui[k] = function (title) {\n"
+                  "\t\t\t\t\t\tvar a = Array.prototype.slice.call(arguments);\n"
+                  "\t\t\t\t\t\ta[0] = trArg(title);\n"
+                  "\t\t\t\t\t\treturn orig.apply(this, a);\n"
+                  "\t\t\t\t\t};\n"
+                  "\t\t\t\t});\n"
+                  "\t\t\t}).catch(function () {});\n"
+                  "\t\t}\n"
+                  "\t} catch (e) {}\n\n"
+                  "\troot._u60_tr_api = { getLang: getLang, getMode: getMode, tr: tr, wrapE: wrapE };",
+                  "u60-tr.js dialog hooks")
+        trf.write_text(s, encoding="utf-8")
+
 
     # 9b. LuCI SMS inbox + push history: mark user data translate="no"
     tools = res / "view" / "u60" / "tools.js"

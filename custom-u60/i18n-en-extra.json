@@ -6126,5 +6126,153 @@
 [
 "（已匹配 ",
 " (matched "
+],
+[
+"确认启用",
+"Enable"
+],
+[
+"确认恢复",
+"Restore"
+],
+[
+"上传文件不存在: ",
+"Uploaded file not found: "
+],
+[
+"非法模块文件名: ",
+"Invalid module file name: "
+],
+[
+" 属于系统内置扩展模块，无需重复上传",
+" is a built-in extension module and does not need to be uploaded"
+],
+[
+"模块体积异常 (",
+"Unexpected module size ("
+],
+[
+" 字节)",
+" bytes)"
+],
+[
+"禁止覆盖高通/中兴原厂核心驱动模块: ",
+"Stock Qualcomm / ZTE core driver modules cannot be overwritten: "
+],
+[
+"已保存至持久化目录，将在启用外部模块支持并重启后自动加载",
+"Saved to persistent storage. It loads automatically after external module support is enabled and the device restarts"
+],
+[
+"符号 CRC 校验通过，但内核加载返回错误: ",
+"Symbol CRCs match, but the kernel refused to load it: "
+],
+[
+"已通过内核 ABI 与符号 CRC 校验并完成加载",
+"Kernel ABI and symbol CRC checks passed and the module is loaded"
+],
+[
+"未找到模块文件: ",
+"Module file not found: "
+],
+[
+"禁止卸载原厂核心硬件驱动模块: ",
+"Stock core hardware driver modules cannot be unloaded: "
+],
+[
+"安全限制：仅允许卸载内置扩展或用户自定义模块 (",
+"For safety, only built-in extension or user modules can be unloaded ("
+],
+[
+" 失败（可能正在被占用）: ",
+" failed (it may be in use): "
+],
+[
+"仅允许删除用户上传的自定义模块: ",
+"Only modules you uploaded can be deleted: "
+],
+[
+" 当前正在被内核引用，无法卸载删除，请先解除引用或关闭自启后重启",
+" is in use by the kernel and cannot be unloaded or deleted. Remove what uses it, or turn off autostart and restart"
+],
+[
+"当前内核缺少 /sys/kernel/kheaders.tar.xz 或 /proc/config.gz",
+"The running kernel has no /sys/kernel/kheaders.tar.xz or /proc/config.gz"
+],
+[
+"缺少上传模块路径参数",
+"Missing the uploaded module path"
+],
+[
+"缺少模块名或开关参数",
+"Missing the module name or on/off value"
+],
+[
+"缺少模块名称参数",
+"Missing the module name"
+],
+[
+"缺少模块文件名参数",
+"Missing the module file name"
+],
+[
+"USB 有线网卡",
+"USB Ethernet"
+],
+[
+"USB-1G 有线",
+"USB 1G Ethernet"
+],
+[
+"USB-2.5G 有线",
+"USB 2.5G Ethernet"
+],
+[
+"自定义主题 ",
+"Custom theme "
+],
+[
+"DIAG 观测到该信令，但 ZLOG 单槽在轮询前已被覆盖（载荷不可用）。",
+"DIAG saw this message, but the single ZLOG slot was overwritten before it was polled (payload unavailable)."
+],
+[
+"正在处理 eUICC 任务…",
+"Working on the eUICC task…"
+],
+[
+"正在初始化全频段扫描...",
+"Starting the full band scan..."
+],
+[
+"正在恢复原网络制式与频段配置...",
+"Restoring the previous network mode and bands..."
+],
+[
+"扫描进度 (1/4)：5G NR 低频段 (n28/n8/n5)...",
+"Scanning (1/4): 5G NR low bands (n28/n8/n5)..."
+],
+[
+"扫描进度 (2/4)：5G NR FDD 频段 (n1/n3)...",
+"Scanning (2/4): 5G NR FDD bands (n1/n3)..."
+],
+[
+"扫描进度 (3/4)：5G NR TDD 频段 (",
+"Scanning (3/4): 5G NR TDD bands ("
+],
+[
+"扫描进度 (4/4)：4G LTE 全频段...",
+"Scanning (4/4): all 4G LTE bands..."
+],
+[
+"已有测速在运行",
+"A speed test is already running"
+],
+[
+"测速核心启动失败，可在日志中查看详情",
+"The speed test engine failed to start, see the log for details"
+],
+[
+"模块 ",
+"Module "
 ]
 ]

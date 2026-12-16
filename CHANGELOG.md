@@ -9,6 +9,11 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- LuCI in English: confirmation dialogs are translated too. Dialog titles (for example "Enable external kernel module support") and the browser's own confirm / prompt boxes used to stay Chinese, and the kernel module dialog's button read "ConfirmEnable"; it now reads "Enable" / "Restore".
+- English for messages that come back from the device: kernel module upload / unload / delete errors, full band scan progress, speed test errors, eUICC busy notice, USB Ethernet client names, default custom theme names.
+- The English check in CI also flags translations that join two words without a space.
+
+### build-54 (2026-12-16)
 - Upstream sync to c79f8eb (Jack-bin183/openwrt-Mu5250), mostly signaling capture:
   - 4G LTE signaling is read from the DCI plaintext queue: no 1016-byte truncation and no QMI polling. A new "4G LTE only" capture mode uses only that queue.
   - Sturdier DIAG capture: safer start and stop, zlog recovery after bursts, large RRC messages assembled correctly, duplicate records removed.
@@ -244,6 +249,11 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- LuCI 英文界面：确认对话框也会翻译了。之前对话框标题（如“确认启用外部内核模块支持”）和浏览器自带的确认、输入框仍是中文，内核模块对话框的按钮显示为 “ConfirmEnable”；现在显示为 “Enable” / “Restore”。
+- 设备返回的提示补齐英文：内核模块上传、卸载、删除的错误，全频扫描进度，测速错误，eUICC 处理中提示，USB 有线网卡的客户端名称，自定义主题默认名称。
+- CI 的英文检查也会找出两个单词没有空格、被连在一起的译文。
+
+### build-54（2026-12-16）
 - 同步上游 c79f8eb（Jack-bin183/openwrt-Mu5250），以信令采集为主：
   - 4G LTE 信令改从 DCI 明文队列读取，不再有 1016 字节截断，也不占用 QMI 轮询。新增“仅 4G LTE”采集模式，只用这个队列。
   - DIAG 采集更稳：启停更安全、突发后能恢复 zlog、大 RRC 消息能正确拼装、重复记录会去掉。
