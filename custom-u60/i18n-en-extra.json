@@ -6274,5 +6274,493 @@
 [
 "模块 ",
 "Module "
+],
+[
+"16 kHz 输出就绪",
+"16 kHz output ready"
+],
+[
+"16 kHz 采集中",
+"Capturing at 16 kHz"
+],
+[
+"4G + 5G · 独立 NAS",
+"4G + 5G · Standalone NAS"
+],
+[
+"5G NR · 仅 RRC",
+"5G NR · RRC only"
+],
+[
+"5G NR · 独立 NAS",
+"5G NR · Standalone NAS"
+],
+[
+"NAS 原因码",
+"NAS cause"
+],
+[
+"QQ / 163 / Gmail 等请填写客户端专用授权码",
+"For QQ, 163, Gmail and similar, use the app-specific authorization code"
+],
+[
+"RRC 事务 ID",
+"RRC transaction ID"
+],
+[
+"SMTP 授权码 / 密码",
+"SMTP authorization code / password"
+],
+[
+"SMTP 服务器 (留空自动识别)",
+"SMTP server (leave empty to detect)"
+],
+[
+"SMTP 服务器地址",
+"SMTP server"
+],
+[
+"SSL 465 / STARTTLS 587 · 多收件人",
+"SSL 465 / STARTTLS 587 · multiple recipients"
+],
+[
+"dest@example.com（可填发件邮箱发给自己）",
+"dest@example.com (you can send to your own address)"
+],
+[
+"smtp.qq.com（留空可根据邮箱后缀自动识别）",
+"smtp.qq.com (leave empty to detect from the address)"
+],
+[
+"单独测试邮件推送",
+"Test email"
+],
+[
+"发件显示邮箱（可选，留空同登录账号）",
+"From address (optional, defaults to the login account)"
+],
+[
+"发件邮箱账号 (如 xxx@qq.com / @163.com)",
+"Sender account (e.g. xxx@qq.com / @163.com)"
+],
+[
+"发件邮箱账号（SMTP 登录用户名）",
+"Sender account (SMTP login)"
+],
+[
+"只订阅 5GMM / 5GSM 独立日志，不订阅 B821 或 LTE。仅由 RRC 携带的 NAS 可能缺失。",
+"Subscribes only to standalone 5GMM / 5GSM logs, not B821 or LTE. NAS carried only inside RRC may be missing."
+],
+[
+"只订阅 NR RRC（B821），不轮询 NAS 专槽。解码器仍会尝试展开 RRC 内嵌的 NAS。",
+"Subscribes only to NR RRC (B821) and does not poll the NAS slots. The decoder still tries to unpack NAS embedded in RRC."
+],
+[
+"启用 SMTP 电子邮件推送",
+"Enable SMTP email push"
+],
+[
+"已匹配中存在多候选或仅前缀匹配：",
+"Some matches had several candidates or matched on prefix only: "
+],
+[
+"提示：国内 QQ / 163 邮箱需在网页端「设置 → 账户/POP3/SMTP」开启 SMTP 服务并生成授权码；Gmail / Outlook 支持自动复用本机代理链路。",
+"Tip: for QQ / 163 mail, turn on SMTP under Settings → Accounts / POP3 / SMTP on the web and generate an authorization code. Gmail / Outlook can go through this device's proxy automatically."
+],
+[
+"支持 Linphone、Groundwire、MicroSIP、Zoiper 等标准客户端通过局域网 UDP G.722 (16 kHz 高清宽频) / G.711 (PCMU/PCMA) + RFC4733 DTMF 注册分机收发电话。",
+"Standard clients such as Linphone, Groundwire, MicroSIP and Zoiper can register as extensions over LAN UDP and make and take calls with G.722 (16 kHz wideband) / G.711 (PCMU/PCMA) and RFC 4733 DTMF."
+],
+[
+"收件人邮箱 (多个以逗号分隔)",
+"Recipients (separate with commas)"
+],
+[
+"收件人邮箱（多个以逗号分隔）",
+"Recipients (separate with commas)"
+],
+[
+"收到新短信、来电或新语音留言时，自动并发转发至已启用的一个或多个通道（支持企业微信、Telegram、SMTP 邮件、Webhook 与 Bark）。",
+"New SMS, calls and voicemails are forwarded at once to every channel you turn on (WeCom, Telegram, SMTP email, Webhook and Bark)."
+],
+[
+"无加密明文 (内网 25)",
+"No encryption (LAN, port 25)"
+],
+[
+"来源 / 证据",
+"Source / evidence"
+],
+[
+"端口与加密方式",
+"Port and encryption"
+],
+[
+"请先填写完整的发件邮箱账号、SMTP 授权码、SMTP 服务器与收件邮箱",
+"Fill in the sender account, SMTP authorization code, SMTP server and recipients first"
+],
+[
+"跳过自签 TLS 证书校验",
+"Skip TLS certificate check (self-signed)"
+],
+[
+"输入 QQ / 163 / 139 / Gmail / Outlook / iCloud 等邮箱可自动填充服务器参数，多收件人用逗号分隔",
+"Enter a QQ / 163 / 139 / Gmail / Outlook / iCloud address to fill in the server settings automatically. Separate multiple recipients with commas"
+],
+[
+"邮件 (SMTP)",
+"Email (SMTP)"
+],
+[
+"邮件",
+"Email"
+],
+[
+"采样规格：16000 Hz (16 kHz HD 宽频) / 16-bit 单声道 PCM · 浏览器回声消除 (AEC) 与降噪已默认开启。",
+"Format: 16000 Hz (16 kHz HD wideband) / 16-bit mono PCM · Browser echo cancellation (AEC) and noise suppression are on by default."
+],
+[
+"采集会话已切换，请重新选择记录",
+"The capture session changed, select the record again"
+],
+[
+"采集会话已切换，请重新选择记录。",
+"The capture session changed, select the record again."
+],
+[
+"麦克风与扬声器 16 kHz 高清音频通道已连接",
+"Microphone and speaker 16 kHz HD audio connected"
+],
+[
+"默认与登录邮箱一致（自建中继可自定义）",
+"Same as the login account by default (can differ on your own relay)"
+],
+[
+" · 字节一致",
+" · byte-identical"
+],
+[
+" · 展开",
+" · expand"
+],
+[
+" · 至 ",
+" · to "
+],
+[
+" 条未绘制",
+" not drawn"
+],
+[
+"5G 注册",
+"5G registration"
+],
+[
+"AS 安全模式",
+"AS security mode"
+],
+[
+"AUX 明文",
+"AUX plaintext"
+],
+[
+"DIAG 关联有歧义",
+"Ambiguous DIAG match"
+],
+[
+"DIAG 关联有歧义，不影响正文解码",
+"Ambiguous DIAG match; the message itself still decodes"
+],
+[
+"DIAG 观测头",
+"DIAG header"
+],
+[
+"LTE 附着",
+"LTE attach"
+],
+[
+"NAS 安全模式",
+"NAS security mode"
+],
+[
+"NAS 容器 + ",
+"NAS container + "
+],
+[
+"NAS 容器",
+"NAS container"
+],
+[
+"NAS 鉴权",
+"NAS authentication"
+],
+[
+"PDU 会话修改",
+"PDU session modification"
+],
+[
+"PDU 会话建立",
+"PDU session establishment"
+],
+[
+"PDU 会话释放",
+"PDU session release"
+],
+[
+"RRC 内嵌 + ",
+"Embedded in RRC + "
+],
+[
+"RRC 内嵌",
+"Embedded in RRC"
+],
+[
+"RRC 已解码",
+"RRC decoded"
+],
+[
+"RRC 建链",
+"RRC setup"
+],
+[
+"RRC 恢复",
+"RRC resume"
+],
+[
+"RRC 重建",
+"RRC re-establishment"
+],
+[
+"RRC 重配置",
+"RRC reconfiguration"
+],
+[
+"UE 能力交换",
+"UE capability exchange"
+],
+[
+"上一页",
+"Previous"
+],
+[
+"下一页",
+"Next"
+],
+[
+"业务请求",
+"Service request"
+],
+[
+"事务 ",
+"Transaction "
+],
+[
+"事务",
+"Transaction"
+],
+[
+"事务未知",
+"Transaction unknown"
+],
+[
+"仅前缀识别",
+"Prefix match only"
+],
+[
+"仅安全头 · 密文",
+"Security header only · encrypted"
+],
+[
+"仅日志头 ",
+"Header only "
+],
+[
+"仅日志头",
+"Header only"
+],
+[
+"会话标识不足",
+"Not enough session identifiers"
+],
+[
+"信令时序图",
+"Signaling sequence"
+],
+[
+"分段缺失",
+"Missing segments"
+],
+[
+"原因：",
+"Cause: "
+],
+[
+"取消筛选 · ",
+"Clear filter · "
+],
+[
+"另 ",
+"Another "
+],
+[
+"只有 DIAG 日志头，无法还原信令正文。",
+"Only the DIAG header is available, so the message body cannot be rebuilt."
+],
+[
+"只看此流程",
+"Show this procedure only"
+],
+[
+"对应容器 #",
+"Container #"
+],
+[
+"寻呼",
+"Paging"
+],
+[
+"展开重复消息",
+"Show repeated messages"
+],
+[
+"已保留 ",
+"Kept "
+],
+[
+"已解码",
+"Decoded"
+],
+[
+"广播",
+"Broadcast"
+],
+[
+"当前窗口未找到关联消息，请取消筛选。",
+"No related messages in this window. Clear the filter."
+],
+[
+"待解码 ",
+"Decoding "
+],
+[
+"待解码",
+"Decoding"
+],
+[
+"折叠寻呼、广播与测量",
+"Collapse paging, broadcast and measurement"
+],
+[
+"按本窗口接收时间排列，Δ 为相邻事件间隔。核心网列为逻辑对端，非接口实测。摘要按观测归组，缺步骤不等于失败。",
+"Ordered by receive time in this window; Δ is the gap to the previous event. The core network column is the logical peer, not a measured interface. Summaries group what was observed; a missing step does not mean failure."
+],
+[
+"收起关联",
+"Hide related"
+],
+[
+"收起本组",
+"Collapse group"
+],
+[
+"方向未知",
+"Direction unknown"
+],
+[
+"时序关联 · 非解密",
+"Timing match · not decrypted"
+],
+[
+"时序关联，非解密：",
+"Timing match, not decrypted: "
+],
+[
+"显示全部",
+"Show all"
+],
+[
+"暂无可绘制的信令，请先开始采集。",
+"Nothing to draw yet. Start a capture first."
+],
+[
+"未完整解码",
+"Partly decoded"
+],
+[
+"未观测：",
+"Not observed: "
+],
+[
+"查看原始记录 #",
+"View raw record #"
+],
+[
+"正在解码，稍后会显示时序。",
+"Decoding, the sequence will appear shortly."
+],
+[
+"步骤齐全",
+"All steps seen"
+],
+[
+"流程事件 ",
+"Procedure events "
+],
+[
+"流程推测",
+"Inferred procedure"
+],
+[
+"流程推测：",
+"Inferred procedure: "
+],
+[
+"流程摘要 · ",
+"Procedure summary · "
+],
+[
+"测量",
+"Measurement"
+],
+[
+"父记录 ",
+"Parent record "
+],
+[
+"相对时间",
+"Relative time"
+],
+[
+"观测到拒绝或失败",
+"Reject or failure seen"
+],
+[
+"观测跨度 ",
+"Observed span "
+],
+[
+"跟踪区更新",
+"Tracking area update"
+],
+[
+"身份识别",
+"Identification"
+],
+[
+"载荷截断",
+"Payload truncated"
+],
+[
+"还没有可识别的流程，以下按接收时间展示。",
+"No procedure recognized yet. Messages are listed by receive time."
+],
+[
+"部分可见",
+"Partly visible"
+],
+[
+"默认承载激活",
+"Default bearer activation"
 ]
 ]

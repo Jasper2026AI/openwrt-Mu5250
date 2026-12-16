@@ -5,3 +5,5 @@
 "繁體中文"
 # Code in the speed test page that strips province suffixes from node names (data).
 ").replace(/(?:省|市|壮族自治区|回族自治区|维吾尔自治区|自治区)$/g, "
+# Internal lookup key in /u60/sig-flow.js, never shown.
+"NR:RRC:RRC 恢复:"

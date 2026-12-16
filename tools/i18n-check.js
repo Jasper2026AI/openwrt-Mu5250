@@ -93,7 +93,7 @@ const groups = [
 	{ name: 'LuCI templates', tr: null, html: true,
 	  files: walk(path.join(OV, 'usr/lib/lua/luci/view'), '.htm') },
 	{ name: '/u60/ app', tr: appToEN(), html: false,
-	  files: [path.join(OV, 'www/u60/app.js')] },
+	  files: ['www/u60/app.js', 'www/u60/sig-flow.js'].map(f => path.join(OV, f)).filter(f => fs.existsSync(f)) },
 ];
 groups[1].tr = groups[0].tr;
 

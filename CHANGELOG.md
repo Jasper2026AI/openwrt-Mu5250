@@ -9,6 +9,13 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- Upstream sync to 1509f65 (Jack-bin183/openwrt-Mu5250):
+  - Email forwarding: SMS, calls and voicemails can be forwarded by SMTP email (SSL 465 / STARTTLS 587, several recipients, server settings filled in from the address for QQ, 163, 139, Gmail, Outlook and iCloud). Set it up under SMS & Tools → Push Notify, next to WeCom, Telegram, Webhook and Bark.
+  - HD voice: VoNR / VoLTE calls, the web phone and voicemail now run at 16 kHz wideband instead of 8 kHz. SIP extensions can use G.722 wideband and fall back to G.711 automatically.
+  - Signaling capture: new "5G NR · RRC only" and "5G NR · standalone NAS" modes, steadier ordering of DIAG batches, NAS embedded in RRC is linked to its container, and a new sequence diagram of NR / LTE procedures (registration, attach, PDU session, RRC setup and so on) in LuCI and /u60/.
+  - Optional slow-gap trace for signaling capture (diagnostics only, off by default).
+- English for the 128 new strings (email push, voice, signaling modes and the sequence diagram). The English check now also covers /u60/sig-flow.js.
+
 - LuCI in English: confirmation dialogs are translated too. Dialog titles (for example "Enable external kernel module support") and the browser's own confirm / prompt boxes used to stay Chinese, and the kernel module dialog's button read "ConfirmEnable"; it now reads "Enable" / "Restore".
 - English for messages that come back from the device: kernel module upload / unload / delete errors, full band scan progress, speed test errors, eUICC busy notice, USB Ethernet client names, default custom theme names.
 - The English check in CI also flags translations that join two words without a space.
@@ -249,6 +256,13 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 同步上游 1509f65（Jack-bin183/openwrt-Mu5250）：
+  - 邮件转发：短信、来电和语音留言可以通过 SMTP 邮件转发（SSL 465 / STARTTLS 587，支持多个收件人；QQ、163、139、Gmail、Outlook、iCloud 邮箱会自动填好服务器）。在“短信与工具 → 消息推送”里设置，和企业微信、Telegram、Webhook、Bark 并列。
+  - 高清语音：VoNR / VoLTE 通话、网页电话和语音留言从 8 kHz 升级为 16 kHz 宽频；SIP 分机支持 G.722 宽频，并能自动回退到 G.711。
+  - 信令采集：新增“5G NR · 仅 RRC”和“5G NR · 独立 NAS”模式，DIAG 批次顺序更稳，RRC 里内嵌的 NAS 会关联到对应容器，并新增 NR / LTE 流程时序图（注册、附着、PDU 会话、RRC 建链等），LuCI 和 /u60/ 都能看。
+  - 信令采集新增可选的慢间隔追踪（仅用于诊断，默认关闭）。
+- 新增的 128 条文字补齐英文（邮件推送、语音、信令模式和时序图）。英文检查也覆盖了 /u60/sig-flow.js。
+
 - LuCI 英文界面：确认对话框也会翻译了。之前对话框标题（如“确认启用外部内核模块支持”）和浏览器自带的确认、输入框仍是中文，内核模块对话框的按钮显示为 “ConfirmEnable”；现在显示为 “Enable” / “Restore”。
 - 设备返回的提示补齐英文：内核模块上传、卸载、删除的错误，全频扫描进度，测速错误，eUICC 处理中提示，USB 有线网卡的客户端名称，自定义主题默认名称。
 - CI 的英文检查也会找出两个单词没有空格、被连在一起的译文。
