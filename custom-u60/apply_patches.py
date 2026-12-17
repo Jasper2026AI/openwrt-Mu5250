@@ -6653,30 +6653,26 @@ def patch_luci_max_content():
 
 
 def patch_openclash_dns_preserve():
-    """Preserve user YAML DNS anti-leak settings (respect-rules: true / custom proxied DoH)
-    instead of letting upstream openclash_custom_overwrite.sh force AliDNS/DNSPod."""
-    ow = OVERLAY / "etc" / "openclash" / "custom" / "openclash_custom_overwrite.sh"
-    if not ow.is_file():
-        return
-    s = ow.read_text(encoding="utf-8")
-    old = (
-        '      ruby_edit "$CONFIG_FILE" "[\'dns\'][\'respect-rules\']" "false"\n'
-        '      ruby_edit "$CONFIG_FILE" "[\'dns\'][\'default-nameserver\']" "[\'223.5.5.5\', \'119.29.29.29\', \'2400:3200::1\']"\n'
-        '      ruby_edit "$CONFIG_FILE" "[\'dns\'][\'direct-nameserver\']" "[\'https://dns.alidns.com/dns-query\', \'https://doh.pub/dns-query\', \'223.5.5.5\', \'119.29.29.29\']"\n'
-        '      ruby_edit "$CONFIG_FILE" "[\'dns\'][\'nameserver\']" "[\'https://dns.alidns.com/dns-query\', \'https://doh.pub/dns-query\', \'223.5.5.5\', \'119.29.29.29\']"'
-    )
-    new = (
-        '      if ! grep -qE \'^[[:space:]]*respect-rules:[[:space:]]*true\' "$CONFIG_FILE" 2>/dev/null; then\n'
-        '         ruby_edit "$CONFIG_FILE" "[\'dns\'][\'respect-rules\']" "false"\n'
-        '         ruby_edit "$CONFIG_FILE" "[\'dns\'][\'default-nameserver\']" "[\'223.5.5.5\', \'119.29.29.29\', \'2400:3200::1\']"\n'
-        '         ruby_edit "$CONFIG_FILE" "[\'dns\'][\'direct-nameserver\']" "[\'https://dns.alidns.com/dns-query\', \'https://doh.pub/dns-query\', \'223.5.5.5\', \'119.29.29.29\']"\n'
-        '         ruby_edit "$CONFIG_FILE" "[\'dns\'][\'nameserver\']" "[\'https://dns.alidns.com/dns-query\', \'https://doh.pub/dns-query\', \'223.5.5.5\', \'119.29.29.29\']"\n'
-        '      fi'
-    )
-    if "respect-rules:[[:space:]]*true" not in s:
-        s = _sub1(s, old, new, "openclash_custom_overwrite.sh DNS block")
+    """Keep the user's OpenClash YAML exactly as written.
+    Upstream's openclash_custom_overwrite.sh runs on every OpenClash start and edits the
+    generated config: in Fake-IP mode it forces domestic DNS (unless respect-rules: true),
+    appends carrier / speed test domains to fake-ip-filter and deletes fake-ip-range6.
+    Make it stop right after reading its argument, in both the live copy and the backup that
+    OpenClash restores from. The custom firewall rules script is separate and left alone:
+    it only adds nftables rules and never edits the YAML."""
+    marker = "# U60 custom: never edit the user's YAML"
+    for ow in (OVERLAY / "etc" / "openclash" / "custom" / "openclash_custom_overwrite.sh",
+               OVERLAY / "usr" / "share" / "openclash" / "backup" / "openclash_custom_overwrite.sh"):
+        if not ow.is_file():
+            continue
+        s = ow.read_text(encoding="utf-8")
+        if marker in s:
+            continue
+        s = _sub1(s, 'CONFIG_FILE="$1"\n',
+                  'CONFIG_FILE="$1"\n' + marker + " (DNS, fake-ip-filter, fake-ip-range6 stay as set).\nexit 0\n",
+                  ow.name + " keep user YAML")
         ow.write_text(s, encoding="utf-8")
-    print("[OK] OpenClash: preserve YAML DNS when respect-rules: true is set")
+    print("[OK] OpenClash: custom overwrite script leaves the user's YAML unchanged")
 
 
 def _refuse_git_checkout():

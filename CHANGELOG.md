@@ -16,6 +16,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - Offloaded bytes are added to the home page live speed and the data quota. The live speed keeps our window of at least 0.9 s, which now also restarts when the offload counters reset.
   - Turn offload on or off without a restart on the Kernel Modules page or in /u60/.
 - English for the 37 new offload strings.
+- OpenClash keeps your YAML as written: the firmware's custom overwrite script no longer edits it on every start. It used to append carrier and speed test domains to fake-ip-filter and delete fake-ip-range6 (and, without respect-rules: true, replace the DNS servers). The custom firewall rules script stays; it only adds nftables rules and does not touch the YAML.
 
 - Upstream sync to 1509f65 (Jack-bin183/openwrt-Mu5250):
   - Email forwarding: SMS, calls and voicemails can be forwarded by SMTP email (SSL 465 / STARTTLS 587, several recipients, server settings filled in from the address for QQ, 163, 139, Gmail, Outlook and iCloud). Set it up under SMS & Tools → Push Notify, next to WeCom, Telegram, Webhook and Bark.
@@ -271,6 +272,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - 硬件转发的流量会计入首页实时网速和流量配额。实时网速保留我们至少 0.9 秒的统计窗口，硬件计数器重置时也会重新开始统计。
   - 可在“内核模块”页或 /u60/ 里免重启开关硬件转发。
 - 新增的 37 条硬件转发文字补齐英文。
+- OpenClash 完全按你的 YAML 运行：固件自带的自定义覆写脚本不再在每次启动时修改配置。它之前会往 fake-ip-filter 里追加运营商和测速域名、删除 fake-ip-range6（没有 respect-rules: true 时还会替换 DNS 服务器）。自定义防火墙规则脚本保留，它只添加 nftables 规则，不改 YAML。
 
 - 同步上游 1509f65（Jack-bin183/openwrt-Mu5250）：
   - 邮件转发：短信、来电和语音留言可以通过 SMTP 邮件转发（SSL 465 / STARTTLS 587，支持多个收件人；QQ、163、139、Gmail、Outlook、iCloud 邮箱会自动填好服务器）。在“短信与工具 → 消息推送”里设置，和企业微信、Telegram、Webhook、Bark 并列。
