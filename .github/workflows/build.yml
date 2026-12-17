@@ -218,11 +218,25 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 custom-u60/ota/make_manifest.py dist "${{ github.run_number }}"
 
+      # The lcd-preview job (same run, finished long before this) renders an animated GIF of
+      # the LCD pages; attach it to the release. Optional: the release never waits on it.
+      - name: Fetch LCD preview GIF
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: lcd-preview
+          path: lcd-preview
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="build-${{ github.run_number }}"
+          if [ -f lcd-preview/lcd-carousel-en.gif ]; then
+            cp lcd-preview/lcd-carousel-en.gif lcd-preview/lcd-carousel-zh-CN.gif dist/ 2>/dev/null || true
+            printf '\n![LCD pages](https://github.com/%s/releases/download/%s/lcd-carousel-en.gif)\n' \
+              "${{ github.repository }}" "$TAG" >> release-notes.md
+          fi
           gh release create "$TAG" dist/* \
             --title "U60 Pro OpenWrt 25.12.6 Custom ($TAG)" \
             --notes-file release-notes.md \

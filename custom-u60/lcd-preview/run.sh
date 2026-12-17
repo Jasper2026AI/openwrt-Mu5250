@@ -31,3 +31,12 @@ for lang in 0:zh-CN 1:zh-TW 2:en; do
         '{"U60_X_CHAN":"2","U60_X_IP":"China · Guangzhou · China Mobile"}' >> "$REPORT"
 done
 cat "$REPORT"
+
+# Animated carousel (lock screen unlock + every home page with the real settle animation),
+# rendered with the same motion code as the device. Attached to each GitHub Release.
+for lang in 0:zh-CN 2:en; do
+    echo "${lang%%:*}" | sudo -n tee /etc/u60-screen-lang >/dev/null 2>&1 || echo "${lang%%:*}" > /etc/u60-screen-lang
+    SEQ="$WORK/seq-${lang##*:}"; mkdir -p "$SEQ"
+    U60_TLOG=/dev/null U60_X_SEQ=carousel U60_X_SEQ_DIR="$SEQ" "$WORK/u60-screen-ui" --demo --dump-bmp "$WORK/seq.bmp" --page 1 >/dev/null 2>&1 || true
+    python3 "$REPO/custom-u60/lcd-preview/make_gif.py" "$SEQ" "$OUT/lcd-carousel-${lang##*:}.gif" 0.75 || true
+done

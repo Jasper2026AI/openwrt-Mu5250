@@ -8,6 +8,10 @@
 
 This fork tracks [Jack-bin183/openwrt-Mu5250](https://github.com/Jack-bin183/openwrt-Mu5250) and layers its own changes on top at build time. Upstream files are left as they are: everything this fork changes is applied by [`custom-u60/apply_patches.py`](../custom-u60/apply_patches.py) during the build, so upstream updates merge cleanly. Each upstream sync is a real merge commit named `Merge upstream Jack-bin183/openwrt-Mu5250@<commit>`.
 
+![LCD pages of the latest build](https://github.com/Jasper2026AI/openwrt-Mu5250/releases/latest/download/lcd-carousel-en.gif)
+
+*The LCD pages of the latest build, rendered in CI with the same drawing and animation code as the device.*
+
 ### Getting a build
 
 - Every push to `main` is built by GitHub Actions ([`.github/workflows/build.yml`](../.github/workflows/build.yml)) and published as a GitHub Release tagged `build-<run number>`.
@@ -99,6 +103,10 @@ python3 custom-u60/apply_patches.py
 ## 简体中文
 
 本分支跟随上游 [Jack-bin183/openwrt-Mu5250](https://github.com/Jack-bin183/openwrt-Mu5250)，在编译时叠加自己的修改。本分支不直接改上游的文件，所有改动都由 [`custom-u60/apply_patches.py`](../custom-u60/apply_patches.py) 在编译时打上去，所以同步上游时不容易冲突。每次同步上游都是一个真正的合并提交，名称为 `Merge upstream Jack-bin183/openwrt-Mu5250@<提交>`。
+
+![最新版本的小屏页面](https://github.com/Jasper2026AI/openwrt-Mu5250/releases/latest/download/lcd-carousel-zh-CN.gif)
+
+*最新版本的小屏页面，由 CI 用和设备相同的绘制与动画代码生成。*
 
 ### 获取固件
 

@@ -6370,6 +6370,248 @@ const char *gfx_data_en(const char *in)
 '''
 
 
+
+# ---------------------------------------------------------------------------
+# 25. LCD motion (custom-u60/u60_motion.h): one easing curve family and three durations for
+#     every animation, time-based so the 60 fps loop only runs while something moves.
+#     - live numbers (speed, data used, battery, signal) slide to new values (MO_LONG);
+#     - lock cover and pull-down shade use the shared curves (MO_SHORT, scaled to distance);
+#     - the page carousel settles into place after a swipe instead of snapping (MO_MEDIUM);
+#     - with the battery under 20 % and no charger every animation jumps to its end value.
+# ---------------------------------------------------------------------------
+MOTION_STATE_FN = r"""
+/* U60 motion: the state that render_frame draws from, with numbers mid-slide.
+ * Returns the live state untouched when nothing is sliding (no copy at all). */
+static const u60_state_t *mo_display_state(const u60_state_t *s, uint32_t now)
+{
+    static u60_state_t sd;
+    g_mo_reduce = (s->bat_pct > 0 && s->bat_pct < 20 && !s->plugged && !s->charging);
+    double rx = mo_num(MO_N_RX, (double)s->rx_bps, now);
+    double tx = mo_num(MO_N_TX, (double)s->tx_bps, now);
+    double td = mo_num(MO_N_TODAY, (double)s->today_bytes, now);
+    double mo = mo_num(MO_N_MONTH, (double)s->month_bytes, now);
+    double bt = mo_num(MO_N_BAT, (double)s->bat_pct, now);
+    /* 0 means "no reading" for the radio values: show it straight away, never slide to it. */
+    if (s->rsrp == 0 || g_mo_num[MO_N_RSRP].to == 0) g_mo_num[MO_N_RSRP].init = 0;
+    if (s->rsrq == 0 || g_mo_num[MO_N_RSRQ].to == 0) g_mo_num[MO_N_RSRQ].init = 0;
+    if (s->sinr == 0 || g_mo_num[MO_N_SINR].to == 0) g_mo_num[MO_N_SINR].init = 0;
+    double rp = mo_num(MO_N_RSRP, (double)s->rsrp, now);
+    double rq = mo_num(MO_N_RSRQ, (double)s->rsrq, now);
+    double sn = mo_num(MO_N_SINR, s->sinr, now);
+    if (!mo_nums_running()) return s;
+    memcpy(&sd, s, sizeof(sd));
+    sd.rx_bps = (long)llround(rx);
+    sd.tx_bps = (long)llround(tx);
+    sd.today_bytes = (uint64_t)llround(td);
+    sd.month_bytes = (uint64_t)llround(mo);
+    sd.bat_pct = (int)lround(bt);
+    sd.rsrp = (int)lround(rp);
+    sd.rsrq = (int)lround(rq);
+    sd.sinr = sn;
+    return &sd;
+}
+"""
+
+MOTION_STEP_FNS = r"""
+/* U60 motion: lock cover slide (1 = unlock, leaves the top with ease-in; -1 = spring back
+ * with ease-out). Returns 1 while the cover is moving. */
+static int mo_step_cover(ui_nav_t *nv, u60_state_t *st, uint32_t now)
+{
+    if (!(nv->in_cover && nv->cover_anim != 0)) { g_mo_cover_dir = 0; return 0; }
+    if (g_mo_cover_dir != nv->cover_anim) {
+        g_mo_cover_dir = nv->cover_anim;
+        float to = (nv->cover_anim == 1) ? -(float)GFX_H : 0.0f;
+        mo_start(&g_mo_cover, nv->cover_y, to,
+                 mo_dur_for(to - nv->cover_y, (float)GFX_H, MO_SHORT),
+                 nv->cover_anim == 1 ? MO_EASE_IN : MO_EASE_OUT, now);
+    }
+    nv->cover_y = mo_value(&g_mo_cover, now);
+    if (nv->cover_anim == 1) {
+        if (nv->cover_y <= -(float)(GFX_H - 12)) { g_mo_cover_dir = 0; finish_cover_unlock(nv, st, now); }
+    } else if (!g_mo_cover.on) {
+        nv->cover_y = 0.0f; nv->cover_anim = 0; g_mo_cover_dir = 0;
+    }
+    return 1;
+}
+
+/* U60 motion: pull-down shade (1 = open with ease-out, -1 = close with ease-in). */
+static int mo_step_shade(ui_nav_t *nv, uint32_t now)
+{
+    if (nv->in_cover || nv->shade_anim == 0) { g_mo_shade_dir = 0; return 0; }
+    if (g_mo_shade_dir != nv->shade_anim) {
+        g_mo_shade_dir = nv->shade_anim;
+        float to = (nv->shade_anim == 1) ? 0.0f : -(float)GFX_H;
+        mo_start(&g_mo_shade, nv->shade_y, to,
+                 mo_dur_for(to - nv->shade_y, (float)GFX_H, MO_SHORT),
+                 nv->shade_anim == 1 ? MO_EASE_OUT : MO_EASE_IN, now);
+    }
+    nv->shade_y = mo_value(&g_mo_shade, now);
+    if (nv->shade_anim == 1) {
+        if (!g_mo_shade.on) { nv->shade_y = 0.0f; nv->in_shade = 1; nv->shade_anim = 0; g_mo_shade_dir = 0; }
+    } else if (nv->shade_y <= -(float)(GFX_H - 8)) {
+        g_mo_shade_dir = 0; reset_shade_state(nv);
+    }
+    return 1;
+}
+
+"""
+
+def patch_ui_motion():
+    ns = ROOT / "native-screen"
+    (ns / "include" / "u60_motion.h").write_text((CUSTOM_DIR / "u60_motion.h").read_text(encoding="utf-8"), encoding="utf-8")
+    f = ns / "src" / "ui_main.c"
+    s = f.read_text(encoding="utf-8")
+    if "mo_display_state" in s:
+        print("[SKIP] LCD motion already applied")
+        return
+    s = _sub1(s, '#include "u60_styles.h"\n', '#include "u60_styles.h"\n#include "u60_motion.h"\n', "motion include")
+    # numbers mid-slide: render_frame draws from the display state
+    old = ("static void render_frame(gfx_ctx_t *g, ui_nav_t *nv, const u60_state_t *s, int drag_dx, uint32_t now_ms)\n"
+           "{\n    const gfx_theme_t *th = gfx_get_theme(s->theme_idx);\n")
+    s = _sub1(s, old, MOTION_STATE_FN + "\n" + old.replace("{\n", "{\n    s = mo_display_state(s, now_ms);\n", 1),
+              "render_frame display state")
+    # lock cover + shade: shared curves
+    i = s.index("            /* Snappy ~110ms 60 FPS cover slide-up with brisk exit acceleration */\n")
+    j = s.index("            int call_ui_live = is_voice_call_active(&st);", i)
+    block = s[i:j]
+    assert "nv.shade_anim" in block and "finish_cover_unlock" in block and block.count("dirty = 1;") == 2, "cover/shade block changed upstream"
+    s = s[:i] + ("            /* U60 motion: lock cover and shade on the shared curves (u60_motion.h) */\n"
+                 "            if (mo_step_cover(&nv, &st, now)) dirty = 1;\n"
+                 "            if (mo_step_shade(&nv, now)) dirty = 1;\n\n") + s[j:]
+    s = _sub1(s, "int main(int argc, char **argv)\n", MOTION_STEP_FNS + "int main(int argc, char **argv)\n", "motion step functions")
+    # page carousel settle after release
+    old = ("                    int fast = (dt < 260 && abs(dx) > 26);\n"
+           "                    if (dx < -58 || (fast && dx < 0))\n"
+           "                        nv.page = page_step(nv.page, 1);\n"
+           "                    else if (dx > 58 || (fast && dx > 0))\n"
+           "                        nv.page = page_step(nv.page, -1);\n")
+    new = ("                    int fast = (dt < 260 && abs(dx) > 26);\n"
+           "                    int settle_from = dx;   /* U60 motion: offset to settle from */\n"
+           "                    if (dx < -58 || (fast && dx < 0)) {\n"
+           "                        nv.page = page_step(nv.page, 1);\n"
+           "                        settle_from = dx + GFX_W;\n"
+           "                    } else if (dx > 58 || (fast && dx > 0)) {\n"
+           "                        nv.page = page_step(nv.page, -1);\n"
+           "                        settle_from = dx - GFX_W;\n"
+           "                    }\n"
+           "                    mo_start(&g_mo_page, (float)settle_from, 0.0f,\n"
+           "                             mo_dur_for((float)settle_from, (float)GFX_W, MO_MEDIUM), MO_EASE_OUT, now);\n")
+    s = _sub1(s, old, new, "page settle start")
+    old = ("        if (screen_on && dirty && !nv.sleep_req) {\n"
+           "            int dx = 0;\n"
+           "            if (t_active && drag_mode == 1) {\n"
+           "                dx = cur_x - down_x;\n")
+    new = ("        if (t_active) g_mo_page.on = 0;   /* a new touch takes over from the settle */\n"
+           "        if (screen_on && !nv.sleep_req && mo_pending()) dirty = 1;\n"
+           "        if (screen_on && dirty && !nv.sleep_req) {\n"
+           "            int dx = 0;\n"
+           "            if (!t_active && g_mo_page.on && !nv.in_cover && nv.subpage == SUB_NONE) {\n"
+           "                dx = (int)lroundf(mo_value(&g_mo_page, now));\n"
+           "            } else if (t_active && drag_mode == 1) {\n"
+           "                dx = cur_x - down_x;\n")
+    s = _sub1(s, old, new, "page settle render")
+    s = _sub1(s, "        int anim_60fps = t_active || (nv.in_cover && nv.cover_anim != 0) || (nv.shade_anim != 0);\n",
+              "        int anim_60fps = t_active || (nv.in_cover && nv.cover_anim != 0) || (nv.shade_anim != 0) || mo_pending();\n",
+              "motion 60 fps")
+    f.write_text(s, encoding="utf-8")
+    print("[OK] LCD motion: shared curves, number slides, page settle, battery-saver reduce")
+
+
+
+# ---------------------------------------------------------------------------
+# 25b. Web motion: live speed numbers slide to new values (300 ms, ease-out) on /u60/ and on
+#      the LuCI Overview and Cellular pages; no tween when the browser asks for reduced motion
+#      or the tab is hidden. Global prefers-reduced-motion rules live in the Liquid CSS. The
+#      /u60/ background poll stays at 3 s: the web phone needs it for incoming calls.
+# ---------------------------------------------------------------------------
+WEB_TWEEN_LUCI = r"""
+/* U60 motion: number that slides from the value shown last time to the new one. The view is
+ * rebuilt on every poll, so the last value is remembered per key, not per element. */
+var u60Tw = {};
+function tweenText(key, target, fmt) {
+	target = Number(target || 0);
+	var el = E('span', {}, [ fmt(target) ]);
+	var s = u60Tw[key], from = s ? s.shown : target;
+	if (s && s.raf) window.cancelAnimationFrame(s.raf);
+	s = u60Tw[key] = { shown: from, raf: 0 };
+	var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	if (from === target || reduce || document.hidden || !window.requestAnimationFrame) { s.shown = target; return el; }
+	el.textContent = fmt(from);
+	var t0 = window.performance.now();
+	var step = function(now) {
+		var k = Math.min(1, Math.max(0, (now - t0) / 300)), e = 1 - Math.pow(1 - k, 3);
+		s.shown = from + (target - from) * e;
+		el.textContent = fmt(s.shown);
+		s.raf = k < 1 ? window.requestAnimationFrame(step) : 0;
+	};
+	s.raf = window.requestAnimationFrame(step);
+	return el;
+}
+"""
+
+WEB_TWEEN_APP = r"""
+  /* U60 motion: number that slides to its new value (300 ms, ease-out). */
+  const u60Tw = {};
+  function tweenNum(id, target, fmt) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    target = Number(target || 0);
+    const s = u60Tw[id] || (u60Tw[id] = { shown: target, to: NaN, el: null, raf: 0 });
+    if (s.el === el && s.to === target) return;
+    const from = (s.el === el && Number.isFinite(s.shown)) ? s.shown : target;
+    s.el = el; s.to = target;
+    if (s.raf) cancelAnimationFrame(s.raf);
+    s.raf = 0;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (from === target || reduce || document.visibilityState === 'hidden') {
+      s.shown = target;
+      const t = fmt(target);
+      if (el.textContent !== t) el.textContent = t;
+      return;
+    }
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, Math.max(0, (now - t0) / 300)), e = 1 - Math.pow(1 - k, 3);
+      s.shown = from + (target - from) * e;
+      const t = fmt(s.shown);
+      if (el.textContent !== t) el.textContent = t;
+      s.raf = k < 1 ? requestAnimationFrame(step) : 0;
+    };
+    s.raf = requestAnimationFrame(step);
+  }
+"""
+
+def patch_web_motion():
+    app = OVERLAY / "www" / "u60" / "app.js"
+    s = app.read_text(encoding="utf-8")
+    if "tweenNum(" not in s:
+        anchor = "  function fmtBytes(b) {\n"
+        s = _sub1(s, anchor, WEB_TWEEN_APP.lstrip("\n") + "\n" + anchor, "/u60/ tween helper")
+        s = _sub1(s, "    setTxt('hm-rx', '↓ ' + fmtBps(w.rx_bps));\n    setTxt('hm-tx', '↑ ' + fmtBps(w.tx_bps));\n",
+                  "    tweenNum('hm-rx', w.rx_bps, v => '↓ ' + fmtBps(Math.round(v)));\n"
+                  "    tweenNum('hm-tx', w.tx_bps, v => '↑ ' + fmtBps(Math.round(v)));\n", "/u60/ speed tween")
+        app.write_text(s, encoding="utf-8")
+    views = OVERLAY / "www" / "luci-static" / "resources" / "view"
+    ov = views / "status" / "include" / "15_u60.js"
+    if ov.is_file():
+        s = ov.read_text(encoding="utf-8")
+        if "tweenText(" not in s:
+            s = _sub1(s, "\nfunction fmtBytes(b) {\n", "\n" + WEB_TWEEN_LUCI.lstrip("\n") + "\nfunction fmtBytes(b) {\n", "overview tween helper")
+            s = _sub1(s, "\t\t\t\t\t'↓ ' + fmtRate(w.rx_bps) + '  ↑ ' + fmtRate(w.tx_bps)\n",
+                      "\t\t\t\t\ttweenText('rx', w.rx_bps, function(v) { return '↓ ' + fmtRate(Math.round(v)); }), '  ',\n"
+                      "\t\t\t\t\ttweenText('tx', w.tx_bps, function(v) { return '↑ ' + fmtRate(Math.round(v)); })\n", "overview speed tween")
+            ov.write_text(s, encoding="utf-8")
+    md = views / "u60" / "modem.js"
+    if md.is_file():
+        s = md.read_text(encoding="utf-8")
+        if "tweenText(" not in s:
+            s = _sub1(s, "\nfunction fmtBytes(b) {\n", "\n" + WEB_TWEEN_LUCI.lstrip("\n") + "\nfunction fmtBytes(b) {\n", "modem tween helper")
+            s = _sub1(s, "[ '↓ ' + fmtBps(w.rx_bps) ]", "[ tweenText('rx', w.rx_bps, function(v) { return '↓ ' + fmtBps(Math.round(v)); }) ]", "modem rx tween")
+            s = _sub1(s, "[ '↑ ' + fmtBps(w.tx_bps) ]", "[ tweenText('tx', w.tx_bps, function(v) { return '↑ ' + fmtBps(Math.round(v)); }) ]", "modem tx tween")
+            md.write_text(s, encoding="utf-8")
+    print("[OK] Web motion: live speed slides on /u60/, Overview and Cellular; reduced motion honoured")
+
+
 def patch_ui_round2():
     ns = ROOT / "native-screen"
     gf = ns / "src" / "gfx.c"
@@ -6715,6 +6957,8 @@ if __name__ == "__main__":
     patch_dhcp_force()
     patch_ui_styles()
     patch_ui_round2()
+    patch_ui_motion()
+    patch_web_motion()
     patch_luci_max_content()
     patch_openclash_dns_preserve()
     patch_installer()

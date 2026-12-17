@@ -9,6 +9,12 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- LCD motion: live speed, data used, battery and signal numbers slide to new values (0.3 s) instead of jumping; the page carousel settles into place after a swipe (and springs back on a short swipe); the lock cover and the pull-down shade use the same curves, ease-in when leaving and ease-out when arriving. The screen only runs at 60 fps while something moves.
+- With the battery under 20 % and no charger, LCD animations are skipped and values change at once.
+- Web: live speed slides to new values on /u60/ and on the LuCI Overview and Cellular pages. With "reduce motion" turned on in the phone or computer, /u60/ and LuCI play no animations or transitions.
+- Each GitHub Release has an animated GIF of the LCD pages (lock screen unlock and every home page), rendered in CI with the same code as the device. docs/FORK.md shows the latest one.
+
+### build-56 (2026-12-17)
 - Upstream sync to dd40d3f (Jack-bin183/openwrt-Mu5250): Wi-Fi hardware offload.
   - Qualcomm IPAv5.5 + WCN7851 WDI3 hardware forwarding is on by default for Wi-Fi clients: after the first 5 packets of a connection, direct (non-proxied) IPv4 NAT and IPv6 traffic is forwarded by the IPA coprocessor instead of the CPU. USB tethering stays on software CDC-NCM, which works on every OS without drivers.
   - Proxied traffic still goes through OpenClash TPROXY; nftables raw notrack keeps it out of the offload path.
@@ -265,6 +271,12 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 小屏动效：实时网速、已用流量、电量和信号数值会在 0.3 秒内平滑过渡到新值，不再跳变；左右滑动切页后页面会顺滑归位（滑动距离短时回弹）；锁屏和下拉通知栏使用统一的动画曲线，离开时加速、到位时减速。只有画面在动时才以 60 fps 刷新。
+- 电量低于 20% 且未接充电器时，小屏不播放动画，数值直接切换。
+- 网页：/u60/ 和 LuCI 概览、蜂窝页的实时网速平滑过渡。手机或电脑开启“减弱动态效果”时，/u60/ 和 LuCI 不播放任何动画与过渡。
+- 每个 GitHub Release 附带小屏页面动图（锁屏解锁和各主页），由 CI 用和设备相同的代码生成；docs/FORK.md 显示最新一版。
+
+### build-56（2026-12-17）
 - 同步上游 dd40d3f（Jack-bin183/openwrt-Mu5250）：Wi-Fi 硬件转发加速。
   - 高通 IPAv5.5 + WCN7851 WDI3 硬件转发默认对 Wi-Fi 客户端开启：每个连接的前 5 个包之后，不走代理的 IPv4 NAT 和 IPv6 流量改由 IPA 协处理器转发，不再占用 CPU。USB 共享仍用软件 CDC-NCM，所有系统都免驱。
   - 走代理的流量仍经 OpenClash TPROXY；nftables raw notrack 让它不进入硬件转发。

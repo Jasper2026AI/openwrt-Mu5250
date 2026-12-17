@@ -143,3 +143,13 @@ body, #app {
 @media (prefers-reduced-motion: reduce) {
   .btn-primary:active, .btn-soft:active, .seg-btn:active, .tab-item:active { transform: none; }
 }
+
+/* U60 motion: honour "reduce motion" in the browser / OS for every animation and transition. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

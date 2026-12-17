@@ -150,3 +150,79 @@ old="    if (nv->toast[0] && ms_before(now_ms, nv->toast_until)) {\n        int 
 assert u.count(old)==1
 u=u.replace(old,"    { extern FILE *g_tlog; if (g_tlog && nv->toast[0] && getenv(\"U60_X_TOAST\")) fprintf(g_tlog, \"M\\n\"); }\n"+old)
 open(d+'/src/ui_main.c','w',encoding='utf-8').write(u)
+
+# frame sequences for animation previews (U60_X_SEQ=speed|page|cover|shade|carousel,
+# U60_X_SEQ_DIR=<dir>): renders BMP frames on a synthetic clock and writes index.txt with
+# "<file> <ms>" lines; make_gif.py turns them into a GIF. Uses the same motion code as the device.
+u=open(d+'/src/ui_main.c',encoding='utf-8').read()
+old="        render_frame(&g, &nv, &st, getenv(\"U60_X_DX\") ? atoi(getenv(\"U60_X_DX\")) : 0, mono_ms());\n"
+assert u.count(old)==1
+if 'mo_display_state' in u:
+    u=u.replace(old,r"""        if (getenv("U60_X_SEQ") && getenv("U60_X_SEQ_DIR")) {
+            const char *seq = getenv("U60_X_SEQ"), *sdir = getenv("U60_X_SEQ_DIR");
+            char fnm[600]; int fno = 0; uint32_t t = 100000u;
+            FILE *idx; snprintf(fnm, sizeof(fnm), "%s/index.txt", sdir); idx = fopen(fnm, "w");
+#define SEQ_SNAP(DX, MS) do { render_frame(&g, &nv, &st, (DX), t); \
+            snprintf(fnm, sizeof(fnm), "%s/f%04d.bmp", sdir, fno++); gfx_dump_bmp(&g, fnm); \
+            if (idx) fprintf(idx, "f%04d.bmp %d\n", fno - 1, (MS)); t += (MS); } while (0)
+            nv.in_cover = 0; nv.locked = 0; nv.page = dump_page;
+            if (!strcmp(seq, "speed")) {
+                st.rx_bps = 2400000; st.tx_bps = 310000; st.rsrp = -101; st.sinr = 4.0;
+                SEQ_SNAP(0, 900);
+                st.rx_bps = 48600000; st.tx_bps = 6200000; st.rsrp = -86; st.sinr = 17.5;
+                st.today_bytes += 2600000000ull; st.month_bytes += 2600000000ull;
+                for (int k = 0; k < 11; k++) SEQ_SNAP(0, 30);
+                SEQ_SNAP(0, 1200);
+                st.rx_bps = 31200000; st.tx_bps = 2100000;
+                for (int k = 0; k < 11; k++) SEQ_SNAP(0, 30);
+                SEQ_SNAP(0, 1200);
+            } else if (!strcmp(seq, "page")) {
+                SEQ_SNAP(0, 700);
+                for (int k = 1; k <= 5; k++) SEQ_SNAP(-k * 30, 30);           /* finger drags 150 px */
+                nv.page = page_step(nv.page, 1);
+                mo_start(&g_mo_page, (float)(GFX_W - 150), 0.0f, mo_dur_for((float)(GFX_W - 150), (float)GFX_W, MO_MEDIUM), MO_EASE_OUT, t);
+                while (g_mo_page.on) SEQ_SNAP((int)lroundf(mo_value(&g_mo_page, t)), 20);
+                SEQ_SNAP(0, 900);
+                for (int k = 1; k <= 3; k++) SEQ_SNAP(k * 15, 30);            /* short drag, snaps back */
+                mo_start(&g_mo_page, 45.0f, 0.0f, mo_dur_for(45.0f, (float)GFX_W, MO_MEDIUM), MO_EASE_OUT, t);
+                while (g_mo_page.on) SEQ_SNAP((int)lroundf(mo_value(&g_mo_page, t)), 20);
+                SEQ_SNAP(0, 900);
+            } else if (!strcmp(seq, "cover")) {
+                nv.in_cover = 1; nv.cover_y = 0.0f; nv.cover_anim = 0;
+                SEQ_SNAP(0, 700);
+                for (int k = 1; k <= 3; k++) { nv.cover_y = -k * 30.0f; SEQ_SNAP(0, 30); }
+                nv.cover_anim = -1;                                            /* let go early: springs back */
+                for (int k = 0; k < 40 && nv.cover_anim; k++) { mo_step_cover(&nv, &st, t); SEQ_SNAP(0, 20); }
+                SEQ_SNAP(0, 500);
+                for (int k = 1; k <= 4; k++) { nv.cover_y = -k * 40.0f; SEQ_SNAP(0, 30); }
+                nv.cover_anim = 1;                                             /* swipe up: unlocks */
+                for (int k = 0; k < 40 && nv.in_cover; k++) { mo_step_cover(&nv, &st, t); SEQ_SNAP(0, 20); }
+                SEQ_SNAP(0, 900);
+            } else if (!strcmp(seq, "shade")) {
+                SEQ_SNAP(0, 600);
+                nv.shade_y = -(float)GFX_H + 40.0f; nv.shade_anim = 1;
+                for (int k = 0; k < 40 && nv.shade_anim; k++) { mo_step_shade(&nv, t); SEQ_SNAP(0, 20); }
+                SEQ_SNAP(0, 900);
+                nv.shade_anim = -1;
+                for (int k = 0; k < 40 && nv.shade_anim; k++) { mo_step_shade(&nv, t); SEQ_SNAP(0, 20); }
+                SEQ_SNAP(0, 600);
+            } else if (!strcmp(seq, "carousel")) {
+                nv.in_cover = 1; nv.cover_y = 0.0f; nv.cover_anim = 0;
+                SEQ_SNAP(0, 1400);
+                nv.cover_anim = 1;
+                for (int k = 0; k < 40 && nv.in_cover; k++) { mo_step_cover(&nv, &st, t); SEQ_SNAP(0, 30); }
+                nv.page = 1;
+                for (int i = 0; i < NUM_PAGES; i++) {
+                    SEQ_SNAP(0, 1400);
+                    if (i == NUM_PAGES - 1) break;
+                    nv.page = page_step(nv.page, 1);
+                    mo_start(&g_mo_page, (float)GFX_W, 0.0f, MO_MEDIUM, MO_EASE_OUT, t);
+                    while (g_mo_page.on) SEQ_SNAP((int)lroundf(mo_value(&g_mo_page, t)), 30);
+                }
+            }
+            if (idx) fclose(idx);
+            gfx_fonts_close();
+            return 0;
+        }
+"""+old,1)
+open(d+'/src/ui_main.c','w',encoding='utf-8').write(u)

@@ -137,3 +137,13 @@ div[style*="grid-template-columns:repeat(auto-fit, minmax(70px, 1fr))"] > .iface
 .lq #maincontent {
 	padding-bottom: 64px;
 }
+
+/* U60 motion: honour "reduce motion" in the browser / OS for every animation and transition. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
