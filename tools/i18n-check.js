@@ -21,7 +21,7 @@ const CAMEL_OK = new Set(['eSIM', 'eSIMs', 'eUICC', 'QoS', 'IoT', 'WeCom', 'WeCh
 	'WiFi', 'LuCI', 'OpenWrt', 'TikTok', 'YouTube', 'PayPal', 'WhatsApp', 'LinkedIn', 'JavaScript']);
 function glued(src, out) {
 	return (out.match(/[A-Za-z0-9]*[a-z][A-Z][A-Za-z0-9]*/g) || [])
-		.filter(w => !src.includes(w) && !CAMEL_OK.has(w));
+		.filter(w => !src.includes(w) && !CAMEL_OK.has(w.replace(/\d+$/, '')));
 }
 
 function luciToEN() {
@@ -59,18 +59,100 @@ function walk(dir, ext, out = []) {
 	return out;
 }
 
-function candidates(text, html) {
+// Pull every string literal out of a JS file: '...', "..." and `...` (template literals,
+// including ones nested inside ${...}). In a template literal each ${...} becomes "0", which
+// is what the translator sees once the page fills it in. Comments and regex literals are skipped.
+function jsLiterals(src) {
 	const out = [];
-	const q = /(['"`])((?:\\.|(?!\1).)*?[一-鿿](?:\\.|(?!\1).)*?)\1/g;
-	let m;
-	while ((m = q.exec(text))) out.push(m[2]);
-	if (html) {
-		const t = />([^<>]*[一-鿿][^<>]*)</g;
-		while ((m = t.exec(text))) out.push(m[1].trim());
+	let i = 0;
+	const n = src.length;
+	function skipRegex(k) {           // k at '/', returns index after the regex
+		let inCls = false;
+		for (k++; k < n; k++) {
+			const c = src[k];
+			if (c === '\\') { k++; continue; }
+			if (c === '[') inCls = true;
+			else if (c === ']') inCls = false;
+			else if (c === '/' && !inCls) { k++; while (k < n && /[a-z]/i.test(src[k])) k++; return k; }
+			else if (c === '\n') return k;
+		}
+		return k;
 	}
-	return out
-		.filter(s => !s.includes('${') && !s.includes('<'))
-		.map(s => s.replace(/\\n/g, '\n'));
+	function quoted(k, q) {           // k at opening quote
+		let v = '';
+		for (k++; k < n; k++) {
+			const c = src[k];
+			if (c === '\\') { v += src[k] + src[k + 1]; k++; continue; }
+			if (c === q || c === '\n') break;
+			v += c;
+		}
+		out.push(v);
+		return k + 1;
+	}
+	function template(k) {            // k at opening backtick
+		let v = '';
+		for (k++; k < n; k++) {
+			const c = src[k];
+			if (c === '\\') { v += src[k] + src[k + 1]; k++; continue; }
+			if (c === '`') break;
+			if (c === '$' && src[k + 1] === '{') { v += '0'; k = code(k + 2, true) - 1; continue; }
+			v += c;
+		}
+		out.push(v);
+		return k + 1;
+	}
+	function code(k, inExpr) {        // scan code; inExpr: stop at the matching '}'
+		let depth = 0, prev = '';
+		while (k < n) {
+			const c = src[k];
+			if (c === '/' && src[k + 1] === '/') { while (k < n && src[k] !== '\n') k++; continue; }
+			if (c === '/' && src[k + 1] === '*') { const e = src.indexOf('*/', k + 2); k = e < 0 ? n : e + 2; continue; }
+			if (c === "'" || c === '"') { k = quoted(k, c); prev = 'a'; continue; }
+			if (c === '`') { k = template(k); prev = 'a'; continue; }
+			if (c === '/' && (prev === '' || /[(,=:[!&|?{};+\-*%<>~^]/.test(prev))) { k = skipRegex(k); prev = 'a'; continue; }
+			if (c === '{') depth++;
+			if (c === '}') { if (inExpr && depth === 0) return k + 1; depth--; }
+			if (!/\s/.test(c)) prev = /[\w$)\]]/.test(c) ? 'a' : c;
+			k++;
+		}
+		return k;
+	}
+	code(0, false);
+	return out;
+}
+
+const UI_ATTRS = /\b(?:title|placeholder|aria-label|alt|data-tip)\s*=\s*(["'])(.*?)\1/g;
+
+// What the page shows from one literal: the whole string, or for HTML the text between tags
+// plus title / placeholder / aria-label / alt values.
+function uiTexts(lit) {
+	if (!/[\u4e00-\u9fff]/.test(lit)) return [];
+	lit = lit.replace(/\\n/g, '\n').replace(/\\(["'`\\])/g, '$1');
+	if (!/<[a-zA-Z\/!]/.test(lit)) return [lit];
+	const out = [];
+	let m;
+	while ((m = UI_ATTRS.exec(lit))) out.push(m[2]);
+	for (const seg of lit.replace(/<[^>]*>/g, '\u0001').split('\u0001')) {
+		const t = seg.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+		if (/[\u4e00-\u9fff]/.test(t)) out.push(t.trim());
+	}
+	return out;
+}
+
+function candidates(text, html) {
+	if (html) {
+		// LuCI .htm templates: markup outside <script> plus the literals inside it
+		const out = [];
+		const scripts = [];
+		const markup = text.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi, (all, js) => { scripts.push(js); return ' '; })
+		                   .replace(/<%[\s\S]*?%>/g, '0');
+		out.push(...uiTexts(markup));
+		for (const js of scripts) for (const lit of jsLiterals(js)) out.push(...uiTexts(lit));
+		return out.filter(Boolean);
+	}
+	const out = [];
+	for (const lit of jsLiterals(text)) out.push(...uiTexts(lit));
+	return out.filter(Boolean);
 }
 
 function loadAllow() {
@@ -97,12 +179,29 @@ const groups = [
 ];
 groups[1].tr = groups[0].tr;
 
+// Messages the device scripts send back to LuCI and /u60/ (errors, progress, status). Shown
+// through either translator, so both must handle them. Push notification text, SMS keyword
+// matching and carrier names are data and go in i18n-allow.txt.
+{
+	const luci = groups[0].tr, app = groups[2].tr;
+	groups.push({ name: 'Device messages', html: false, raw: true,
+		tr: v => { const a = luci(v); return /[\u4e00-\u9fff]/.test(a) ? a : app(v); },
+		files: ['www/cgi-bin/u60-api', 'usr/bin/u60-ctl', 'usr/sbin/u60-ipa-accel', 'usr/sbin/u60-kmod-ctl',
+		        'usr/sbin/u60-wifi-mgr', 'usr/libexec/rpcd/u60.euicc', 'usr/libexec/u60-nbr-sweep.sh',
+		        'usr/libexec/luci-speedtest/runner'].map(f => path.join(OV, f)).filter(f => fs.existsSync(f)) });
+}
+
 const allow = loadAllow();
 let missing = 0;
 for (const g of groups) {
 	const seen = new Map();
 	for (const f of g.files) {
-		for (const s of candidates(fs.readFileSync(f, 'utf8'), g.html)) {
+		const body = fs.readFileSync(f, 'utf8');
+		const found = g.raw
+			? (body.match(/(['"])((?:\\.|(?!\1)[^\n])*?[\u4e00-\u9fff](?:\\.|(?!\1)[^\n])*?)\1/g) || [])
+				.map(q => q.slice(1, -1).replace(/\{[^{}]*\}|\$\{[^{}]*\}/g, '0'))
+			: candidates(body, g.html);
+		for (const s of found) {
 			if (seen.has(s) || allow.has(s)) continue;
 			const o = g.tr(s);
 			if (HZ.test(o)) seen.set(s, path.relative(ROOT, f) + ': ' + o);

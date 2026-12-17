@@ -2704,6 +2704,17 @@ def patch_sms_raw_and_i18n():
                   "\t\t\t\t\treturn orig.apply(root, a);\n"
                   "\t\t\t\t};\n"
                   "\t\t\t});\n"
+                  "\t\t\t/* placeholders / tooltips set directly (el.placeholder = ..., setAttribute) */\n"
+                  "\t\t\tvar sa = Element.prototype.setAttribute, ATTR = { placeholder: 1, title: 1, 'aria-label': 1 };\n"
+                  "\t\t\tElement.prototype.setAttribute = function (k, v) {\n"
+                  "\t\t\t\treturn sa.call(this, k, ATTR[k] ? trArg(v) : v);\n"
+                  "\t\t\t};\n"
+                  "\t\t\t[[root.HTMLInputElement, 'placeholder'], [root.HTMLTextAreaElement, 'placeholder'], [root.HTMLElement, 'title']].forEach(function (cp) {\n"
+                  "\t\t\t\tvar d = cp[0] && Object.getOwnPropertyDescriptor(cp[0].prototype, cp[1]);\n"
+                  "\t\t\t\tif (!d || !d.set) return;\n"
+                  "\t\t\t\tObject.defineProperty(cp[0].prototype, cp[1], { configurable: true, get: d.get,\n"
+                  "\t\t\t\t\tset: function (v) { d.set.call(this, trArg(v)); } });\n"
+                  "\t\t\t});\n"
                   "\t\t\tif (root.L && L.require) L.require('ui').then(function (ui) {\n"
                   "\t\t\t\t['showModal', 'addNotification'].forEach(function (k) {\n"
                   "\t\t\t\t\tvar orig = ui[k];\n"
@@ -6612,6 +6623,77 @@ def patch_web_motion():
     print("[OK] Web motion: live speed slides on /u60/, Overview and Cellular; reduced motion honoured")
 
 
+
+# ---------------------------------------------------------------------------
+# 25c. /u60/ translator: attributes the page shows. Text was translated, but placeholders,
+#      tooltips and aria labels set from index.html, by .placeholder / .title / setAttribute,
+#      or on a translate="no" input stayed Chinese in English mode. Translate them as they are
+#      set, keep the original so switching back to Chinese restores it.
+# ---------------------------------------------------------------------------
+U60_ATTR_HOOKS_JS = r"""
+  /* U60: attributes the page shows (placeholder, title, aria-label) */
+  try {
+    var U60_ATTRS = { placeholder: 1, title: 1, 'aria-label': 1 };
+    var U60_HZ = /[\u4e00-\u9fff]/;
+    var saDesc = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (k, v) {
+      if (curLang !== 'cn' && U60_ATTRS[k] && typeof v === 'string' && U60_HZ.test(v)) v = tr(v);
+      return saDesc.call(this, k, v);
+    };
+    var hookProp = function (C, prop) {
+      var d = C && Object.getOwnPropertyDescriptor(C.prototype, prop);
+      if (!d || !d.set) return;
+      Object.defineProperty(C.prototype, prop, { configurable: true, get: d.get,
+        set: function (v) { if (curLang !== 'cn' && typeof v === 'string' && U60_HZ.test(v)) v = tr(v); d.set.call(this, v); } });
+    };
+    hookProp(W.HTMLInputElement, 'placeholder');
+    hookProp(W.HTMLTextAreaElement, 'placeholder');
+    hookProp(W.HTMLElement, 'title');
+    W._u60AttrPass = function () {
+      document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function (el) {
+        for (var k in U60_ATTRS) {
+          var o = el.getAttribute('data-u60o-' + k);
+          if (o == null) {
+            o = el.getAttribute(k);
+            if (!o || !U60_HZ.test(o)) continue;
+            saDesc.call(el, 'data-u60o-' + k, o);
+          }
+          saDesc.call(el, k, curLang === 'cn' ? o : tr(o));
+        }
+      });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', W._u60AttrPass);
+    else W._u60AttrPass();
+  } catch (e) {}
+
+"""
+
+def patch_u60_attr_i18n():
+    f = OVERLAY / "www" / "u60" / "i18n.js"
+    if not f.is_file():
+        return
+    s = f.read_text(encoding="utf-8")
+    if "_u60AttrPass" in s:
+        return
+    s = _sub1(s, "  /* Universal zero-flicker interception for dynamic innerHTML & textContent updates */\n",
+              U60_ATTR_HOOKS_JS.lstrip("\n") + "  /* Universal zero-flicker interception for dynamic innerHTML & textContent updates */\n",
+              "i18n.js attribute hooks")
+    s = _sub1(s, "    applyStatic();\n    if (typeof W._u60Rerender === 'function') W._u60Rerender();\n",
+              "    applyStatic();\n    if (typeof W._u60AttrPass === 'function') W._u60AttrPass();\n"
+              "    if (typeof W._u60Rerender === 'function') W._u60Rerender();\n", "i18n.js attribute pass on language switch")
+    # innerHTML with translate="no": the element's own placeholder / title still gets translated
+    s = _sub1(s, "    return ihDesc.get.call(t);\n  }\n\n  function trHtml(html) {",
+              "    t.content.querySelectorAll('[translate=\"no\"]').forEach(function (el) {\n"
+              "      for (var k in keep) {\n"
+              "        var v = el.getAttribute(k);\n"
+              "        if (v && /[\\u4e00-\\u9fff]/.test(v)) el.setAttribute(k, tr(v));\n"
+              "      }\n"
+              "    });\n"
+              "    return ihDesc.get.call(t);\n  }\n\n  function trHtml(html) {", "i18n.js translate=no attributes")
+    f.write_text(s, encoding="utf-8")
+    print("[OK] /u60/ i18n: placeholders, tooltips and aria labels follow the language")
+
+
 def patch_ui_round2():
     ns = ROOT / "native-screen"
     gf = ns / "src" / "gfx.c"
@@ -6959,6 +7041,7 @@ if __name__ == "__main__":
     patch_ui_round2()
     patch_ui_motion()
     patch_web_motion()
+    patch_u60_attr_i18n()
     patch_luci_max_content()
     patch_openclash_dns_preserve()
     patch_installer()

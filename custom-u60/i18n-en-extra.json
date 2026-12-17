@@ -3761,7 +3761,7 @@
 ],
 [
 "例如：拾到请联系 138xxxx，必有酬谢",
-"e.g. Found it? Please call 138xxxx – reward offered"
+"e.g. If found, please call 138xxxx. Reward offered"
 ],
 [
 "平时也在锁屏显示「失物招领」",
@@ -6910,5 +6910,137 @@
 [
 "切换 IPA 硬件加速失败",
 "Could not switch IPA hardware offload"
+],
+[
+"空闲等待",
+"Idle wait"
+],
+[
+" · 空闲等待 ",
+" · idle wait "
+],
+[
+"采集预热中",
+"Capture warming up"
+],
+[
+"采集预热",
+"Capture warm-up"
+],
+[
+"择优",
+" (fastest)"
+],
+[
+"分段 / 缺片",
+"Segments / missing"
+],
+[
+" · DIAG 观测 ",
+" · DIAG seen "
+],
+[
+"（匹配 ",
+" (matched "
+],
+[
+" · 轮询 P99 ",
+" · poll P99 "
+],
+[
+" · 环丢弃 ",
+" · ring drops "
+],
+[
+"输出 ",
+"Output "
+],
+[
+" 条记录 · 原始 ",
+" records · raw "
+],
+[
+" · 原始 ",
+" · raw "
+],
+[
+"条记录",
+"records"
+],
+[
+"留空跟随策略，填写 0–5000 的整数可覆盖默认值。0 为持续轮询，功耗和发热较高。",
+"Leave empty to follow the policy, or enter a whole number from 0 to 5000 to override it. 0 polls continuously, with higher power use and heat."
+],
+[
+"已开始信令抓取",
+"Signaling capture started"
+],
+[
+"内置贴片卡 · 当前",
+"Built-in eSIM · current"
+],
+[
+"支持企业微信、TG、SMTP 邮件、Webhook 与 Bark",
+"Supports WeCom, TG, SMTP email, Webhook and Bark"
+],
+[
+"启用 SMTP 邮件推送",
+"Enable SMTP email push"
+],
+[
+"无加密",
+"No encryption"
+],
+[
+"IPA 硬件加速",
+"IPA hardware offload"
+],
+[
+"Qualcomm IPA 硬件转发加速",
+"Qualcomm IPA hardware forwarding"
+],
+[
+"纯软件转发",
+"Software forwarding only"
+],
+[
+"硬件卸载流量 (↓ / ↑)",
+"Offloaded traffic (↓ / ↑)"
+],
+[
+"国内直连 IPv4/IPv6 流量由 SDX75 IPAv5.5 与 WCN7851 WDI3 (",
+"Direct mainland IPv4/IPv6 traffic is offloaded by the SDX75 IPAv5.5 and WCN7851 WDI3 ("
+],
+[
+") 硬件直通卸载，海外流量继续经 OpenClash TPROXY (",
+") in hardware; overseas traffic still goes through OpenClash TPROXY ("
+],
+[
+") 透明分流。",
+") split routing."
+],
+[
+"自动 · ",
+"Auto · "
+],
+[
+"仅采集到 DIAG 日志头，消息载荷不可用，无法确定具体类型。",
+"Only the DIAG log header was captured; the payload is unavailable, so the message type cannot be determined."
+],
+[
+"另一个硬件加速切换任务正在执行中",
+"Another hardware offload switch is already running"
+],
+[
+"当前运行内核未包含 Qualcomm IPAv5.5 硬件加速接口 (/dev/ipa)",
+"The running kernel has no Qualcomm IPAv5.5 offload interface (/dev/ipa)"
+],
+[
+"热重载 WCN7851 Wi-Fi 7 WDI3 硬件管道失败，请重启设备生效",
+"Could not reload the WCN7851 Wi-Fi 7 WDI3 hardware pipes; restart the device to apply"
+],
+[
+"Wi-Fi 二维码",
+"Wi-Fi QR code"
 ]
 ]

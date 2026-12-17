@@ -9,6 +9,12 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- /u60/ and LuCI in English: no more half-translated text. The IPA hardware offload card read "纯Software forwarding", "Unload" and "透明m流"; it is now fully English, as are 30 other strings in signaling capture, email push, eSIM and the speed test page.
+- Placeholders, tooltips and accessibility labels follow the language too (for example the APN, idle wait and Lost & Found note fields, and the Wi-Fi QR button). Switching /u60/ back to Chinese restores them.
+- Messages from the device (IPA offload errors, signaling decoder notes) are translated.
+- The English check now reads HTML templates, attributes and device messages, and was confirmed by loading /u60/ in a browser and opening every tab.
+
+### build-57 (2026-12-17)
 - LCD motion: live speed, data used, battery and signal numbers slide to new values (0.3 s) instead of jumping; the page carousel settles into place after a swipe (and springs back on a short swipe); the lock cover and the pull-down shade use the same curves, ease-in when leaving and ease-out when arriving. The screen only runs at 60 fps while something moves.
 - With the battery under 20 % and no charger, LCD animations are skipped and values change at once.
 - Web: live speed slides to new values on /u60/ and on the LuCI Overview and Cellular pages. With "reduce motion" turned on in the phone or computer, /u60/ and LuCI play no animations or transitions.
@@ -271,6 +277,12 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- /u60/ 和 LuCI 英文界面不再出现半中半英：IPA 硬件转发卡片之前显示“纯Software forwarding”“Unload”“透明m流”，现已全部改为英文；信令采集、邮件推送、eSIM、测速页另有 30 条文字一并补齐。
+- 输入框提示、悬停提示和无障碍标签也随语言切换（如 APN、空闲等待、防丢留言输入框和 Wi-Fi 二维码按钮）。/u60/ 切回中文时会恢复原文。
+- 设备返回的提示（IPA 硬件转发错误、信令解码说明）补齐英文。
+- 英文检查现在会读取 HTML 模板、属性和设备返回的提示，并在浏览器中打开 /u60/ 逐个标签页核对过。
+
+### build-57（2026-12-17）
 - 小屏动效：实时网速、已用流量、电量和信号数值会在 0.3 秒内平滑过渡到新值，不再跳变；左右滑动切页后页面会顺滑归位（滑动距离短时回弹）；锁屏和下拉通知栏使用统一的动画曲线，离开时加速、到位时减速。只有画面在动时才以 60 fps 刷新。
 - 电量低于 20% 且未接充电器时，小屏不播放动画，数值直接切换。
 - 网页：/u60/ 和 LuCI 概览、蜂窝页的实时网速平滑过渡。手机或电脑开启“减弱动态效果”时，/u60/ 和 LuCI 不播放任何动画与过渡。

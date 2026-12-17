@@ -7,3 +7,11 @@
 ").replace(/(?:省|市|壮族自治区|回族自治区|维吾尔自治区|自治区)$/g, "
 # Internal lookup key in /u60/sig-flow.js, never shown.
 "NR:RRC:RRC 恢复:"
+# u60-ctl: OpenClash proxy group names it looks for in the user's YAML (data).
+"默认代理"
+"节点选择"
+"🚀 节点选择"
+# u60-ctl: keywords for spotting verification-code SMS, and a modem RAT value in a shell pattern.
+"码"
+"驗證"
+"无网"
