@@ -9,6 +9,13 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- Upstream sync to 4533ec5 (Jack-bin183/openwrt-Mu5250):
+  - Installs no longer roll back when the build machine used a restrictive umask: file modes are normalized when building, packaging and installing, and rollback reports show more.
+  - Hardware offload: IPv4 upload NAT is offloaded again; Wi-Fi uses the stock AP-mode IPA setting (gIPAConfig 0x6d), which fixes Wi-Fi receive buffer starvation and offloads both directions. Single-user TX beamforming stays on.
+  - The router's TCP receive buffer can grow to 16 MB again (faster proxied downloads); incoming TCP MSS is clamped to 1360 / 1340 for carriers with a 1400-byte MTU.
+  - Wi-Fi TX power: new default 30 dBm on every band and an 8–30 dBm range. The driver still limits it to the legal maximum for the country and channel. Your current TX power settings are kept: upstream's one-time upgrade to 30 dBm is not applied here.
+- English for the two new TX power messages.
+
 - /u60/ and LuCI in English: no more half-translated text. The IPA hardware offload card read "纯Software forwarding", "Unload" and "透明m流"; it is now fully English, as are 30 other strings in signaling capture, email push, eSIM and the speed test page.
 - Placeholders, tooltips and accessibility labels follow the language too (for example the APN, idle wait and Lost & Found note fields, and the Wi-Fi QR button). Switching /u60/ back to Chinese restores them.
 - Messages from the device (IPA offload errors, signaling decoder notes) are translated.
@@ -277,6 +284,13 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 同步上游 4533ec5（Jack-bin183/openwrt-Mu5250）：
+  - 编译机文件权限设置异常时，安装后不会再自动回滚：编译、打包、安装三个环节都会修正文件权限，回滚报告信息也更完整。
+  - 硬件转发：IPv4 上行 NAT 恢复硬件转发；Wi-Fi 改用原厂 AP 模式的 IPA 参数（gIPAConfig 0x6d），修复无线接收缓冲不足，上下行都能走硬件。单用户波束成形保持开启。
+  - 路由器 TCP 接收缓冲上限恢复到 16 MB（走代理下载更快）；入站 TCP MSS 限制为 1360 / 1340，适配 1400 字节 MTU 的运营商网络。
+  - Wi-Fi 发射功率：新设备默认 30 dBm，可调范围 8–30 dBm，驱动仍会按国家和信道的法规上限自动限制。你现有的发射功率设置保持不变：上游升级时统一改成 30 dBm 的迁移在本固件中不执行。
+- 新增的两条发射功率提示补齐英文。
+
 - /u60/ 和 LuCI 英文界面不再出现半中半英：IPA 硬件转发卡片之前显示“纯Software forwarding”“Unload”“透明m流”，现已全部改为英文；信令采集、邮件推送、eSIM、测速页另有 30 条文字一并补齐。
 - 输入框提示、悬停提示和无障碍标签也随语言切换（如 APN、空闲等待、防丢留言输入框和 Wi-Fi 二维码按钮）。/u60/ 切回中文时会恢复原文。
 - 设备返回的提示（IPA 硬件转发错误、信令解码说明）补齐英文。

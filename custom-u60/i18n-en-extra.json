@@ -7042,5 +7042,13 @@
 [
 "Wi-Fi 二维码",
 "Wi-Fi QR code"
+],
+[
+" 频段发射功率需在 8–30 dBm 之间",
+" TX power must be 8–30 dBm"
+],
+[
+" 发射功率须在 8~30 dBm 之间",
+" TX power must be 8–30 dBm"
 ]
 ]

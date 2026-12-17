@@ -2648,6 +2648,28 @@ def patch_ipa_keep_openclash():
     print("[OK] IPA offload leaves OpenClash settings alone")
 
 
+
+# ---------------------------------------------------------------------------
+# 9x. Wi-Fi TX power: keep the user's setting. Upstream (96d61e3) raised the defaults and the
+#     maximum to 30 dBm, and added a one-time migration that rewrites every radio at 23 dBm or
+#     less to 30 dBm on upgrade. Keep the new defaults and the 8-30 dBm range, drop the
+#     migration: existing settings stay exactly as the user chose them.
+# ---------------------------------------------------------------------------
+def patch_wifi_keep_txpower():
+    f = OVERLAY / "usr" / "sbin" / "u60-wifi-mgr"
+    if not f.is_file():
+        return
+    s = f.read_text(encoding="utf-8")
+    if "function migrate_txpower_once(ctx) {\n" not in s or "U60 custom: keep the user's TX power" in s:
+        return
+    s = _sub1(s, "function migrate_txpower_once(ctx) {\n",
+              "function migrate_txpower_once(ctx) {\n"
+              "\treturn false;   // U60 custom: keep the user's TX power, never rewrite it on upgrade\n",
+              "u60-wifi-mgr: no TX power migration")
+    f.write_text(s, encoding="utf-8")
+    print("[OK] Wi-Fi: TX power settings kept on upgrade (no 30 dBm migration)")
+
+
 def patch_sms_raw_and_i18n():
     import json
     extra = load_en_extra()
@@ -7023,6 +7045,7 @@ if __name__ == "__main__":
     patch_tproxy_table354()
     patch_native_screen()
     patch_ipa_keep_openclash()
+    patch_wifi_keep_txpower()
     patch_sms_raw_and_i18n()
     patch_speedtest_i18n()
     patch_lcd_polish()
