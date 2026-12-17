@@ -12,7 +12,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 - Upstream sync to dd40d3f (Jack-bin183/openwrt-Mu5250): Wi-Fi hardware offload.
   - Qualcomm IPAv5.5 + WCN7851 WDI3 hardware forwarding is on by default for Wi-Fi clients: after the first 5 packets of a connection, direct (non-proxied) IPv4 NAT and IPv6 traffic is forwarded by the IPA coprocessor instead of the CPU. USB tethering stays on software CDC-NCM, which works on every OS without drivers.
   - Proxied traffic still goes through OpenClash TPROXY; nftables raw notrack keeps it out of the offload path.
-  - On first start with offload, OpenClash's mainland bypass (china_ip_route / china_ip6_route, domain source mrs) is turned on once if it was off, so mainland traffic can be offloaded. You can turn it off again in OpenClash; it is not re-applied.
+  - Your OpenClash settings are left alone. Upstream turns on OpenClash's mainland bypass when offload starts and restarts OpenClash; this build does neither. With the bypass off, mainland traffic keeps going through OpenClash and is simply not offloaded.
   - Offloaded bytes are added to the home page live speed and the data quota. The live speed keeps our window of at least 0.9 s, which now also restarts when the offload counters reset.
   - Turn offload on or off without a restart on the Kernel Modules page or in /u60/.
 - English for the 37 new offload strings.
@@ -267,7 +267,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 - 同步上游 dd40d3f（Jack-bin183/openwrt-Mu5250）：Wi-Fi 硬件转发加速。
   - 高通 IPAv5.5 + WCN7851 WDI3 硬件转发默认对 Wi-Fi 客户端开启：每个连接的前 5 个包之后，不走代理的 IPv4 NAT 和 IPv6 流量改由 IPA 协处理器转发，不再占用 CPU。USB 共享仍用软件 CDC-NCM，所有系统都免驱。
   - 走代理的流量仍经 OpenClash TPROXY；nftables raw notrack 让它不进入硬件转发。
-  - 首次启用硬件转发时，如果 OpenClash 的“大陆白名单绕行”（china_ip_route / china_ip6_route，域名来源 mrs）是关着的，会自动打开一次，好让国内流量走硬件转发。之后可以在 OpenClash 里关掉，不会再被改回来。
+  - 不会改动你的 OpenClash 设置。上游在启用硬件转发时会打开 OpenClash 的“大陆白名单绕行”并重启 OpenClash，本固件两样都不做。绕行关着时，国内流量照常经过 OpenClash，只是不走硬件转发。
   - 硬件转发的流量会计入首页实时网速和流量配额。实时网速保留我们至少 0.9 秒的统计窗口，硬件计数器重置时也会重新开始统计。
   - 可在“内核模块”页或 /u60/ 里免重启开关硬件转发。
 - 新增的 37 条硬件转发文字补齐英文。

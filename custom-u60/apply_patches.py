@@ -2618,6 +2618,36 @@ def patch_speedtest_i18n():
     print("[OK] speed test page: English menu title + runtime translation")
 
 
+
+# ---------------------------------------------------------------------------
+# 9y. IPA hardware offload must not change the user's OpenClash settings.
+#     Upstream turns on OpenClash's mainland bypass (china_ip_route / china_ip6_route,
+#     domain source mrs) once at boot in /etc/init.d/u60-ipacm, and again every time
+#     offload is turned on in u60-ipa-accel (which also restarts OpenClash). Here both
+#     become no-ops: offload still runs, OpenClash stays exactly as the user set it. With
+#     the bypass off, mainland traffic simply keeps going through OpenClash and is not
+#     offloaded; the Kernel Modules page already says so.
+# ---------------------------------------------------------------------------
+def patch_ipa_keep_openclash():
+    init = OVERLAY / "etc" / "init.d" / "u60-ipacm"
+    if init.is_file():
+        s = init.read_text(encoding="utf-8")
+        if "\tseed_openclash_cn_fastpath\n" in s:
+            s = _sub1(s, "\tseed_openclash_cn_fastpath\n",
+                      "\t# seed_openclash_cn_fastpath   # U60 custom: never change OpenClash settings\n",
+                      "u60-ipacm: keep OpenClash settings")
+            init.write_text(s, encoding="utf-8")
+    acc = OVERLAY / "usr" / "sbin" / "u60-ipa-accel"
+    if acc.is_file():
+        s = acc.read_text(encoding="utf-8")
+        if "\t\tensure_openclash_cn_bypass\n" in s:
+            s = _sub1(s, "\t\tensure_openclash_cn_bypass\n",
+                      "\t\t# ensure_openclash_cn_bypass   # U60 custom: never change or restart OpenClash\n",
+                      "u60-ipa-accel: keep OpenClash settings")
+            acc.write_text(s, encoding="utf-8")
+    print("[OK] IPA offload leaves OpenClash settings alone")
+
+
 def patch_sms_raw_and_i18n():
     import json
     extra = load_en_extra()
@@ -6672,6 +6702,7 @@ if __name__ == "__main__":
     patch_mobile_console()
     patch_tproxy_table354()
     patch_native_screen()
+    patch_ipa_keep_openclash()
     patch_sms_raw_and_i18n()
     patch_speedtest_i18n()
     patch_lcd_polish()
