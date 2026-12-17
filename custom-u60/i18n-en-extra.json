@@ -6762,5 +6762,153 @@
 [
 "默认承载激活",
 "Default bearer activation"
+],
+[
+"当前内核未包含 IPA 驱动",
+"The running kernel has no IPA driver"
+],
+[
+"IPAv5.5 + WDI3 硬件卸载运行中",
+"IPAv5.5 + WDI3 hardware offload running"
+],
+[
+"已启用 · 待就绪",
+"Enabled · not ready yet"
+],
+[
+"已停用（Linux 软件转发）",
+"Off (Linux software forwarding)"
+],
+[
+"Qualcomm SDX75 IPAv5.5 + WCN7851 WDI3 硬件转发加速",
+"Qualcomm SDX75 IPAv5.5 + WCN7851 WDI3 hardware forwarding"
+],
+[
+"国内直连 IPv4 NAT 与 IPv6 路由流量由 IPAv5.5 硬件协处理器与 Wi-Fi 7 WDI3 环形队列零拷贝卸载；海外代理流量自动经 OpenClash TPROXY (nftables raw notrack 隔离保护) 透明分流，互不抢占。",
+"Direct mainland IPv4 NAT and IPv6 routed traffic is offloaded zero-copy to the IPAv5.5 coprocessor and the Wi-Fi 7 WDI3 rings. Proxied overseas traffic still goes through OpenClash TPROXY (kept apart with nftables raw notrack), so the two do not compete."
+],
+[
+"正在切回软件转发并重载无线驱动...",
+"Switching back to software forwarding and reloading the Wi-Fi driver..."
+],
+[
+"正在启用 IPAv5.5 + WDI3 硬件加速...",
+"Turning on IPAv5.5 + WDI3 hardware offload..."
+],
+[
+"切换失败",
+"Switch failed"
+],
+[
+"已启用 Qualcomm IPAv5.5 + WDI3 硬件转发加速",
+"Qualcomm IPAv5.5 + WDI3 hardware forwarding is on"
+],
+[
+"已停用 IPA 硬件加速并切换至软件网桥转发",
+"IPA hardware offload is off; using software bridge forwarding"
+],
+[
+"切换 IPA 硬件加速失败：",
+"Could not switch IPA hardware offload: "
+],
+[
+"停用 IPA 硬件加速",
+"Turn off IPA hardware offload"
+],
+[
+"启用 IPA 硬件加速",
+"Turn on IPA hardware offload"
+],
+[
+"控制守护进程与无线管道",
+"Control daemon and Wi-Fi pipes"
+],
+[
+"硬件流触发阈值：",
+"Hardware flow threshold: "
+],
+[
+" 个数据包后卸载",
+" packets before offload"
+],
+[
+"OpenClash 分流协同状态",
+"OpenClash split routing"
+],
+[
+"未启用代理（全流量硬件卸载）",
+"No proxy (all traffic offloaded)"
+],
+[
+"Global 全局隧道（全走代理）",
+"Global tunnel (all traffic proxied)"
+],
+[
+"国内 Real-IP 硬件直通 + 海外 TPROXY",
+"Mainland Real-IP offloaded + overseas TPROXY"
+],
+[
+"请开启大陆白名单绕行",
+"Turn on the mainland bypass list"
+],
+[
+"硬件直通数据包：↓ ",
+"Offloaded packets: ↓ "
+],
+[
+" 包",
+" packets"
+],
+[
+"IPA 硬件直通累计流量 (",
+"IPA offloaded traffic total ("
+],
+[
+"已自动合入首页实时网速与流量配额统计",
+"Already included in the home page live speed and data quota"
+],
+[
+"IPA 硬件加速已启用",
+"IPA hardware offload on"
+],
+[
+"当前内核不支持",
+"Not supported by this kernel"
+],
+[
+"待就绪",
+"Not ready yet"
+],
+[
+"软件转发",
+"Software forwarding"
+],
+[
+"当前运行内核未暴露 /dev/ipa 接口，系统自动运行于标准 Linux 软件转发模式。",
+"The running kernel has no /dev/ipa, so the system uses standard Linux software forwarding."
+],
+[
+"已切换至 Linux 内核软件网桥转发模式 (gIPAConfig=0)。",
+"Switched to Linux software bridge forwarding (gIPAConfig=0)."
+],
+[
+"正在启用 IPAv5.5 + WDI3 硬件加速并重载无线管道...",
+"Turning on IPAv5.5 + WDI3 hardware offload and reloading the Wi-Fi pipes..."
+],
+[
+"正在切换至软件转发模式...",
+"Switching to software forwarding..."
+],
+[
+"已启用 Qualcomm IPAv5.5 硬件转发加速",
+"Qualcomm IPAv5.5 hardware forwarding is on"
+],
+[
+"已切换至纯软件网桥转发",
+"Switched to software bridge forwarding"
+],
+[
+"切换 IPA 硬件加速失败",
+"Could not switch IPA hardware offload"
 ]
 ]

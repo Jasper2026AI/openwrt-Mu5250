@@ -9,6 +9,14 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- Upstream sync to dd40d3f (Jack-bin183/openwrt-Mu5250): Wi-Fi hardware offload.
+  - Qualcomm IPAv5.5 + WCN7851 WDI3 hardware forwarding is on by default for Wi-Fi clients: after the first 5 packets of a connection, direct (non-proxied) IPv4 NAT and IPv6 traffic is forwarded by the IPA coprocessor instead of the CPU. USB tethering stays on software CDC-NCM, which works on every OS without drivers.
+  - Proxied traffic still goes through OpenClash TPROXY; nftables raw notrack keeps it out of the offload path.
+  - On first start with offload, OpenClash's mainland bypass (china_ip_route / china_ip6_route, domain source mrs) is turned on once if it was off, so mainland traffic can be offloaded. You can turn it off again in OpenClash; it is not re-applied.
+  - Offloaded bytes are added to the home page live speed and the data quota. The live speed keeps our window of at least 0.9 s, which now also restarts when the offload counters reset.
+  - Turn offload on or off without a restart on the Kernel Modules page or in /u60/.
+- English for the 37 new offload strings.
+
 - Upstream sync to 1509f65 (Jack-bin183/openwrt-Mu5250):
   - Email forwarding: SMS, calls and voicemails can be forwarded by SMTP email (SSL 465 / STARTTLS 587, several recipients, server settings filled in from the address for QQ, 163, 139, Gmail, Outlook and iCloud). Set it up under SMS & Tools → Push Notify, next to WeCom, Telegram, Webhook and Bark.
   - HD voice: VoNR / VoLTE calls, the web phone and voicemail now run at 16 kHz wideband instead of 8 kHz. SIP extensions can use G.722 wideband and fall back to G.711 automatically.
@@ -256,6 +264,14 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 同步上游 dd40d3f（Jack-bin183/openwrt-Mu5250）：Wi-Fi 硬件转发加速。
+  - 高通 IPAv5.5 + WCN7851 WDI3 硬件转发默认对 Wi-Fi 客户端开启：每个连接的前 5 个包之后，不走代理的 IPv4 NAT 和 IPv6 流量改由 IPA 协处理器转发，不再占用 CPU。USB 共享仍用软件 CDC-NCM，所有系统都免驱。
+  - 走代理的流量仍经 OpenClash TPROXY；nftables raw notrack 让它不进入硬件转发。
+  - 首次启用硬件转发时，如果 OpenClash 的“大陆白名单绕行”（china_ip_route / china_ip6_route，域名来源 mrs）是关着的，会自动打开一次，好让国内流量走硬件转发。之后可以在 OpenClash 里关掉，不会再被改回来。
+  - 硬件转发的流量会计入首页实时网速和流量配额。实时网速保留我们至少 0.9 秒的统计窗口，硬件计数器重置时也会重新开始统计。
+  - 可在“内核模块”页或 /u60/ 里免重启开关硬件转发。
+- 新增的 37 条硬件转发文字补齐英文。
+
 - 同步上游 1509f65（Jack-bin183/openwrt-Mu5250）：
   - 邮件转发：短信、来电和语音留言可以通过 SMTP 邮件转发（SSL 465 / STARTTLS 587，支持多个收件人；QQ、163、139、Gmail、Outlook、iCloud 邮箱会自动填好服务器）。在“短信与工具 → 消息推送”里设置，和企业微信、Telegram、Webhook、Bark 并列。
   - 高清语音：VoNR / VoLTE 通话、网页电话和语音留言从 8 kHz 升级为 16 kHz 宽频；SIP 分机支持 G.722 宽频，并能自动回退到 G.711。
