@@ -4,7 +4,7 @@
 Offline regression test suite for Qualcomm SDX75 IPAv5.5 + WCN7851 WDI3 hardware acceleration
 and OpenClash / Mihomo TPROXY coexistence:
   1. XML & config validation for /etc/data/ipa/* and /etc/config/openclash
-  2. POSIX sh syntax + WCNSS_qcom_cfg.ini gIPAConfig=0x46d / 0 inode-preserving rewrite test
+  2. POSIX sh syntax + WCNSS_qcom_cfg.ini gIPAConfig=0x6d / 0 inode-preserving rewrite test
   3. Mock nft/uci firewall verification of openclash_custom_firewall_rules.sh across Rule / Direct / Global modes
   4. Linux C11 ASan/UBSan test of src/u60-ipacm-shim.c (RTM_NEWADDR ULA scrubbing) & src/u60-ipa-ctl.c (hwstats ABI)
 """
@@ -78,6 +78,7 @@ class TestIpaAccelOffline(unittest.TestCase):
             REPO_ROOT / "rootfs-overlay" / "etc" / "init.d" / "u60-ipacm",
             REPO_ROOT / "rootfs-overlay" / "usr" / "sbin" / "u60-ipa-accel",
             REPO_ROOT / "rootfs-overlay" / "usr" / "sbin" / "bridge",
+            REPO_ROOT / "rootfs-overlay" / "usr" / "libexec" / "u60-wifi-hapd.sh",
             REPO_ROOT / "rootfs-overlay" / "etc" / "openclash" / "custom" / "openclash_custom_firewall_rules.sh",
         ]
         for s in scripts:
@@ -96,7 +97,7 @@ class TestIpaAccelOffline(unittest.TestCase):
             orig_ino = ini.stat().st_ino
             tune_sh = REPO_ROOT / "rootfs-overlay" / "usr" / "libexec" / "u60-perf-tune.sh"
 
-            for forced in ("0x46d", "0"):
+            for forced in ("0", "0x6d", "0"):
                 cmd = f'. "{tune_sh}" none >/dev/null 2>&1 || true; U60_FORCE_GIPACONFIG="{forced}" tune_ini_file "{ini}"'
                 # Run tune_ini_file directly by sourcing up to tune_ini_all
                 src_lines = []
@@ -112,8 +113,24 @@ class TestIpaAccelOffline(unittest.TestCase):
                 self.assertEqual(ini.stat().st_ino, orig_ino, "tune_ini_file must preserve bind-mounted inode")
                 content = ini.read_text(encoding="utf-8")
                 self.assertIn(f"gIPAConfig={forced}\n", content)
+                self.assertIn("gEnableTxSUBeamformer=1\n", content)
                 self.assertIn("BandCapability=7\n", content)
                 self.assertIn("TSOEnable=0\n", content)
+                self.assertIn("TxPower2g=30\n", content)
+                self.assertIn("TxPower5g=30\n", content)
+                exp_fisa = "1" if forced != "0" else "0"
+                self.assertIn(f"dp_rx_fisa_enable={exp_fisa}\n", content)
+                self.assertIn(f"dp_rx_fst_in_cmem={exp_fisa}\n", content)
+                self.assertIn(f"dp_rx_fisa_lru_del_enable={exp_fisa}\n", content)
+                if forced != "0":
+                    self.assertIn("dp_tx_desc=512\n", content)
+                    self.assertIn("dp_max_clients=16\n", content)
+                    self.assertNotIn("RX_THREAD_CPU_AFFINITY_MASK=", content)
+                    self.assertNotIn("gBusBandwidthHighThreshold=", content)
+                else:
+                    self.assertIn("dp_tx_desc=2048\n", content)
+                    self.assertIn("dp_max_clients=64\n", content)
+                    self.assertIn("RX_THREAD_CPU_AFFINITY_MASK=14\n", content)
                 self.assertTrue(content.strip().endswith("END"))
 
     def test_03_openclash_firewall_modes_and_ipv6_ipa_notrack_guard(self):
@@ -239,6 +256,8 @@ exit 0
 #include <unistd.h>
 
 extern void u60_ipacm_scrub_rtnl_ula(void *buf, size_t len);
+extern void u60_ipacm_cleanup_stale_tables(void);
+extern void u60_ipacm_query_wlan_clients(void);
 
 struct msg_v6 {
     struct nlmsghdr nlh;
@@ -332,6 +351,10 @@ int main(void)
     }
     close(nlfd);
     assert(got_link >= 1 && got_addr >= 1);
+
+    /* Safe no-op / regular-file ioctl resilience for NAT cleanup & WLAN client replay helpers */
+    u60_ipacm_cleanup_stale_tables();
+    u60_ipacm_query_wlan_clients();
     return 0;
 }
 """,
@@ -373,6 +396,14 @@ int main(void)
             self.assertIn("hw_rx_pkts=24000\n", out)
             self.assertIn("hw_tx_pkts=3000\n", out)
             subprocess.check_call([str(ipa_bin), "hwstats-poll", "0"])
+
+            fake_ipa_dev = tdir / "fake_ipa"
+            fake_ipa_dev.write_text("", encoding="utf-8")
+            clean_env = dict(os.environ, U60_IPA_DEV_PATH=str(fake_ipa_dev))
+            c_out = subprocess.check_output([str(ipa_bin), "cleanup"], env=clean_env, text=True)
+            self.assertIn("ipa_cleanup_ok rc=", c_out)
+            w_out = subprocess.check_output([str(ipa_bin), "sync-wlan"], env=clean_env, text=True)
+            self.assertIn("ipa_sync_wlan_ok rc=", w_out)
 
 
 if __name__ == "__main__":
