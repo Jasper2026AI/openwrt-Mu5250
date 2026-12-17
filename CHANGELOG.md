@@ -9,6 +9,15 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- Pixel cat on the LCD: an orange pixel cat (CC0 sprites from LuizMelo's Pet Cats Pack) lives on the screen.
+  - Home page (iOS, Google and Nothing styles): it sits next to the greeting and follows the device. It stretches when the screen wakes, walks with traffic and runs on fast downloads, lies down on the charger, meows for a new SMS or an incoming call, sleeps at night and in airplane mode, and sits with a question mark when there is no signal.
+  - Lock screen: it walks in, stretches, sits for a while, then lies down and falls asleep above "Swipe up to unlock". On the charger it dozes next to a battery that shows the charge.
+  - Speed test: it runs along the chart as the test progresses, faster on faster links, and meows when the test is done.
+  - Lost mode: it sits on the lost card and asks to be taken home.
+  - Turn it off in Display → UI style → Pixel cat. The setting is kept across upgrades.
+  - Battery: the cat animates only while the screen is on and it is on screen, at about 2 to 18 frames a second depending on the pose. It stays still with the battery under 20 % and no charger, after half a minute asleep, and after a minute of sitting idle.
+
+### build-59 (2026-12-17)
 - Upstream sync to 4533ec5 (Jack-bin183/openwrt-Mu5250):
   - Installs no longer roll back when the build machine used a restrictive umask: file modes are normalized when building, packaging and installing, and rollback reports show more.
   - Hardware offload: IPv4 upload NAT is offloaded again; Wi-Fi uses the stock AP-mode IPA setting (gIPAConfig 0x6d), which fixes Wi-Fi receive buffer starvation and offloads both directions. Single-user TX beamforming stays on.
@@ -16,6 +25,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - Wi-Fi TX power: new default 30 dBm on every band and an 8–30 dBm range. The driver still limits it to the legal maximum for the country and channel. Your current TX power settings are kept: upstream's one-time upgrade to 30 dBm is not applied here.
 - English for the two new TX power messages.
 
+### build-58 (2026-12-17)
 - /u60/ and LuCI in English: no more half-translated text. The IPA hardware offload card read "纯Software forwarding", "Unload" and "透明m流"; it is now fully English, as are 30 other strings in signaling capture, email push, eSIM and the speed test page.
 - Placeholders, tooltips and accessibility labels follow the language too (for example the APN, idle wait and Lost & Found note fields, and the Wi-Fi QR button). Switching /u60/ back to Chinese restores them.
 - Messages from the device (IPA offload errors, signaling decoder notes) are translated.
@@ -284,6 +294,15 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 小屏像素小猫：屏幕上住进一只橘色像素猫（素材来自 LuizMelo 的 Pet Cats Pack，CC0 授权）。
+  - 主页（iOS、Google、Nothing 风格）：坐在问候语旁边，动作跟着设备状态变化。亮屏时伸懒腰，有流量时走路，高速下载时奔跑，充电时趴下，收到新短信或来电时喵叫，夜间和飞行模式下睡觉，没信号时坐着冒问号。
+  - 锁屏：从左边走进来，伸个懒腰，坐一会儿，然后趴在“上滑解锁”上方睡觉。插着充电器时，它靠在显示电量的电池旁打盹。
+  - 测速：沿着曲线跟随测速进度奔跑，网速越快跑得越快，测完喵一声。
+  - 防丢模式：坐在丢失卡片上，请捡到的人送它回家。
+  - 可在“显示 → 界面风格 → 像素小猫”关闭，升级后设置保留。
+  - 耗电：只在亮屏且小猫在画面上时才动，按动作每秒约 2～18 帧。电量低于 20% 且未充电、睡着半分钟后、坐着一分钟没事做时，小猫保持静止。
+
+### build-59（2026-12-17）
 - 同步上游 4533ec5（Jack-bin183/openwrt-Mu5250）：
   - 编译机文件权限设置异常时，安装后不会再自动回滚：编译、打包、安装三个环节都会修正文件权限，回滚报告信息也更完整。
   - 硬件转发：IPv4 上行 NAT 恢复硬件转发；Wi-Fi 改用原厂 AP 模式的 IPA 参数（gIPAConfig 0x6d），修复无线接收缓冲不足，上下行都能走硬件。单用户波束成形保持开启。
@@ -291,6 +310,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
   - Wi-Fi 发射功率：新设备默认 30 dBm，可调范围 8–30 dBm，驱动仍会按国家和信道的法规上限自动限制。你现有的发射功率设置保持不变：上游升级时统一改成 30 dBm 的迁移在本固件中不执行。
 - 新增的两条发射功率提示补齐英文。
 
+### build-58（2026-12-17）
 - /u60/ 和 LuCI 英文界面不再出现半中半英：IPA 硬件转发卡片之前显示“纯Software forwarding”“Unload”“透明m流”，现已全部改为英文；信令采集、邮件推送、eSIM、测速页另有 30 条文字一并补齐。
 - 输入框提示、悬停提示和无障碍标签也随语言切换（如 APN、空闲等待、防丢留言输入框和 Wi-Fi 二维码按钮）。/u60/ 切回中文时会恢复原文。
 - 设备返回的提示（IPA 硬件转发错误、信令解码说明）补齐英文。

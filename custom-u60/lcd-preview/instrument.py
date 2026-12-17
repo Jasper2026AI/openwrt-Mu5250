@@ -220,6 +220,58 @@ if 'mo_display_state' in u:
                     while (g_mo_page.on) SEQ_SNAP((int)lroundf(mo_value(&g_mo_page, t)), 30);
                 }
             }
+#ifdef U60_PET_H
+            /* pixel cat scenes: pet-home, pet-lock, pet-charge, pet-speed, pet-lost */
+            st.plugged = 0; st.charging = 0; st.registered = 1; st.airplane_mode = 0;
+            st.st_running = 0; st.st_phase = 0; st.lost_active = 0; st.lost_locknote = 0;
+            g_screen_wake_ms = t;
+            if (!strcmp(seq, "pet-home")) {
+                nv.page = 1;
+                st.rx_bps = 0; st.tx_bps = 0;
+                for (int k = 0; k < 13; k++) SEQ_SNAP(0, 110);                 /* stretch after wake */
+                for (int k = 0; k < 20; k++) SEQ_SNAP(0, 130);                 /* idle */
+                st.rx_bps = 2400000; st.tx_bps = 310000;
+                for (int k = 0; k < 16; k++) SEQ_SNAP(0, 125);                 /* walk */
+                st.rx_bps = 48600000; st.tx_bps = 6200000;
+                for (int k = 0; k < 24; k++) SEQ_SNAP(0, 75);                  /* run */
+                st.rx_bps = 0; st.tx_bps = 0; st.plugged = 1; st.charging = 1;
+                for (int k = 0; k < 14; k++) SEQ_SNAP(0, 150);                 /* lies down on the charger */
+                st.plugged = 0; st.charging = 0; g_pet.sms_until = t + 2200u;
+                for (int k = 0; k < 12; k++) SEQ_SNAP(0, 180);                 /* new SMS */
+                st.registered = 0;
+                for (int k = 0; k < 6; k++) SEQ_SNAP(0, 450);                  /* no signal */
+                st.registered = 1; st.airplane_mode = 1;
+                for (int k = 0; k < 10; k++) SEQ_SNAP(0, 300);                 /* asleep (night / airplane) */
+            } else if (!strcmp(seq, "pet-lock")) {
+                nv.in_cover = 1; nv.cover_y = 0.0f; nv.cover_anim = 0;
+                for (int k = 0; k < 125; k++) SEQ_SNAP(0, 110);
+            } else if (!strcmp(seq, "pet-charge")) {
+                nv.in_cover = 1; nv.cover_y = 0.0f; nv.cover_anim = 0;
+                st.plugged = 1; st.charging = 1; st.bat_pct = 62;
+                for (int k = 0; k < 44; k++) { if (k % 11 == 10) st.bat_pct++; SEQ_SNAP(0, 150); }
+            } else if (!strcmp(seq, "pet-speed")) {
+                nv.subpage = SUB_SPEEDTEST; nv.scroll_y = 0;
+                st.st_mode = 0; st.st_dur = 5; st.st_running = 1; st.st_phase = 1; st.st_start_ms = t;
+                st.st_cur_mbps = 0; st.st_peak_mbps = 0; st.st_dl_mbps = 0; st.st_ul_mbps = 0;
+                while ((uint32_t)(t - st.st_start_ms) < 11500u) {
+                    uint32_t e = t - st.st_start_ms;
+                    if (e >= 1500u) st.st_phase = (e < 6500u) ? 2 : 3;
+                    if (st.st_phase == 2) st.st_cur_mbps = 412.0 * (1.0 - exp(-(double)(e - 1500u) / 900.0));
+                    else if (st.st_phase == 3) { st.st_dl_mbps = 398.6; st.st_cur_mbps = 61.0 * (1.0 - exp(-(double)(e - 6500u) / 700.0)); }
+                    if (st.st_cur_mbps > st.st_peak_mbps) st.st_peak_mbps = st.st_cur_mbps;
+                    SEQ_SNAP(0, 80);
+                }
+                st.st_running = 0; st.st_phase = 4; st.st_ul_mbps = 58.2; st.st_cur_mbps = 58.2;
+                st.st_ping_ms = 23.0; st.st_jitter_ms = 2.4;
+                for (int k = 0; k < 18; k++) SEQ_SNAP(0, 180);
+                SEQ_SNAP(0, 1200);
+            } else if (!strcmp(seq, "pet-lost")) {
+                nv.in_cover = 1; nv.cover_y = 0.0f; nv.cover_anim = 0;
+                st.lost_active = 1; st.lost_locknote = 1;
+                snprintf(st.lost_note, sizeof(st.lost_note), "%s", "拾到请联系 138 0013 8000（微信同号），必有酬谢，谢谢！");
+                for (int k = 0; k < 40; k++) SEQ_SNAP(0, 180);
+            }
+#endif
             if (idx) fclose(idx);
             gfx_fonts_close();
             return 0;

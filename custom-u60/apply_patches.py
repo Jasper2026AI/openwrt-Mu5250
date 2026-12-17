@@ -1055,7 +1055,7 @@ def _build_lcd_i18n_c() -> str:
         ("窝","窩"),("频","頻"),("锁","鎖"),("启","啟"),("闭","閉"),("显","顯"),("电","電"),("网","網"),
         ("条","條"),
         ("辑","輯"),("邮","郵"),("绑","綁"),("筛","篩"),("鉴","鑑"),("缀","綴"),("缕","縷"),("恒","恆"),("样","樣"),("胜","勝"),
-        ("尽","盡"),("点","點"),("后","後"),("来","來"),("谱","譜"),("册","冊"),("签","簽"),("贪","貪"),("跃","躍"),("并","並"),("则","則"),("湾","灣"),("荐","薦"),("钮","鈕"),("铃","鈴"),("桥","橋"),("麦","麥"),("刚","剛"),
+        ("尽","盡"),("点","點"),("后","後"),("来","來"),("谱","譜"),("册","冊"),("签","簽"),("贪","貪"),("跃","躍"),("并","並"),("则","則"),("猫","貓"),("湾","灣"),("荐","薦"),("钮","鈕"),("铃","鈴"),("桥","橋"),("麦","麥"),("刚","剛"),
     ]
     # Keep only 1-char distinct codepoint pairs sorted by source codepoint
     cp_map = {}
@@ -2971,6 +2971,8 @@ LCD_EN_OVERRIDES = {
     "需先解锁": "Locked",
     # UI style card (section 23)
     "经典": "Classic",
+    # pixel cat (u60_pet.h)
+    "像素小猫": "Pixel cat", "请送我回家": "Take me home",
     # style layouts (u60_styles.h)
     "概览": "Overview", "早上好": "Good morning", "下午好": "Good afternoon", "晚上好": "Good evening",
     "夜深了": "Good night", "网络运行正常": "Network OK", "正在搜索网络": "Searching",
@@ -6552,6 +6554,72 @@ def patch_ui_motion():
 
 
 # ---------------------------------------------------------------------------
+# 25c. Pixel cat on the LCD (u60_pet.h + generated u60_pet_sprites.h, CC0 sprites in
+#      custom-u60/pet/): home page, lock screen, charging, speed test and lost mode.
+#      Display -> UI style -> Pixel cat, on by default, kept in /etc/u60-screen-pet.
+# ---------------------------------------------------------------------------
+def patch_ui_pet():
+    ns = ROOT / "native-screen"
+    for h in ("u60_pet.h", "u60_pet_sprites.h"):
+        (ns / "include" / h).write_text((CUSTOM_DIR / h).read_text(encoding="utf-8"), encoding="utf-8")
+    f = ns / "src" / "ui_main.c"
+    s = f.read_text(encoding="utf-8")
+    if "pet_draw_home" in s:
+        print("[SKIP] LCD pixel cat already applied")
+        return
+    s = _sub1(s, '#include "u60_motion.h"\n', '#include "u60_motion.h"\n#include "u60_pet.h"\n', "pet include")
+    # frame bookkeeping
+    s = _sub1(s, "    s = mo_display_state(s, now_ms);\n",
+              "    s = mo_display_state(s, now_ms);\n    pet_frame_begin(now_ms);\n", "pet frame begin")
+    old = ("        gfx_text_vcenter(g, FONT_UI, 12, 160, 439, nv->toast, RGB(248, 250, 255), 255, ALIGN_CENTER);\n"
+           "    }\n}\n")
+    s = _sub1(s, old, old[:-2] + "    pet_frame_end();\n}\n", "pet frame end")
+    # lock screen: style layouts and the classic one
+    s = _sub1(s, "    if (sty_draw_cover(g, nv, s, card_dx, th)) return;\n",
+              "    if (sty_draw_cover(g, nv, s, card_dx, th)) { pet_draw_cover(g, nv, s); return; }\n", "pet cover styles")
+    old = ("    gfx_text_vcenter(g, FONT_UI, 12, 160, 451, \"上滑解锁\", th->txt_sub, 255, ALIGN_CENTER);\n"
+           "    gfx_hit_add(g, 40, 416, 240, 60, ACT_EXIT_COVER, 0);\n}\n")
+    s = _sub1(s, old, old[:-2] + "    pet_draw_cover(g, nv, s);\n}\n", "pet cover classic")
+    # home page
+    s = _sub1(s, "    case 1: draw_page_home(g, s, th); break;\n",
+              "    case 1: draw_page_home(g, s, th); pet_draw_home(g, s); break;\n", "pet home")
+    # speed test: along the chart
+    old = "    gfx_sparkline(g, 22, y + 76, 276, 40, s->st_hist, 32, 0, hero_c, 72, 1);\n"
+    s = _sub1(s, old, old + "    pet_draw_speed(g, s, y);\n", "pet speed test")
+    # Display -> UI style: Pixel cat switch at the bottom of the card
+    s = _sub1(s, "        int st_h = st_cur ? 222 : 80;\n", "        int st_h = st_cur ? 258 : 116;\n", "pet style card height")
+    old = "        y += st_h + 8;\n        if (st_cur) goto ui_style_skip_grid;\n"
+    s = _sub1(s, old,
+              "        {   /* pixel cat (u60_pet.h) */\n"
+              "            int py = y + st_h - 36;\n"
+              "            gfx_text_vcenter(g, FONT_UI, 13, 22, py + 16, \"像素小猫\", th->txt_main, 255, ALIGN_LEFT);\n"
+              "            gfx_ios_switch(g, 262, py + 5, 38, 22, pet_enabled());\n"
+              "            gfx_hit_add(g, 164, py, 146, 32, ACT_PET_TOGGLE, 0);\n"
+              "        }\n" + old, "pet switch")
+    s = _sub1(s, "    ACT_CLOCK_STYLE,\n", "    ACT_CLOCK_STYLE,\n    ACT_PET_TOGGLE,\n", "pet act enum")
+    s = _sub1(s, "    case ACT_CLOCK_STYLE:\n",
+              "    case ACT_PET_TOGGLE:\n        pet_set(!pet_enabled());\n        break;\n    case ACT_CLOCK_STYLE:\n",
+              "pet act handler")
+    # main loop: redraw when the cat's next frame is due, and sleep no longer than that
+    old = "        if (screen_on && !nv.sleep_req && mo_pending()) dirty = 1;\n"
+    s = _sub1(s, old, old + "        if (screen_on && !nv.sleep_req && pet_wait(now) == 0) dirty = 1;\n", "pet dirty")
+    old = "                         (st.st_running ? 200 : 1000))));\n"
+    s = _sub1(s, old, old + ("        if (screen_on && !nv.sleep_req && timeout_ms > 0) {   /* pixel cat */\n"
+                             "            int pw = pet_wait(now);\n"
+                             "            if (pw >= 0 && pw < timeout_ms) timeout_ms = pw > 0 ? pw : 1;\n"
+                             "        }\n"), "pet poll timeout")
+    f.write_text(s, encoding="utf-8")
+
+    # keep the switch across upgrades
+    inst = ROOT / "boot-takeover" / "u60-install.sh.in"
+    t = inst.read_text(encoding="utf-8")
+    if "etc/u60-screen-pet" not in t:
+        t = _sub1(t, "\t\tetc/u60-screen-lang \\\n", "\t\tetc/u60-screen-lang \\\n\t\tetc/u60-screen-pet \\\n", "keep screen pet")
+        inst.write_text(t, encoding="utf-8")
+    print("[OK] LCD pixel cat: home, lock screen, charging, speed test, lost mode")
+
+
+# ---------------------------------------------------------------------------
 # 25b. Web motion: live speed numbers slide to new values (300 ms, ease-out) on /u60/ and on
 #      the LuCI Overview and Cellular pages; no tween when the browser asks for reduced motion
 #      or the tab is hidden. Global prefers-reduced-motion rules live in the Liquid CSS. The
@@ -7063,6 +7131,7 @@ if __name__ == "__main__":
     patch_ui_styles()
     patch_ui_round2()
     patch_ui_motion()
+    patch_ui_pet()
     patch_web_motion()
     patch_u60_attr_i18n()
     patch_luci_max_content()
