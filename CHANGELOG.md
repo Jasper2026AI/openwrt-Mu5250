@@ -8,6 +8,9 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 
 ## English
 
+### Next build
+- LCD OpenClash page: lists up to 96 policy groups and 64 nodes per group. It stopped at 48 groups and 32 nodes, so large configs lost their last groups (for example everything after Speedtest) and the end of the GLOBAL list.
+
 ### build-61 (2026-12-19)
 - Liquid theme: keep inactive LuCI CBI tab panels hidden (`overflow: hidden` + `pointer-events: none`) and scope `overflow: visible` to the active tab (`[data-tab-active="true"]`) only. Fixes transparent overflow from preceding inactive tabs blocking clicks on inputs in multi-tab pages (such as OpenClash Overwrite Settings → Smart Settings → Policy Priority), while preserving the dropdown clipping fix near the bottom of cards.
 
@@ -295,6 +298,9 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ---
 
 ## 简体中文
+
+### 下一个版本
+- 小屏 OpenClash 页：策略组最多显示 96 个，每组节点最多 64 个。之前上限是 48 个组、32 个节点，策略组多的配置会丢掉后面的组（例如 Speedtest 之后的全部）和 GLOBAL 列表后半部分。
 
 ### build-61（2026-12-19）
 - Liquid 主题：仅对当前启用的 LuCI 标签页（`[data-tab-active="true"]`）应用 `overflow: visible`，对未启用的隐藏标签页强制保持 `overflow: hidden` 与 `pointer-events: none`。修复此前为防底部下拉框裁切而放开所有标签容器溢出后，隐藏标签页透明覆盖在当前页上方拦截点击的问题（如 OpenClash「覆写设置 → Smart 设置 → Policy Priority」输入框无法点击编辑），同时保留底部下拉框防裁切效果。

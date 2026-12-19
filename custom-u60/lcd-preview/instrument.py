@@ -131,6 +131,15 @@ u=u.replace(old,"""        if (getenv("U60_X_THEME")) st.theme_idx = atoi(getenv
                      (getenv("U60_X_NOTE") ? getenv("U60_X_NOTE") : "拾到请联系 138 0013 8000（微信同号），必有酬谢，谢谢！"));
             if (st.lost_active && dump_page == -1) { nv.in_cover = 1; nv.locked = 0; }
         }
+        if (getenv("U60_X_OCGROUPS")) {   /* long OpenClash group list: N groups */
+            int k = atoi(getenv("U60_X_OCGROUPS"));
+            if (k > MAX_OC_GROUPS) k = MAX_OC_GROUPS;
+            st.oc_running = 1; st.oc_in_group = 0; st.oc_group_n = k;
+            for (int i = 0; i < k; i++) {
+                snprintf(st.oc_groups[i], sizeof(st.oc_groups[0]), i == k - 1 ? "Final" : "Group %02d", i + 1);
+                snprintf(st.oc_group_now[i], sizeof(st.oc_group_now[0]), "%s", (i % 3) ? "TW" : "DIRECT");
+            }
+        }
         if (getenv("U60_X_PIN")) { int k = atoi(getenv("U60_X_PIN")); nv.pin_edit = (k == 1); nv.pin_err = (k == 2); nv.has_cover_target = (k == 3); }
         render_frame(&g, &nv, &st, getenv("U60_X_DX") ? atoi(getenv("U60_X_DX")) : 0, mono_ms());
 """,1)

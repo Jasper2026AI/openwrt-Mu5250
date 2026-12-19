@@ -486,7 +486,7 @@ def patch_u60_ctl():
 \tlet groups = [];
 \tlet seen = {};
 \tfor (let gn in g_ord) {
-\t\tif (length(groups) >= 48) break;
+\t\tif (length(groups) >= 96) break;
 \t\tif (gn == 'GLOBAL' && cur_mode != 'global') continue;
 \t\tlet gobj = prx[gn];
 \t\tif (gobj && (gobj.type == 'Selector' || gobj.type == 'URLTest' || gobj.type == 'Fallback' || gobj.type == 'Smart') && type(gobj.all) == 'array') {
@@ -495,7 +495,7 @@ def patch_u60_ctl():
 \t\t}
 \t}
 \tfor (let k in keys(prx)) {
-\t\tif (length(groups) >= 48) break;
+\t\tif (length(groups) >= 96) break;
 \t\tif (seen[k] || (k == 'GLOBAL' && cur_mode != 'global')) continue;
 \t\tlet gobj = prx[k];
 \t\tif (gobj && (gobj.type == 'Selector' || gobj.type == 'URLTest' || gobj.type == 'Fallback' || gobj.type == 'Smart') && type(gobj.all) == 'array') {
@@ -509,7 +509,7 @@ def patch_u60_ctl():
 \tlet nodes = [];
 \tif (grp && type(grp.all) == 'array') {
 \t\tfor (let nm in grp.all) {
-\t\t\tif (length(nodes) >= 32) break;
+\t\t\tif (length(nodes) >= 64) break;
 \t\t\tlet nobj = prx[nm] || {};
 \t\t\tlet hist = (type(nobj.history) == 'array') ? nobj.history : [];
 \t\t\tlet dly = (length(hist) > 0) ? int(hist[length(hist) - 1]?.delay || 0) : 0;
@@ -2053,7 +2053,8 @@ def patch_native_screen():
     s = sh.read_text(encoding="utf-8")
     assert "#define MAX_OC_NODES" in s
     if "MAX_OC_GROUPS" not in s:
-        s = s.replace("#define MAX_OC_NODES  32", "#define MAX_OC_NODES  32\n#define MAX_OC_GROUPS 48", 1)
+        # 96 groups / 64 nodes: large configs have 50+ groups and a GLOBAL list of 58
+        s = s.replace("#define MAX_OC_NODES  32", "#define MAX_OC_NODES  64\n#define MAX_OC_GROUPS 96", 1)
         s = s.replace(
             "    int  oc_node_n;",
             "    int  oc_node_n;\n    char oc_groups[MAX_OC_GROUPS][32];\n    char oc_group_now[MAX_OC_GROUPS][40];\n    int  oc_group_n;\n    int  oc_in_group;",
@@ -2077,7 +2078,7 @@ def patch_native_screen():
         )
         parse_anchor = '    char nodes_arr[8192];\n    if (json_get(buf, "nodes", nodes_arr, sizeof(nodes_arr))) {'
         assert parse_anchor in s, "Could not locate parse_oc_cache anchor in state.c"
-        grp_parse = """    char grps_arr[8192];
+        grp_parse = """    static char grps_arr[16384];
     if (json_get(buf, "groups", grps_arr, sizeof(grps_arr))) {
         s->oc_group_n = 0;
         const char *gp = grps_arr;
@@ -2101,6 +2102,7 @@ def patch_native_screen():
     }
 """ + parse_anchor
         s = s.replace(parse_anchor, grp_parse, 1)
+        s = s.replace("    char nodes_arr[8192];\n", "    static char nodes_arr[16384];\n", 1)
 
         old_req = 'void state_request_oc_refresh(void)\n{\n    run_bg("/usr/bin/u60-ctl oc-lcd-summary > " OC_CACHE ".tmp && mv " OC_CACHE ".tmp " OC_CACHE);\n}'
         assert old_req in s, "Could not locate state_request_oc_refresh in state.c"
