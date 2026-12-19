@@ -101,13 +101,22 @@ div[style*="grid-template-columns:repeat(auto-fit, minmax(70px, 1fr))"] > .iface
 }
 
 /* OpenClash / CBI dropdowns near the bottom of a card (e.g. GitHub Address Proxy):
-   prevent clipping by glass cards or collapsing to a tiny sliver near the viewport edge. */
+   prevent clipping by glass cards or collapsing to a tiny sliver near the viewport edge.
+   Only apply overflow:visible to ACTIVE tab containers; inactive [data-tab-title] panels
+   rely on height:0 + overflow:hidden (and opacity:0 creates a stacking context that would
+   otherwise overflow and invisibly intercept clicks on the active tab). */
 .lq fieldset.cbi-section,
 .lq div.cbi-section,
-.lq .cbi-tabcontainer,
+.lq .cbi-tabcontainer[data-tab-active="true"],
 .lq .cbi-value,
 .lq .cbi-value-field {
 	overflow: visible !important;
+}
+.lq .cbi-tabcontainer[data-tab-active="false"],
+.lq [data-tab-title]:not([data-tab-active="true"]) {
+	overflow: hidden !important;
+	padding-top: 0 !important;
+	pointer-events: none !important;
 }
 .lq .cbi-dropdown[open] {
 	position: relative;
