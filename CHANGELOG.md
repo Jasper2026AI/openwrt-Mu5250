@@ -8,7 +8,10 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 
 ## English
 
-### Next build
+### build-61 (2026-12-19)
+- Liquid theme: keep inactive LuCI CBI tab panels hidden (`overflow: hidden` + `pointer-events: none`) and scope `overflow: visible` to the active tab (`[data-tab-active="true"]`) only. Fixes transparent overflow from preceding inactive tabs blocking clicks on inputs in multi-tab pages (such as OpenClash Overwrite Settings → Smart Settings → Policy Priority), while preserving the dropdown clipping fix near the bottom of cards.
+
+### build-60 (2026-12-18)
 - Pixel cat on the LCD: an orange pixel cat (CC0 sprites from LuizMelo's Pet Cats Pack) lives on the screen.
   - Home page (iOS, Google and Nothing styles): it sits next to the greeting and follows the device. It stretches when the screen wakes, walks with traffic and runs on fast downloads, lies down on the charger, meows for a new SMS or an incoming call, sleeps at night and in airplane mode, and sits with a question mark when there is no signal.
   - Lock screen: it walks in, stretches, sits for a while, then lies down and falls asleep above "Swipe up to unlock". On the charger it dozes next to a battery that shows the charge.
@@ -293,7 +296,10 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 
 ## 简体中文
 
-### 下一个版本
+### build-61（2026-12-19）
+- Liquid 主题：仅对当前启用的 LuCI 标签页（`[data-tab-active="true"]`）应用 `overflow: visible`，对未启用的隐藏标签页强制保持 `overflow: hidden` 与 `pointer-events: none`。修复此前为防底部下拉框裁切而放开所有标签容器溢出后，隐藏标签页透明覆盖在当前页上方拦截点击的问题（如 OpenClash「覆写设置 → Smart 设置 → Policy Priority」输入框无法点击编辑），同时保留底部下拉框防裁切效果。
+
+### build-60（2026-12-18）
 - 小屏像素小猫：屏幕上住进一只橘色像素猫（素材来自 LuizMelo 的 Pet Cats Pack，CC0 授权）。
   - 主页（iOS、Google、Nothing 风格）：坐在问候语旁边，动作跟着设备状态变化。亮屏时伸懒腰，有流量时走路，高速下载时奔跑，充电时趴下，收到新短信或来电时喵叫，夜间和飞行模式下睡觉，没信号时坐着冒问号。
   - 锁屏：从左边走进来，伸个懒腰，坐一会儿，然后趴在“上滑解锁”上方睡觉。插着充电器时，它靠在显示电量的电池旁打盹。
