@@ -2657,6 +2657,64 @@ def patch_ipa_keep_openclash():
 #     less to 30 dBm on upgrade. Keep the new defaults and the 8-30 dBm range, drop the
 #     migration: existing settings stay exactly as the user chose them.
 # ---------------------------------------------------------------------------
+def patch_ipcheck_proxy():
+    """9z. Exit IP check, proxy card: ask only overseas services through OpenClash.
+
+    The proxy check used myip.ipip.net as its last fallback. That is a mainland site, so rule mode
+    sends it DIRECT and the card showed the cellular IP as the "proxy exit" whenever ip.sb failed
+    (Cloudflare often answers 403 to proxy nodes, and a Smart group can take seconds to pick a
+    node). Now: ip.sb (5 s), then Cloudflare's trace page (1.1.1.1, 3 s), then ipify (2 s): at most
+    10 s, inside the 11 s the check waits. A proxy result equal to the cellular IP is labelled as a DIRECT rule match."""
+    f = OVERLAY / "usr" / "bin" / "u60-ctl"
+    s = f.read_text(encoding="utf-8")
+    if "cf_trace()" in s:
+        print("[SKIP] exit IP proxy check already patched")
+        return
+    old = (
+        "\t\t'work_pv4() {',\n"
+        "\t\t'\tpx=\"http://127.0.0.1:${HTTP_PORT}\"',\n"
+        "\t\t'\tout=\"$(curl -x \"$px\" -4 -f -sS --connect-timeout 3 -m 4 -A Mozilla/5.0 https://api-ipv4.ip.sb/geoip 2>/dev/null)\"',\n"
+        "\t\t'\t[ -z \"$out\" ] && out=\"$(curl -x \"$px\" -4 -f -sS --connect-timeout 2 -m 3 -A Mozilla/5.0 https://api-ipv4.ip.sb/ip 2>/dev/null)\"',\n"
+        "\t\t'\t[ -z \"$out\" ] && out=\"$(curl -x \"$px\" -4 -f -sS --connect-timeout 2 -m 3 https://myip.ipip.net 2>/dev/null)\"',\n"
+    )
+    new = (
+        "\t\t'# Cloudflare trace through the proxy, printed as JSON: ip + country code',\n"
+        "\t\t'cf_trace() {',\n"
+        "\t\t'\tt=\"$(curl -x \"$1\" $2 -f -sS --connect-timeout 2 -m 3 -A Mozilla/5.0 \"$3\" 2>/dev/null)\"',\n"
+        "\t\t'\tip=\"$(printf \\'%s\\\\n\\' \"$t\" | sed -n \\'s/^ip=//p\\' | head -n 1)\"',\n"
+        "\t\t'\tcc=\"$(printf \\'%s\\\\n\\' \"$t\" | sed -n \\'s/^loc=//p\\' | head -n 1)\"',\n"
+        "\t\t'\t[ -n \"$ip\" ] && printf \\'{\"ip\":\"%s\",\"country\":\"%s\"}\\\\n\\' \"$ip\" \"$cc\"',\n"
+        "\t\t'}',\n"
+        "\t\t'',\n"
+        "\t\t'work_pv4() {',\n"
+        "\t\t'\tpx=\"http://127.0.0.1:${HTTP_PORT}\"',\n"
+        "\t\t'\t# overseas services only: a mainland site would match a DIRECT rule and show the cellular IP',\n"
+        "\t\t'\tout=\"$(curl -x \"$px\" -4 -f -sS --connect-timeout 4 -m 5 -A Mozilla/5.0 https://api-ipv4.ip.sb/geoip 2>/dev/null)\"',\n"
+        "\t\t'\t[ -z \"$out\" ] && out=\"$(cf_trace \"$px\" -4 https://1.1.1.1/cdn-cgi/trace)\"',\n"
+        "\t\t'\t[ -z \"$out\" ] && out=\"$(curl -x \"$px\" -4 -f -sS --connect-timeout 2 -m 2 https://api.ipify.org 2>/dev/null)\"',\n"
+    )
+    s = _sub1(s, old, new, "ip-check work_pv4")
+    old = (
+        "\t\t'\tout=\"$(curl -x \"$px\" -f -sS --connect-timeout 3 -m 4 -A Mozilla/5.0 https://api-ipv6.ip.sb/geoip 2>/dev/null)\"',\n"
+        "\t\t'\t[ -z \"$out\" ] && out=\"$(curl -x \"$px\" -f -sS --connect-timeout 2 -m 3 -A Mozilla/5.0 https://ipv6.icanhazip.com 2>/dev/null)\"',\n"
+    )
+    new = (
+        "\t\t'\tout=\"$(curl -x \"$px\" -f -sS --connect-timeout 4 -m 5 -A Mozilla/5.0 https://api-ipv6.ip.sb/geoip 2>/dev/null)\"',\n"
+        "\t\t'\t[ -z \"$out\" ] && out=\"$(cf_trace \"$px\" -6 https://[2606:4700:4700::1111]/cdn-cgi/trace)\"',\n"
+        "\t\t'\t[ -z \"$out\" ] && out=\"$(curl -x \"$px\" -f -sS --connect-timeout 2 -m 2 -A Mozilla/5.0 https://ipv6.icanhazip.com 2>/dev/null)\"',\n"
+    )
+    s = _sub1(s, old, new, "ip-check work_pv6")
+    # same address as the cellular exit: the request went DIRECT
+    old = "\tif (!res_obj.dv4_done) { res_obj.dv4_done = 1; res_obj.direct_v4_loc = '查询超时'; }\n"
+    new = ("\tfor (let fam in ['v4', 'v6']) {\n"
+           "\t\tlet pi = res_obj['proxy_' + fam], di = res_obj['direct_' + fam];\n"
+           "\t\tif (pi && di && pi == di) res_obj['proxy_' + fam + '_loc'] = '与蜂窝直连相同（规则直连）';\n"
+           "\t}\n" + old)
+    s = _sub1(s, old, new, "ip-check same-as-direct")
+    f.write_text(s, encoding="utf-8")
+    print("[OK] exit IP check: proxy card asks overseas services only")
+
+
 def patch_wifi_keep_txpower():
     f = OVERLAY / "usr" / "sbin" / "u60-wifi-mgr"
     if not f.is_file():
@@ -6265,6 +6323,7 @@ DATA_EN_PAIRS = [
     ("无连接 / 不支持 IPv6", "No connection / no IPv6"),
     ("当前网络未分配 IPv6", "No IPv6 assigned by network"),
     ("OpenClash 未开启", "OpenClash off"),
+    ("与蜂窝直连相同（规则直连）", "Same as cellular (rule sent it DIRECT)"),
     ("查询超时", "Timed out"),
     # better-speedtest progress messages
     ("下载失败(403/0字节),换下一个", "download failed (403/0 bytes), trying next"),
@@ -7116,6 +7175,7 @@ if __name__ == "__main__":
     patch_native_screen()
     patch_ipa_keep_openclash()
     patch_wifi_keep_txpower()
+    patch_ipcheck_proxy()
     patch_sms_raw_and_i18n()
     patch_speedtest_i18n()
     patch_lcd_polish()

@@ -9,6 +9,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- Exit IP check, proxy card: shows the OpenClash exit instead of the cellular IP. When ip.sb failed through the proxy, the check fell back to myip.ipip.net, a mainland site that rule mode sends DIRECT, so the card often showed the cellular IP. It now asks only overseas services (ip.sb, then Cloudflare's trace page, then ipify), waits longer for the first answer so Smart groups can pick a node, and says so when a rule still sends the request DIRECT (same address as the cellular exit).
 - LCD OpenClash page: lists up to 96 policy groups and 64 nodes per group. It stopped at 48 groups and 32 nodes, so large configs lost their last groups (for example everything after Speedtest) and the end of the GLOBAL list.
 
 ### build-61 (2026-12-19)
@@ -300,6 +301,7 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 出口 IP 查询的“代理出口”卡片：显示 OpenClash 的出口，不再误显示蜂窝 IP。之前经代理查 ip.sb 失败时会改查 myip.ipip.net，这是国内网站，规则模式下走直连，所以卡片经常显示蜂窝 IP。现在只查海外服务（依次为 ip.sb、Cloudflare trace、ipify），第一个请求等得更久，给 Smart 组留出选节点的时间；若请求仍被规则送去直连（与蜂窝出口相同），会直接标明。
 - 小屏 OpenClash 页：策略组最多显示 96 个，每组节点最多 64 个。之前上限是 48 个组、32 个节点，策略组多的配置会丢掉后面的组（例如 Speedtest 之后的全部）和 GLOBAL 列表后半部分。
 
 ### build-61（2026-12-19）
