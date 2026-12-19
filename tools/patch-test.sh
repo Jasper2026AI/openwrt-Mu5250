@@ -21,7 +21,10 @@ cp -r "$REPO/rootfs-overlay/." "$WT/rootfs-overlay/"
 
 cd "$WT"
 echo "==> apply_patches.py"
-python3 custom-u60/apply_patches.py --in-place | grep -v '^\[OK\]' || true
+if ! python3 custom-u60/apply_patches.py --in-place >apply.log 2>&1; then
+	grep -v '^\[OK\]' apply.log; echo "apply_patches.py failed: the checks below would run on a half-patched tree" >&2; exit 1
+fi
+grep -v '^\[OK\]' apply.log || true
 echo "==> English UI check"
 node tools/i18n-check.js
 

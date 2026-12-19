@@ -7054,5 +7054,449 @@
 [
 "与蜂窝直连相同（规则直连）",
 "Same as cellular (rule sent it DIRECT)"
+],
+[
+"无效的信令响应",
+"Invalid signaling response"
+],
+[
+"信令列表读取失败（",
+"Signaling list failed to load ("
+],
+[
+"），自动重试中；邻区仍可用",
+"), retrying; neighbors still work"
+],
+[
+"主机接收时间（单调）",
+"Host receive time (monotonic)"
+],
+[
+"第二卡槽 IMEI (IMEI2)",
+"Slot 2 IMEI (IMEI2)"
+],
+[
+"说明：写入 [NV_EFS0] filepath=/nvm/context1/550，与卡槽1互不影响；重启生效。",
+"Note: written to [NV_EFS0] filepath=/nvm/context1/550, separate from slot 1; takes effect after a restart."
+],
+[
+"写入 [NV_EFS0] filepath=/nvm/context1/550，与卡槽1互不影响；重启设备生效。",
+"Written to [NV_EFS0] filepath=/nvm/context1/550, separate from slot 1; takes effect after a restart."
+],
+[
+"出厂备份 IMEI2",
+"Factory backup IMEI2"
+],
+[
+"随机生成 / 补全",
+"Generate / complete"
+],
+[
+"读取 IMEI2 失败：",
+"Failed to read IMEI2: "
+],
+[
+"读取 IMEI2",
+"Read IMEI2"
+],
+[
+"重读 IMEI2",
+"Re-read IMEI2"
+],
+[
+"未读到 IMEI2",
+"IMEI2 not read"
+],
+[
+"已恢复出厂备份 IMEI2，重启设备后生效",
+"Factory IMEI2 restored; takes effect after a restart"
+],
+[
+"IMEI2 长度或 Luhn 校验位不合法",
+"Invalid IMEI2 length or Luhn check digit"
+],
+[
+"IMEI2 不能与 IMEI1 相同",
+"IMEI2 cannot be the same as IMEI1"
+],
+[
+"确认写入 IMEI2？",
+"Write IMEI2?"
+],
+[
+"即将向第二卡槽 NV 写入 IMEI2：",
+"About to write IMEI2 to slot 2 NV: "
+],
+[
+"。与卡槽1互不影响，重启后生效。",
+". Slot 1 is not affected; takes effect after a restart."
+],
+[
+"IMEI2 写入完成 (",
+"IMEI2 written ("
+],
+[
+"IMEI2 写入失败：",
+"Failed to write IMEI2: "
+],
+[
+"写入 IMEI2",
+"Write IMEI2"
+],
+[
+"（组 ",
+" (group "
+],
+[
+"扩展窗字节一致",
+"Bytes match in the extended window"
+],
+[
+" · 接收差 ",
+" · receive gap "
+],
+[
+"同长候选：#",
+"Same-length candidate: #"
+],
+[
+" 内嵌 ",
+" embedded "
+],
+[
+"（非正文匹配）",
+" (not a body match)"
+],
+[
+"基带时标回退，保留接收顺序",
+"Modem timestamp went back; receive order kept"
+],
+[
+"基带时标回退",
+"Modem timestamp went back"
+],
+[
+"时钟跳变，从新时钟段重新校准",
+"Clock jump; recalibrated from a new clock segment"
+],
+[
+"新时钟段",
+"New clock segment"
+],
+[
+"基带相对估计 ",
+"Modem relative estimate "
+],
+[
+"基带估计 · ",
+"Modem estimate · "
+],
+[
+"搜索中",
+"Searching"
+],
+[
+"注册被拒",
+"Registration rejected"
+],
+[
+"已附着",
+"Attached"
+],
+[
+"已分离",
+"Detached"
+],
+[
+"NAS 独立查询",
+"NAS query"
+],
+[
+"查询跨度 ",
+"Query span "
+],
+[
+"已断开",
+"Disconnected"
+],
+[
+"已挂起",
+"Suspended"
+],
+[
+"认证中",
+"Authenticating"
+],
+[
+"未知状态",
+"Unknown state"
+],
+[
+"未知制式",
+"Unknown RAT"
+],
+[
+"未知",
+"Unknown"
+],
+[
+"WDS 客户端 ",
+"WDS client "
+],
+[
+"原因码 ",
+"Reason code "
+],
+[
+"详细原因 ",
+"Verbose reason "
+],
+[
+"IPv4 句柄",
+"IPv4 handle"
+],
+[
+"IPv6 句柄",
+"IPv6 handle"
+],
+[
+"双栈句柄",
+"Dual-stack handle"
+],
+[
+"无会话文件",
+"No session file"
+],
+[
+"初始快照",
+"Initial snapshot"
+],
+[
+"状态变化",
+"State change"
+],
+[
+"非漫游",
+"Not roaming"
+],
+[
+"漫游",
+"Roaming"
+],
+[
+"WAN 未就绪",
+"WAN not ready"
+],
+[
+"同方向、长度相符的观测候选，未验证正文一致",
+"Observed candidate with the same direction and length; body not verified"
+],
+[
+"本次尝试被拒",
+"This attempt was rejected"
+],
+[
+"仅表示此处收到拒绝消息。设备最终驻网状态请对照 NAS 独立查询。",
+"Only means a reject message arrived here. Check the NAS query for the final registration state."
+],
+[
+"网络状态 · ",
+"Network state · "
+],
+[
+"（淘汰 ",
+" (evicted "
+],
+[
+"主机相对时间，负值早于当前窗口。状态采样和 WDS 通知不是空口消息，不参与流程判定。",
+"Host relative time; negative values are before the current window. State samples and WDS notifications are not over-the-air messages and are not used to judge flows."
+],
+[
+"通知",
+"Notification"
+],
+[
+"采样",
+"Sample"
+],
+[
+"窗口已解码 ",
+"Decoded in window "
+],
+[
+" · 截断或缺片 ",
+" · truncated or missing parts "
+],
+[
+" · 内嵌无直接副本 ",
+" · embedded without a direct copy "
+],
+[
+" · 内嵌密文 ",
+" · embedded ciphertext "
+],
+[
+" · 仅头候选 ",
+" · header-only candidates "
+],
+[
+"仅头候选 ",
+"Header-only candidate "
+],
+[
+"调度 ",
+"Scheduling "
+],
+[
+"，申请失败 rc=",
+", request failed rc="
+],
+[
+" · 全场 B821 198–202 ms：",
+" · all B821 198–202 ms: "
+],
+[
+"，排除寻呼 ",
+", excluding paging "
+],
+[
+" · 时标回退 ",
+" · timestamp went back "
+],
+[
+"仅显示同域已校准估计，隐藏 ",
+"Only calibrated estimates in the same domain are shown; hidden "
+],
+[
+" 项。",
+" items."
+],
+[
+"按记录序号，时间仍为主机接收时间。",
+"By record number; times are still host receive times."
+],
+[
+"按本窗口接收时间排列。",
+"Sorted by receive time in this window."
+],
+[
+"摘要始终按接收归组，核心网为逻辑对端，缺步骤不等于失败。",
+"The summary is always grouped by receive order, with the core network as the logical peer; a missing step does not mean a failure."
+],
+[
+"时间轴",
+"Timeline"
+],
+[
+"主机接收",
+"Host receive"
+],
+[
+"原始序号",
+"Original order"
+],
+[
+"配置关联，非激活确认",
+"Config link, not an activation confirmation"
+],
+[
+"列表已精简，点击记录序号查看完整无线详情。",
+"List trimmed; tap a record number for the full radio details."
+],
+[
+"间隔 ",
+"Interval "
+],
+[
+"迟滞 ",
+"Hysteresis "
+],
+[
+"偏移 ",
+"Offset "
+],
+[
+" 门限索引 ",
+" threshold index "
+],
+[
+"已观测配置关联 · ",
+"Observed config link · "
+],
+[
+"，不代表实测触发条件已满足",
+"; does not mean the trigger condition was met"
+],
+[
+"距上一同配置报告 #",
+"Since the previous report with this config #"
+],
+[
+"，接收间隔与配置差 ",
+", receive interval differs from the config by "
+],
+[
+"，不据此判定漏报",
+"; not used to judge missed reports"
+],
+[
+"当前窗口无完整配置映射，不能确认触发事件",
+"No complete config map in this window; the trigger event cannot be confirmed"
+],
+[
+" → 对象 ",
+" → object "
+],
+[
+" / 规则 ",
+" / rule "
+],
+[
+"对象 ",
+"Object "
+],
+[
+"规则 ",
+"Rule "
+],
+[
+"未识别",
+"Unrecognized"
+],
+[
+"最佳邻区",
+"Best neighbor"
+],
+[
+"邻区",
+"Neighbor"
+],
+[
+"服务",
+"Serving"
+],
+[
+"小区或波束已限量展示，完整内容请查看原始详情",
+"Only some cells or beams are shown; see the raw details for all of them"
+],
+[
+"同步重配置 · T304 ",
+"Sync reconfiguration · T304 "
+],
+[
+"，不等于切换完成",
+"; does not mean the handover completed"
+],
+[
+" · QFI 添加 ",
+" · QFI added "
+],
+[
+" / 释放 ",
+" / released "
+],
+[
+"：",
+": "
 ]
 ]

@@ -3489,8 +3489,12 @@ def patch_lcd_polish():
     s = ctl.read_text(encoding="utf-8")
     if "latency-get" not in s:
         defs = ",\n".join(f"\t{{ name: '{n}', url: '{u}' }}" for n, u in LAT_DEFAULTS)
-        s = _sub1(s, "const SCR_SMS_CACHE = '/tmp/u60-scr-sms.json';\n",
-                  "const SCR_SMS_CACHE = '/tmp/u60-scr-sms.json';\n"
+        # upstream 027ea82 writes the path as a template under TMP_DIR; accept either form
+        sms_c = next((ln for ln in ("const SCR_SMS_CACHE = `${TMP_DIR}/u60-scr-sms.json`;\n",
+                                    "const SCR_SMS_CACHE = '/tmp/u60-scr-sms.json';\n") if ln in s),
+                     "const SCR_SMS_CACHE = '/tmp/u60-scr-sms.json';\n")
+        s = _sub1(s, sms_c,
+                  sms_c +
                   "const LAT_CFG       = '/data/openwrt-custom/state/latency.json';\n"
                   f"const LAT_DEFAULTS  = [\n{defs}\n];\n\n"
                   "// Latency targets: defaults unless customised (n<i>/u<i> in LAT_CFG; empty = default)\n"

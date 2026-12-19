@@ -9,6 +9,13 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- Upstream sync to 027ea82 (Jack-bin183/openwrt-Mu5250):
+  - Slot 2 IMEI (IMEI2): read from the modem's second subscription (DMS sub 2), shown on /u60/, written and restored from LuCI Tools, with a factory backup.
+  - VoLTE/VoWiFi calls: INVITE retransmissions and late CANCEL handled without dropping a connected call's audio; SIP rport filled in; audio reordered by RTP timestamp; better G.711 downsampling.
+  - Push notifications: SMS delivery is tracked per destination, so a failed channel is retried and the SMS is only auto-deleted after it reached every destination.
+  - Signaling capture (community PR 50): NR and LTE RRC configuration, measurement and bearer evidence, NAS snapshots told apart from over-the-air messages, clock domains, B821 cadence; large signaling reads stream in LuCI and the neighbor page keeps working if the signaling list fails.
+  - Fixes: IPA settings are read line by line so u60-modemd no longer misreads them; the phone page no longer mistakes scrolling for the keyboard opening.
+- English for 111 new strings (signaling flow chart, IMEI2, neighbor page).
 - Exit IP check, proxy card: shows the OpenClash exit instead of the cellular IP. When ip.sb failed through the proxy, the check fell back to myip.ipip.net, a mainland site that rule mode sends DIRECT, so the card often showed the cellular IP. It now asks only overseas services (ip.sb, then Cloudflare's trace page, then ipify), waits longer for the first answer so Smart groups can pick a node, and says so when a rule still sends the request DIRECT (same address as the cellular exit).
 - LCD OpenClash page: lists up to 96 policy groups and 64 nodes per group. It stopped at 48 groups and 32 nodes, so large configs lost their last groups (for example everything after Speedtest) and the end of the GLOBAL list.
 
@@ -301,6 +308,13 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 同步上游 027ea82（Jack-bin183/openwrt-Mu5250）：
+  - 第二卡槽 IMEI（IMEI2）：从基带第二订阅（DMS sub 2）读取真实值，/u60/ 显示，可在 LuCI 工具页写入或恢复，并保留出厂备份。
+  - VoLTE/VoWiFi 通话：正确处理 INVITE 重传和延迟 CANCEL，已接通的通话不再丢声音；补填 SIP rport；音频按 RTP 时间戳重排；G.711 降采样效果更好。
+  - 消息推送：按推送渠道分别追踪短信送达，失败的渠道会重试，全部送达后才自动删除短信。
+  - 信令采集（社区 PR 50）：解析 NR / LTE 的 RRC 配置、测量和承载证据，区分 NAS 快照与空口消息、时钟域和 B821 节奏；LuCI 大文件信令改为流式读取，信令列表出错时邻区页仍可用。
+  - 修复：u60-modemd 逐行读取 IPA 设置，不再解析出错；手机网页滚动时不再误判软键盘弹出。
+- 新增 111 条英文（信令时序图、IMEI2、邻区页）。
 - 出口 IP 查询的“代理出口”卡片：显示 OpenClash 的出口，不再误显示蜂窝 IP。之前经代理查 ip.sb 失败时会改查 myip.ipip.net，这是国内网站，规则模式下走直连，所以卡片经常显示蜂窝 IP。现在只查海外服务（依次为 ip.sb、Cloudflare trace、ipify），第一个请求等得更久，给 Smart 组留出选节点的时间；若请求仍被规则送去直连（与蜂窝出口相同），会直接标明。
 - 小屏 OpenClash 页：策略组最多显示 96 个，每组节点最多 64 个。之前上限是 48 个组、32 个节点，策略组多的配置会丢掉后面的组（例如 Speedtest 之后的全部）和 GLOBAL 列表后半部分。
 
