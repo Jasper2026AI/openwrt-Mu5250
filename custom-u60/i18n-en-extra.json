@@ -7498,5 +7498,305 @@
 [
 "：",
 ": "
+],
+[
+"原始完整",
+"Raw (full)"
+],
+[
+"智能精简",
+"Smart compact"
+],
+[
+"关键事件优先",
+"Key events first"
+],
+[
+"全部小区上下文",
+"All cell contexts"
+],
+[
+"无小区上下文",
+"No cell context"
+],
+[
+"小区上下文",
+"Cell context"
+],
+[
+"全部 ",
+"All "
+],
+[
+" 条记录 · 原始数据 ",
+" records · raw "
+],
+[
+"保存策略",
+"Retention policy"
+],
+[
+"参数说明",
+"Parameter guide"
+],
+[
+"空闲等待留空跟随轮询策略（高性能默认 10 µs），填写 0–5000 的整数可覆盖默认值；0 为持续轮询，功耗和发热较高。",
+"Leave idle wait blank to follow the polling policy (Performance defaults to 10 µs), or enter 0–5000 to override; 0 polls continuously with higher power and heat."
+],
+[
+"搜索消息、信道、PLMN、PCI、ARFCN、QXDM 时间戳…",
+"Search message, channel, PLMN, PCI, ARFCN, QXDM timestamp…"
+],
+[
+"已达文件容量上限",
+"File size limit reached"
+],
+[
+"Paging 和 SIB 各限 20%，为专用信令预留 40%。",
+"Paging and SIB each capped at 20%, reserving 40% for dedicated signaling."
+],
+[
+"Paging 和 SIB 各限 5%，为专用信令预留 80%。",
+"Paging and SIB each capped at 5%, reserving 80% for dedicated signaling."
+],
+[
+"不限制各类占比，仍受总记录数和文件容量限制。",
+"No per-category quota; still bounded by record count and file size limits."
+],
+[
+"采集器未报告保存策略。",
+"Collector did not report a retention policy."
+],
+[
+"（当前无记录）",
+" (no records)"
+],
+[
+"当前无记录",
+"no records"
+],
+[
+"小区筛选 · 时序图与原始记录",
+"Cell Filter · Sequence & Raw Records"
+],
+[
+"重置",
+"Reset"
+],
+[
+"多项条件须同时满足。独立 NAS 不按制式推定小区。",
+"All filters must match. Standalone NAS does not infer cells by RAT."
+],
+[
+"关键专用信令",
+"Key dedicated signaling"
+],
+[
+"其他",
+"Other"
+],
+[
+"同一小区 Paging 最短间隔",
+"Min Paging interval per cell"
+],
+[
+"新版：",
+"New: "
+],
+[
+"未匹配 AUX 仅保留稀疏样本，其余聚合。首份 MIB/SIB 可在公共区内超出分类上限，不占专用预留。测量报告在专用区内单独限额。",
+"Unmatched AUX keeps sparse samples and aggregates the rest. First MIB/SIB may exceed its cap in the shared pool without using the dedicated reserve. Measurement reports have their own cap in the dedicated pool."
+],
+[
+"等待后间隔",
+"Post-wait interval"
+],
+[
+"采样耗时",
+"Sample duration"
+],
+[
+"单位：µs",
+"Unit: µs"
+],
+[
+"采样项",
+"Metric"
+],
+[
+"最大值",
+"Max"
+],
+[
+"样本数",
+"Samples"
+],
+[
+"P50、P99 取最近 1,024 个样本；最大值和样本数按全程统计。",
+"P50 and P99 use the last 1,024 samples; max and sample count cover the whole run."
+],
+[
+"分日志统计",
+"Per-log stats"
+],
+[
+"单位：条",
+"Unit: records"
+],
+[
+"匹配",
+"Matched"
+],
+[
+"未匹配",
+"Unmatched"
+],
+[
+"— 表示无匹配数据。未匹配不等于空口丢包。",
+"— means no matched data. Unmatched does not mean over-the-air packet loss."
+],
+[
+"输出记录",
+"Output records"
+],
+[
+"原始数据",
+"Raw data"
+],
+[
+"轮询 P99",
+"Poll P99"
+],
+[
+"DIAG 观测",
+"DIAG observed"
+],
+[
+"定时剩余",
+"Timer left"
+],
+[
+"轮询",
+"Poll"
+],
+[
+"已匹配",
+"Matched"
+],
+[
+"环队列丢弃",
+"Ring drops"
+],
+[
+"退出超时",
+"Exit timeout"
+],
+[
+"DIAG 单次回调峰值",
+"DIAG callback peak"
+],
+[
+"多候选或仅前缀匹配",
+"Multi-candidate or prefix-only match"
+],
+[
+"DIAG − ZLOG 时差",
+"DIAG − ZLOG skew"
+],
+[
+"记录容量",
+"Record budget"
+],
+[
+"文件容量",
+"File budget"
+],
+[
+"容量预计剩余",
+"Est. budget left"
+],
+[
+"暂无法估算",
+"Cannot estimate yet"
+],
+[
+"未设定时",
+"No timer"
+],
+[
+"主动过滤",
+"Filtered out"
+],
+[
+"截断",
+"Truncated"
+],
+[
+"应用丢弃",
+"App drops"
+],
+[
+"跨源重复",
+"Cross-source dup"
+],
+[
+"等待",
+"Waiting"
+],
+[
+"正常",
+"OK"
+],
+[
+"降级",
+"Degraded"
+],
+[
+"当前模式未请求",
+"Not requested in current mode"
+],
+[
+"未编译支持",
+"Not built with support"
+],
+[
+"初始化失败",
+"Init failed"
+],
+[
+"未收到记录",
+"No records received"
+],
+[
+"轮询出错",
+"Poll error"
+],
+[
+"订阅被拒",
+"Subscription rejected"
+],
+[
+"订阅发送失败",
+"Subscription send failed"
+],
+[
+"队列溢出",
+"Queue overflow"
+],
+[
+"等待首条",
+"Waiting for first"
+],
+[
+"回调忙",
+"Callback busy"
+],
+[
+"首份 MIB/SIB 保底未能保存",
+"First MIB/SIB safeguard could not be saved"
+],
+[
+"保底仅使用公共区，不占专用预留。",
+"Safeguard uses the shared pool only, not the dedicated reserve."
 ]
 ]

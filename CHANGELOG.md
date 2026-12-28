@@ -9,6 +9,12 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## English
 
 ### Next build
+- Upstream sync to 25f30c7 (Jack-bin183/openwrt-Mu5250):
+  - Dual-SIM / Internal SIM (Slot 2) fix (Issue 59): explicitly bind WDS subscription (`SUB=1/2` instead of `SUB=0`) when both SIMs are provisioned, read IMSI from the active UIM slot for auto APN, and wait on secondary NAS registration when `SUB=2`; `u60-nas-ctl` adds `QMI_NAS_BIND_SUBSCRIPTION` / `QMI_WMS_BIND_SUBSCRIPTION` and `nas-poll` so `u60-modemd`, `u60-ctl` and `u60-qmi-diag` query `SECONDARY_GW` on Slot 2; active slot detection prioritizes live `WDS_SUBSCRIPTION` so a removed SIM cannot poison it; fix `type()` guard in `u60-modemd`.
+  - Signaling capture P3-F (community PR 60): decode NSA uplink embedded NR RRC and NB-IoT RRC (`*_NB` channels) with strict UPER fallback for unmapped OTA versions; tiered retention budgets (`Raw (full)` / `Smart compact` / `Key events first`) with Paging/AUX sampling and first MIB/SIB safeguard; per-cell quality and source health stats; default polling profile switched to Performance (`10 µs` idle wait), readable protocol labels next to Log IDs, and simplified LuCI & `/u60/` capture UI.
+- English for 75 new signaling P3-F UI strings in LuCI and `/u60/`.
+
+### build-62 (2026-12-19)
 - Upstream sync to 027ea82 (Jack-bin183/openwrt-Mu5250):
   - Slot 2 IMEI (IMEI2): read from the modem's second subscription (DMS sub 2), shown on /u60/, written and restored from LuCI Tools, with a factory backup.
   - VoLTE/VoWiFi calls: INVITE retransmissions and late CANCEL handled without dropping a connected call's audio; SIP rport filled in; audio reordered by RTP timestamp; better G.711 downsampling.
@@ -308,6 +314,12 @@ Changes in [Jasper2026AI/openwrt-Mu5250](https://github.com/Jasper2026AI/openwrt
 ## 简体中文
 
 ### 下一个版本
+- 同步上游 25f30c7（Jack-bin183/openwrt-Mu5250）：
+  - 双卡 / 内置 SIM（卡槽 2）拨号与信号修复（Issue 59）：双卡在位时明确绑定 WDS 订阅（`SUB=1/2` 取代 `SUB=0`），从当前启用卡槽读取 IMSI 自动匹配 APN，并在 `SUB=2` 时等待副卡 NAS 注册；`u60-nas-ctl` 新增 `QMI_NAS_BIND_SUBSCRIPTION` / `QMI_WMS_BIND_SUBSCRIPTION` 与 `nas-poll`，让 `u60-modemd`、`u60-ctl`、`u60-qmi-diag` 使用内置卡时正确查询 `SECONDARY_GW`；优先依据实时 `WDS_SUBSCRIPTION` 判定启用卡槽，防止拔除实体卡后残留状态干扰；修正 `u60-modemd` 的 `type()` 语法。
+  - 信令采集 P3-F（社区 PR 60）：支持解码 NSA 上行内嵌 NR RRC 与 NB-IoT RRC（`*_NB` 通道），未知 OTA 版本号改为 UPER 严格往返尝试解码；新增分级保存策略（原始完整 / 智能精简 / 关键事件优先）、寻呼与 AUX 抽样及首份 MIB/SIB 保底；新增小区质量与来源健康度统计；默认轮询改为高性能（`10 µs`），统计表 Log ID 旁增加协议标签，并简化 LuCI 与 `/u60/` 采集界面。
+- 补齐 LuCI 与 `/u60/` 新增的 75 条信令 P3-F 英文翻译。
+
+### build-62（2026-12-19）
 - 同步上游 027ea82（Jack-bin183/openwrt-Mu5250）：
   - 第二卡槽 IMEI（IMEI2）：从基带第二订阅（DMS sub 2）读取真实值，/u60/ 显示，可在 LuCI 工具页写入或恢复，并保留出厂备份。
   - VoLTE/VoWiFi 通话：正确处理 INVITE 重传和延迟 CANCEL，已接通的通话不再丢声音；补填 SIP rport；音频按 RTP 时间戳重排；G.711 降采样效果更好。
