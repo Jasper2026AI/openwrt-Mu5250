@@ -7154,6 +7154,26 @@ def patch_openclash_dns_preserve():
     print("[OK] OpenClash: custom overwrite script leaves the user's YAML unchanged")
 
 
+def patch_ambr_cm_apn_alias():
+    """Allow China Mobile data APN aliases (cmnet / cmwap / cmiot / cmiot5g) in u60-modemd
+    AMBR Guard 3 so live 5G Session-AMBR (which may report dnn=cmnet when dialing CMIOT5G)
+    is not falsely discarded as stale."""
+    md = OVERLAY / "usr" / "sbin" / "u60-modemd"
+    s = md.read_text(encoding="utf-8")
+    if "'cm_data'" not in s:
+        s = _sub1(
+            s,
+            "function apn_alias_group(s) {\n"
+            "\tif (s == 'ctnet' || s == 'ctlte') return 'ct_data';\n",
+            "function apn_alias_group(s) {\n"
+            "\tif (s == 'cmnet' || s == 'cmwap' || s == 'cmiot' || s == 'cmiot5g') return 'cm_data';\n"
+            "\tif (s == 'ctnet' || s == 'ctlte') return 'ct_data';\n",
+            "u60-modemd apn_alias_group",
+        )
+        md.write_text(s, encoding="utf-8")
+    print("[OK] Modem: China Mobile APN alias group (cmnet/cmwap/cmiot/cmiot5g) for AMBR")
+
+
 def _refuse_git_checkout():
     """The patcher rewrites files in place. In a git checkout that means patched output in
     the working tree, which then gets committed by mistake. Require --in-place there
@@ -7202,5 +7222,6 @@ if __name__ == "__main__":
     patch_u60_attr_i18n()
     patch_luci_max_content()
     patch_openclash_dns_preserve()
+    patch_ambr_cm_apn_alias()
     patch_installer()
     print("=== All custom U60 Pro v6 patches applied cleanly! ===")
